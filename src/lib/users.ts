@@ -1,0 +1,135 @@
+import { getDb } from './db';
+import { rid, sha256, hashPassword, verifyPassword } from './ids';
+import { CITY_CENTRES, normaliseCity } from './geo';
+import { Diet, normaliseAllergens, normaliseDiet } from './safety';
+import { randomBytes } from 'node:crypto';
+
+export interface User {
+  id: string; email: string; name: string; address: string; city: string; lat: number; lng: number;
+  diet: Diet; allergens: string[]; budget: number; is_eval: boolean;
+}
+export class AppError extends Error {
+  constructor(public code: string, message: string, public status = 400, public details?: Record<string, unknown>) { super(message); }
+}
+
+const toUser = (r: any): User => ({
+  id: r.id, email: r.email, name: r.name, address: r.address, city: r.city, lat: Number(r.lat), lng: Number(r.lng),
+  diet: r.diet, allergens: Array.isArray(r.allergens) ? r.allergens : JSON.parse(r.allergens ?? '[]'), budget: Number(r.budget), is_eval: !!r.is_eval,
+});
+
+export interface ProfileInput { name?: string; address?: string; city?: string; diet?: string; allergens?: unknown; budget?: number; lat?: number; lng?: number }
+
+export function validateProfile(p: ProfileInput, partial = false) {
+  const out: Partial<Omit<User, 'id' | 'email' | 'is_eval'>> = {};
+  if (p.city !== undefined || !partial) {
+    const city = normaliseCity(p.city);
+    if (!city) throw new AppError('BAD_CITY', `city must be one of ${Object.keys(CITY_CENTRES).join(', ')}`);
+    out.city = city;
+  }
+  if (p.diet !== undefined || !partial) {
+    const diet = normaliseDiet(p.diet ?? 'nonveg');
+    if (!diet) throw new AppError('BAD_DIET', 'diet must be veg, jain, eggetarian or nonveg');
+    out.diet = diet;
+  }
+  if (p.allergens !== undefined) {
+    if (!Array.isArray(p.allergens)) throw new AppError('BAD_ALLERGENS', 'allergens must be a list');
+    // Known names and synonyms are normalised (peanuts -> peanut). Unknown ones are kept as given, so nothing the user lists is dropped.
+    const all = (p.allergens as unknown[]).map((a) => normaliseAllergens([a])[0] ?? String(a).trim().toLowerCase().replace(/\s+/g, '_')).filter(Boolean);
+    out.allergens = [...new Set(all)].slice(0, 20);
+  }
+  if (p.budget !== undefined) {
+    const b = Math.round(Number(p.budget));
+    if (!Number.isFinite(b) || b < 50 || b > 100000) throw new AppError('BAD_BUDGET', 'budget must be between 50 and 100000 rupees');
+    out.budget = b;
+  }
+  if (p.name !== undefined) out.name = String(p.name).slice(0, 80);
+  if (p.address !== undefined) out.address = String(p.address).slice(0, 200);
+  if (p.lat !== undefined && p.lng !== undefined && Number.isFinite(+p.lat) && Number.isFinite(+p.lng)) { out.lat = +p.lat; out.lng = +p.lng; }
+  return out;
+}
+
+export async function createUser(email: string, password: string | null, profile: ProfileInput, isEval = false): Promise<User> {
+  const db = await getDb();
+  const e = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new AppError('BAD_EMAIL', 'enter a valid email');
+  if (password !== null && password.length < 8) throw new AppError('WEAK_PASSWORD', 'password needs at least 8 characters');
+  const p = validateProfile(profile);
+  const centre = CITY_CENTRES[p.city!];
+  const id = rid('u');
+  try {
+    const rows = await db.query(
+      `insert into users (id,email,password_hash,name,address,city,lat,lng,diet,allergens,budget,is_eval) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) returning *`,
+      [id, e, password ? hashPassword(password) : null, p.name ?? '', p.address || centre.area, p.city, p.lat ?? centre.lat, p.lng ?? centre.lng, p.diet, JSON.stringify(p.allergens ?? []), p.budget ?? 500, isEval],
+    );
+    return toUser(rows[0]);
+  } catch (err: any) {
+    if (String(err?.message).includes('unique') || err?.code === '23505') throw new AppError('EMAIL_TAKEN', 'an account with this email already exists', 409);
+    throw err;
+  }
+}
+
+export async function updateProfile(userId: string, profile: ProfileInput): Promise<User> {
+  const db = await getDb();
+  const p = validateProfile(profile, true);
+  if (p.city && (p.lat === undefined)) { const c = CITY_CENTRES[p.city]; p.lat = c.lat; p.lng = c.lng; if (profile.address === undefined) p.address = c.area; }
+  const sets: string[] = []; const vals: unknown[] = [];
+  for (const [k, v] of Object.entries(p)) { vals.push(k === 'allergens' ? JSON.stringify(v) : v); sets.push(`${k} = $${vals.length}`); }
+  if (sets.length) { vals.push(userId); await db.query(`update users set ${sets.join(', ')} where id = $${vals.length}`, vals); }
+  return (await getUser(userId))!;
+}
+
+export async function getUser(id: string): Promise<User | null> {
+  const db = await getDb();
+  const rows = await db.query('select * from users where id = $1', [id]);
+  return rows[0] ? toUser(rows[0]) : null;
+}
+
+export async function login(email: string, password: string): Promise<User> {
+  const db = await getDb();
+  const rows = await db.query('select * from users where email = $1', [email.trim().toLowerCase()]);
+  if (!rows[0] || !verifyPassword(password, rows[0].password_hash)) throw new AppError('BAD_LOGIN', 'wrong email or password', 401);
+  return toUser(rows[0]);
+}
+
+export type TokenKind = 'session' | 'mcp' | 'eval';
+export async function issueToken(userId: string, kind: TokenKind, label = '', ttlDays?: number): Promise<string> {
+  const db = await getDb();
+  const token = `tg_${kind === 'session' ? 's' : 'k'}_${randomBytes(24).toString('base64url')}`;
+  await db.query('insert into tokens (id,user_id,token_hash,kind,label,expires_at) values ($1,$2,$3,$4,$5,$6)', [
+    rid('tok'), userId, sha256(token), kind, label, ttlDays ? new Date(Date.now() + ttlDays * 864e5).toISOString() : null,
+  ]);
+  return token;
+}
+
+export async function userFromToken(token: string | undefined | null, kinds: TokenKind[]): Promise<User | null> {
+  if (!token || token.length < 20 || token.length > 200) return null;
+  const db = await getDb();
+  const rows = await db.query(
+    `select t.id as tid, t.kind, u.* from tokens t join users u on u.id = t.user_id
+     where t.token_hash = $1 and t.revoked_at is null and (t.expires_at is null or t.expires_at > now())`, [sha256(token)]);
+  const r = rows[0];
+  if (!r || !kinds.includes(r.kind)) return null;
+  db.query('update tokens set last_used_at = now() where id = $1', [r.tid]).catch(() => {});
+  return toUser(r);
+}
+
+export async function revokeToken(token: string) {
+  const db = await getDb();
+  await db.query('update tokens set revoked_at = now() where token_hash = $1', [sha256(token)]);
+}
+
+export async function listMcpTokens(userId: string) {
+  const db = await getDb();
+  return db.query(`select id,label,created_at,last_used_at from tokens where user_id=$1 and kind='mcp' and revoked_at is null order by created_at desc`, [userId]);
+}
+export async function revokeTokenById(userId: string, id: string) {
+  const db = await getDb();
+  await db.query('update tokens set revoked_at = now() where id = $1 and user_id = $2', [id, userId]);
+}
+
+/** POST /api/eval/token: a fresh user with the given profile and an MCP bearer token. */
+export async function createEvalUser(profile: ProfileInput) {
+  const user = await createUser(`eval+${randomBytes(6).toString('hex')}@twiggy.test`, null, { name: 'Eval user', ...profile }, true);
+  const token = await issueToken(user.id, 'eval', 'eval', 7);
+  return { user, token };
+}

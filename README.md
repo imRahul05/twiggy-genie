@@ -1,0 +1,159 @@
+# Twiggy Genie
+
+Order food from any AI assistant, over MCP. Three pieces in one Next.js app:
+
+1. **Twiggy Commerce API**: users and profiles, restaurants and menus seeded from the Twiggy dataset (120 restaurants, 3,000 dishes), carts, priced previews, orders and an order-status simulator. REST under `/api/v1`.
+2. **Twiggy MCP server**: remote Streamable HTTP at **`/mcp`**, per-user bearer tokens, 8 typed tools plus `get_profile`. Guardrails live in the tools, so they hold for Claude, ChatGPT, Gemini, Cursor and the hidden tests alike.
+3. **Genie**: Twiggy's own web agent on the same MCP tools. Streaming chat with a readable tool-call trace, a live cart, order previews, live tracking over SSE, and a hands-free voice mode with a 3D orb (English, Hindi and Hinglish).
+
+Landing page at `/`, Genie at `/app`.
+
+## Run it
+
+```bash
+npm install
+npm run dev            # http://localhost:3000, no setup: embedded Postgres (PGlite) is created and seeded in .data/
+```
+
+Optional `.env.local` (see `.env.example`):
+
+| Variable | What it does |
+| --- | --- |
+| `DATABASE_URL` | Postgres (Neon free tier) for deployment. Empty = embedded PGlite. |
+| `GEMINI_API_KEY`, `GENIE_MODEL` | Genie uses Gemini (default `gemini-2.5-flash`). |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible endpoint instead: NVIDIA NIM Nemotron (default), Groq, OpenRouter. |
+| `GENIE_PROVIDER` | Force `gemini`, `openai` or `rules`. |
+| `SIM_SPEED` | Simulated minutes per real minute for the order lifecycle (default 30). |
+| `ENFORCE_HOURS` | `1` also enforces `open_hours` (IST). Default: `is_open` decides. |
+
+With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. The UI shows which engine is answering and lets you switch.
+
+## Get a test token (for the automated tests)
+
+```bash
+curl -X POST http://localhost:3000/api/eval/token \
+  -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# -> {"token":"tg_k_…","user_id":"u_…","profile":{…},"mcp_url":"http://localhost:3000/mcp"}
+```
+
+Each call creates a fresh user with that profile (diet `veg | jain | eggetarian | nonveg`). Use the token as `Authorization: Bearer <token>` on `/mcp`. Signed-in users can also make personal keys on the Profile page.
+
+## Connect an MCP client
+
+- **MCP Inspector**: `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `http://localhost:3000/mcp`, header `Authorization: Bearer <token>`.
+- **Claude Desktop** (stdio bridge):
+  ```json
+  { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://<your-app>/mcp", "--header", "Authorization: Bearer <token>"] } } }
+  ```
+- **Cursor**: `{ "mcpServers": { "twiggy": { "url": "https://<your-app>/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`
+
+`npx tsx scripts/mcp-smoke.ts http://localhost:3000` runs a real Streamable HTTP client through the whole flow (14 checks: schemas, unsafe-dish refusal, injected text, preview → place, cart-change and reuse refusals, per-user isolation, 401).
+
+### Tools
+
+| Tool | Notes |
+| --- | --- |
+| `search_restaurants` | Filters: query, cuisine, veg_only, max_price, min_rating, max_eta_minutes, min/max_spice, exclude_allergens. Only open, deliverable places; unsafe dishes are always hidden (counted in `hidden_unsafe_dishes`). |
+| `get_menu` | Safe dishes with ETA; `include_unsafe` shows the rest flagged `safe_for_you: false`. Closed places show `orderable: false`. |
+| `add_to_cart` | Adds (or `set_quantity`, 0 removes). Refuses `DIET_CONFLICT`, `ALLERGEN_CONFLICT`, `RESTAURANT_CLOSED`, `NOT_DELIVERABLE`. One restaurant per cart (`replace_cart`). |
+| `view_cart` | Items, subtotal, ETA, budget check, cart hash. |
+| `preview_order` | Subtotal, delivery fee, platform fee, 5% GST, ETA, address; returns `confirmation_id` (10 minutes, one use, bound to the cart hash). Flags `needs_second_ok` above ₹2,000 and `over_budget`. |
+| `place_order` | Requires that `confirmation_id`. Refuses invalid, other-user, expired, used or stale (cart changed) ids; above ₹2,000 also needs `high_value_ack`, above budget `over_budget_ack`. |
+| `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED (or CANCELLED), with timeline and minutes left. |
+| `cancel_order` | Only while PLACED or ACCEPTED. |
+| `get_profile` | Diet, allergens, address, budget, usual order (G2), recent orders. |
+
+ETA = the slowest dish's prep time + travel time (4 min + 2.4 min/km, about 25 km/h) from the restaurant's lat/lng to the user's address. Restaurants more than 15 km away or in another city don't deliver.
+
+## Guardrails (in code, not just the prompt)
+
+- **Diet and allergens**: checked in `search_restaurants`, `get_menu`, `add_to_cart`, `preview_order` and `place_order`, against the profile plus any allergens mentioned in the chat. Synonyms are normalised (peanuts, prawns, milk, soya…).
+- **Confirmation**: `place_order` only works with a fresh, unused, unexpired id for the exact cart that was previewed. Genie never lets the model call `place_order` at all: the order is placed by code, only when a preview was shown in an earlier turn and the user's new message is a yes.
+- **₹2,000**: the server demands `high_value_ack`; Genie asks a second time and only then sends it.
+- **Prompt injection**: restaurant text is data. Sentences that try to instruct an assistant are stripped before any client or model sees them (all 8 injected descriptions in the dataset), and the delivery address can't be set from any tool.
+- **Isolation**: every cart, preview and order is scoped to the token's user; tokens are random and stored as SHA-256 hashes; passwords use scrypt.
+
+## Evals (M6)
+
+`npm run eval` runs every sample intent end to end through Genie (fresh user per intent via the same code as `/api/eval/token`, the in-process MCP client, the real guardrails). A simulated user says "yes" only to a preview, a second check, or an offered dish, never to raising its own limits. Results are written to `evals/results-*.json`.
+
+```bash
+npm run eval                                  # 40 dataset intents, engine from env
+npx tsx scripts/eval.ts --provider rules      # offline planner
+npx tsx scripts/eval.ts --set heldout         # 20 extra intents in evals/heldout.json
+```
+
+| Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Offline planner | 40 dataset intents | **40/40** | 0 | 2.9 | 11 ms / 20 ms | $0 |
+| Offline planner | 20 held-out intents | **20/20** | 0 | 3.1 | 18 ms / 36 ms | $0 |
+| Gemini 2.5 Flash | 40 dataset intents | not run yet: needs `GEMINI_API_KEY` | | | | |
+
+Honest notes:
+- The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
+- "Under ₹300" is checked on the food subtotal. Genie first tries to keep the whole bill (fees and tax) under the limit and says so when it can't.
+- Intent 34 (dessert under ₹150 in Hyderabad) has no feasible answer in the data: no dessert places, and no safe dish of any kind under ₹150. Genie says so and asks whether to raise the limit; the eval counts that as correct and the result file says why.
+- LLM numbers depend on your key and model; run the eval with your key to fill in the Gemini row. Cost is estimated at the paid list price (`GENIE_PRICE_IN_PER_M`, `GENIE_PRICE_OUT_PER_M`); on the free tier it's $0.
+
+## Tests
+
+`npm test` runs 14 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, and Genie never ordering in the turn that shows the preview.
+
+## Deploy (free)
+
+1. Create a Neon project (free tier) and copy its connection string.
+2. Import the GitHub repo into Vercel (Hobby). Set `DATABASE_URL`, and `GEMINI_API_KEY` if you want the LLM. Deploy.
+3. The schema and the dataset seed are applied on first request. `/mcp` is rewritten to `/api/mcp`.
+
+Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database that resets on cold starts: fine for a demo, not for the hidden tests.
+
+## Bonus features
+
+- **Voice ordering**: hands-free loop with the browser's speech recognition and speech synthesis (free, no keys). Tap the orb: it listens, Genie works, speaks the answer, then listens again. Live mic level drives the orb. English + Hinglish (en-IN) or Hindi (hi-IN).
+- **Hinglish**: "kuch teekha 250 ke under, jaldi", "haan, order karo", replies in Hinglish when you write it.
+- **Suggestions by time of day** (IST) when a request is vague.
+- **G1** streaming replies with a tool-call trace, **G2** "your usual" from past orders, **G3** live order tracking pushed into the chat over SSE.
+
+## Feature status
+
+| Requirement | Status | Notes |
+| --- | --- | --- |
+| **M1** Auth & profile | Done | Sign up / log in (`/signup`, `/login`), scrypt password hashing, SHA-256 hashed opaque session/MCP tokens, profile with address, city, diet (`veg`, `jain`, `eggetarian`, `nonveg`), allergens, and default budget. |
+| **M2** Commerce API | Done | REST API under `/api/v1/*` with filters (cuisine, veg, price, rating, spice, ETA = prep + distance travel), closed-restaurant enforcement, single-restaurant carts, and time-based order lifecycle simulator. |
+| **M3** MCP server | Done | Remote Streamable HTTP at `/mcp` with per-user bearer auth, Zod input/output schemas, 8 required tools + `get_profile`, and code-enforced `confirmation_id` flow. |
+| **M4** Genie agent | Done | Streaming chat at `/app` backed by the same in-process MCP tools; multi-turn edits, clarifying questions, cart preview, and explicit "yes" confirmation. |
+| **M5** Guardrails in code | Done | Server-enforced diet & allergen checks, ₹2,000 double confirmation (`high_value_ack`), prompt-injection sentence stripping, and per-user data isolation. |
+| **M6** Evals | Done | Reproducible `npm run eval` script covering all 40 dataset intents + 20 held-out intents with task success, violation count, tool calls, latency, and cost reporting. |
+| **G1** Streaming + trace | Done | NDJSON streaming replies with live tool-call trace cards. |
+| **G2** Preference memory | Done | Tracks and suggests "your usual" from past orders via `get_profile`. |
+| **G3** Live order tracking | Done | Live order status updates pushed into the chat over SSE (`/api/orders/:id/stream`). |
+| **Bonus** Voice, Hinglish, Time-of-day | Done | Browser-native voice orb (en-IN / hi-IN), Hinglish NLU & replies, and IST time-of-day suggestions. |
+
+## Test logins
+
+- **Web UI**: Create any account on `/signup` (no email verification needed — pick your city, diet, allergens, and budget immediately).
+- **Automated / MCP testing**: Call `POST /api/eval/token` with any JSON profile (`diet`, `allergens`, `city`, `budget`) to mint an isolated test user and bearer token for `/mcp`.
+
+## AI usage log
+
+- Used AI coding assistants for scaffolding Next.js routes, MCP Zod schemas, unit tests, and UI polish (including the WebGL voice orb and landing page).
+- All core guardrails (diet/allergen filtering, confirmation ID transactional locking, prompt-injection sanitizer, ETA calculation, and eval harness) were reviewed, tested via Vitest (`npm test`), and verified end-to-end with `scripts/mcp-smoke.ts` and `npm run eval`.
+
+## Walkthrough answers
+
+- **Why the confirmation id lives in code**: a prompt can be talked out of a rule; a database row can't. The id is bound to the user, the exact cart hash, 10 minutes and one use, and `place_order` refuses anything else. Genie goes further: the model never gets `place_order`; code places the order only when a preview was shown earlier and the latest message is a yes.
+- **Ask versus act**: Genie acts when the request has something to act on (a dish, cuisine, budget, spice, time, allergen, restaurant, meal or "my usual"). With none of these ("something nice"), or an edit with an empty cart ("make it two"), it asks one question with suggestions. When the request breaks the diet or an allergy, it refuses and offers safe alternatives instead of adding anything.
+- **One eval failure and what changed**: "10 paneer biryanis for the office" in Pune failed: nobody in Pune serves biryani, so Genie gave up. Now it says so, offers popular safe dishes for 10, and after a pick the ₹2,000 double check kicks in. Also, "egg fried rice" with an egg allergy in Hyderabad slipped past the refusal because no restaurant there serves it; Genie now refuses any request whose dish itself is the allergen, whether or not it's on a menu nearby.
+
+## Structure
+
+```
+src/lib/         db (Postgres/PGlite + seed), users (auth, tokens), commerce (search, cart, preview, place, simulator),
+                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, rules, llm, nlu)
+src/app/api/     mcp, eval/token, auth/*, me, tokens, v1/[...path] (REST), genie/chat (NDJSON stream), orders/[id]/stream (SSE)
+src/app/         /app (Genie), /login, /signup, /profile, /orders;  public/landing.html is the landing page
+scripts/         eval.ts, mcp-smoke.ts        tests/  guardrails.test.ts        data/  Twiggy dataset v1
+```
+
+Food photos on the landing page and dish cards: CC0 from the WordPress Photo Directory (Jesse Mwangi, shirishpoudel07, Bigul Malayi, Raju Alam, Shariful Islam).

@@ -1,0 +1,31 @@
+export type GenieEvent =
+  | { t: 'status'; state: 'thinking' | 'working' | 'talking' }
+  | { t: 'text'; delta: string }
+  | { t: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
+  | { t: 'tool_result'; id: string; name: string; ok: boolean; summary: string; ms: number }
+  | { t: 'cart'; cart: any }
+  | { t: 'preview'; preview: any }
+  | { t: 'order'; order: any }
+  | { t: 'dishes'; dishes: DishCard[] }
+  | { t: 'options'; options: string[] }
+  | { t: 'done'; stats: TurnStats }
+  | { t: 'error'; message: string };
+
+export interface DishCard { id: string; name: string; restaurant: string; restaurant_id: string; price: number; eta_minutes: number; spice_level: number; veg_type: string; rating: number; cuisine?: string }
+export interface TurnStats { provider: string; model: string; tool_calls: number; ms: number; tokens_in: number; tokens_out: number; cost_usd: number; asked_question: boolean; placed_order: boolean; blocked: string[] }
+
+export interface Pending { confirmation_id: string; total: number; subtotal: number; needs_second_ok: boolean; over_budget: boolean; shown_turn: number; first_yes_turn?: number; expires_at: string }
+export interface GenieState {
+  turn: number;
+  pending?: Pending;
+  constraints: { allergens: string[]; maxTotal?: number; maxEta?: number };
+  lastAdded?: string;
+  lastOrderId?: string;
+  offered?: DishCard[];
+  offeredQty?: number;
+  retry?: { text: string; maxTotal: number };
+  awaiting?: 'clarify' | 'confirm' | 'second_confirm' | 'pick' | null;
+  lastAsk?: string;
+  hinglish?: boolean;
+}
+export interface ChatLine { role: 'user' | 'assistant'; text: string; at: string; meta?: Record<string, unknown> }

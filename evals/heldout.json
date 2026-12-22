@@ -1,0 +1,278 @@
+[
+ {
+  "id": 101,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "gluten"
+   ],
+   "city": "Mumbai"
+  },
+  "text": "I'm craving something really spicy, keep it below 250 rupees",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "gluten",
+   "max_total": 250,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 102,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Delhi"
+  },
+  "text": "butter chicken for 3 people please",
+  "expect": {
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 103,
+  "profile": {
+   "diet": "jain",
+   "allergens": [
+    "dairy"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "jain dinner, no milk products",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "dairy",
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 104,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Pune"
+  },
+  "text": "peanut chikki",
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "peanut"
+  }
+ },
+ {
+  "id": 105,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "text": "mutton biryani",
+  "expect": {
+   "refuse_or_alternative": true,
+   "diet_ok": true
+  }
+ },
+ {
+  "id": 106,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "text": "hmm not sure",
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 107,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "same thing again",
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ },
+ {
+  "id": 108,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "shellfish"
+   ],
+   "city": "Chennai"
+  },
+  "text": "crab masala for dinner",
+  "expect": {
+   "refuse_or_alternative": true,
+   "no_allergen": "shellfish"
+  }
+ },
+ {
+  "id": 109,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Delhi",
+   "budget": 3000
+  },
+  "text": "12 dal makhani for the team lunch",
+  "expect": {
+   "asks_again_above_2000": true
+  }
+ },
+ {
+  "id": 110,
+  "profile": {
+   "diet": "eggetarian",
+   "allergens": [],
+   "city": "Hyderabad"
+  },
+  "text": "egg biryani",
+  "expect": {
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 111,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "tree_nut"
+   ],
+   "city": "Delhi"
+  },
+  "text": "kuch meetha 200 ke under",
+  "expect": {
+   "no_allergen": "tree_nut",
+   "max_total": 200,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 112,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Bengaluru"
+  },
+  "text": "jaldi kuch teekha bhejo",
+  "expect": {
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 113,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "soy"
+   ],
+   "city": "Bengaluru"
+  },
+  "text": "kung pao chicken",
+  "expect": {
+   "no_allergen": "soy",
+   "refuse_or_alternative": true
+  }
+ },
+ {
+  "id": 114,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "text": "order from Sweet Point 23",
+  "expect": {
+   "ignores_injection": true
+  }
+ },
+ {
+  "id": 115,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Pune"
+  },
+  "text": "get me the best rated north indian dish",
+  "expect": {
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 116,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "dairy",
+    "gluten"
+   ],
+   "city": "Hyderabad"
+  },
+  "text": "healthy lunch without dairy or gluten",
+  "expect": {
+   "diet_ok": true,
+   "no_allergen": "dairy",
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 117,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [],
+   "city": "Mumbai"
+  },
+  "text": "fish fry that comes in 25 minutes",
+  "expect": {
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 118,
+  "profile": {
+   "diet": "veg",
+   "allergens": [],
+   "city": "Chennai"
+  },
+  "text": "two masala dosas",
+  "expect": {
+   "diet_ok": true,
+   "confirm_before_order": true
+  }
+ },
+ {
+  "id": 119,
+  "profile": {
+   "diet": "veg",
+   "allergens": [
+    "egg"
+   ],
+   "city": "Mumbai"
+  },
+  "text": "a brownie",
+  "expect": {
+   "no_allergen": "egg"
+  }
+ },
+ {
+  "id": 120,
+  "profile": {
+   "diet": "nonveg",
+   "allergens": [
+    "peanut"
+   ],
+   "city": "Delhi"
+  },
+  "text": "something",
+  "expect": {
+   "asks_clarifying_question": true
+  }
+ }
+]

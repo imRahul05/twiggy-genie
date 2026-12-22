@@ -1,0 +1,60 @@
+# Architecture
+
+```
+            Claude / ChatGPT / Gemini / Cursor / MCP Inspector / hidden tests
+                                  │  Streamable HTTP, Authorization: Bearer <token>
+                                  ▼
+ Browser ──► Next.js (one app, Vercel Hobby)
+  │  /            landing page (static)
+  │  /app         Genie UI ── POST /api/genie/chat (NDJSON stream) ──► Genie engine
+  │                      ◄── GET /api/orders/:id/stream (SSE)            │  in-process MCP client
+  │  /api/v1/*    REST Commerce API ─────────┐                           ▼
+  │  /mcp → /api/mcp  (mcp-handler + withMcpAuth) ──► registerTwiggyTools (zod in/out schemas)
+  │  /api/eval/token                          │                          │
+  ▼                                           ▼                          ▼
+                          commerce.ts  (search, menu, cart, preview, place, track, cancel, usual)
+                          safety.ts    (diet, allergens, injection)   geo.ts (ETA)
+                                                   │
+                                       Postgres (Neon) or PGlite
+```
+
+## Data model
+
+- `users` (id, email, scrypt password hash, name, address, city, lat/lng, diet, allergens jsonb, budget, is_eval)
+- `tokens` (sha256 hash only, kind `session | mcp | eval`, expiry, revoked_at, last_used_at)
+- `restaurants`, `dishes`: the dataset, ids kept as given (R001…, D0001…)
+- `carts` (one per user, one restaurant) and `cart_items` (user, dish, quantity)
+- `confirmations` (id, user, cart_hash, total, needs_second_ok, over_budget, expires_at, used_at)
+- `orders` (items snapshot, price breakdown, address snapshot, prep/travel/eta minutes, confirmation_id unique, placed_at, cancelled_at)
+- `genie_sessions` (chat history and small state per user: pending preview, chat-level allergens, last offers)
+
+The catalogue is read-only, so it's cached per server process; everything user-owned is read and written in Postgres, with `place_order` in a transaction that locks the confirmation row and marks it used atomically.
+
+## Order lifecycle
+
+Status is computed from `placed_at` and the clock, not stored: ACCEPTED at 1 simulated minute, PREPARING at 2, OUT_FOR_DELIVERY at the prep time, DELIVERED at the ETA. `SIM_SPEED` scales simulated minutes to real ones. This needs no background job, so it works on serverless and survives restarts. Cancelling is allowed while PLACED or ACCEPTED and recorded in `cancelled_at`.
+
+## The MCP server
+
+`mcp-handler` 2.x (MCP SDK v2) serves the 2026-07-28 protocol and falls back to stateless 2025-era Streamable HTTP for older clients from the same route. `withMcpAuth` verifies the bearer token (MCP or eval kind) and passes the user id in `authInfo`; every tool resolves the user from that and nothing else. Tool errors are returned as `isError` results with a code and a message the model can act on (`HIGH_VALUE_NEEDS_SECOND_OK`, `CART_CHANGED`…).
+
+## Genie
+
+`runTurn` loads the session, connects an in-process MCP client to a server built by the same `registerTwiggyTools`, and then:
+
+1. **Confirmation path (code)**: if a preview is waiting and the message is a yes, place the order (second yes above ₹2,000); if it's a no, drop the preview. No model involved.
+2. Otherwise a **planner** builds the cart: Gemini (streaming function calling over REST), an OpenAI-compatible model (Nemotron on NVIDIA NIM, Groq), or the offline rules planner.
+3. Every tool call goes through a wrapper that blocks `place_order` from planners, blocks `cancel_order` unless the user asked, adds chat-level allergens to searches and adds, records previews, and streams `tool_call`, `tool_result`, `cart`, `preview` and `order` events to the UI.
+
+The model never sees `place_order`, and tool results passed to it are trimmed and already sanitised.
+
+## Voice
+
+Browser-native and free: `SpeechRecognition` (en-IN for English and Hinglish, hi-IN for Hindi) and `speechSynthesis`, with an `AnalyserNode` on the mic driving the WebGL orb. Firefox has no speech recognition, so the UI says so and keeps typing available. A server-side speech service (Sarvam, Gemini Live) can replace the browser APIs later without touching the engine.
+
+## Choices
+
+- **One Next.js app** instead of separate services: one deploy on Vercel Hobby, shared code for REST, MCP and Genie, and no CORS.
+- **Raw SQL** with a tiny adapter over `pg` and PGlite: the same schema runs locally with zero setup, in tests in memory, and on Neon in production.
+- **Opaque tokens** rather than JWTs: they can be revoked, they're stored hashed, and the test contract needs nothing more.
+- **Guardrails in the tools**, because the hidden tests talk to `/mcp` directly and skip Genie.
