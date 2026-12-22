@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import GoogleAuthButton from './GoogleAuthButton';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const DIETS = [['veg', 'Veg'], ['jain', 'Jain'], ['eggetarian', 'Eggetarian'], ['nonveg', 'Non-veg']];
@@ -8,7 +9,11 @@ export const ALLERGENS = [['peanut', 'Peanut'], ['tree_nut', 'Tree nuts'], ['dai
 
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   const [f, setF] = useState({ email: '', password: '', name: '', city: 'Bengaluru', diet: 'veg', allergens: [] as string[], budget: 400, address: '' });
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('error') === 'google_auth_failed'
+      ? 'Google sign-in did not complete. Please try again.'
+      : '',
+  );
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: unknown) => setF((x) => ({ ...x, [k]: v }));
   async function submit(e: React.FormEvent) {
@@ -22,6 +27,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <form className="form" onSubmit={submit}>
       <h2 className="d">{mode === 'login' ? 'Welcome back' : 'Make your Genie'}</h2>
+      <GoogleAuthButton onError={setErr} />
+      <div className="orline" aria-hidden="true"><span>or continue with email</span></div>
       {mode === 'signup' && <label className="f">Name<input className="in" value={f.name} onChange={(e) => set('name', e.target.value)} autoComplete="name" /></label>}
       <label className="f">Email<input className="in" type="email" required value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" /></label>
       <label className="f">Password<input className="in" type="password" required minLength={mode === 'signup' ? 8 : 1} value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>

@@ -91,6 +91,20 @@ export async function login(email: string, password: string): Promise<User> {
   return toUser(rows[0]);
 }
 
+export async function findOrCreateOAuthUser(email: string, name = ''): Promise<User> {
+  const db = await getDb();
+  const normalizedEmail = email.trim().toLowerCase();
+  const existing = await db.query('select * from users where email = $1', [normalizedEmail]);
+  if (existing[0]) return toUser(existing[0]);
+  return createUser(normalizedEmail, null, {
+    name: name.trim() || normalizedEmail.split('@')[0],
+    city: 'Bengaluru',
+    diet: 'veg',
+    allergens: [],
+    budget: 500,
+  });
+}
+
 export type TokenKind = 'session' | 'mcp' | 'eval';
 export async function issueToken(userId: string, kind: TokenKind, label = '', ttlDays?: number): Promise<string> {
   const db = await getDb();
