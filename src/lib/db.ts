@@ -1,3 +1,4 @@
+import { attachDatabasePool } from '@vercel/functions';
 import { SCHEMA_SQL } from './schema';
 import restaurantsJson from '../../data/restaurants.json';
 import dishesJson from '../../data/dishes.json';
@@ -15,6 +16,7 @@ const g = globalThis as Global;
 async function makePg(url: string): Promise<Db> {
   const { Pool } = (await import('pg')).default ?? (await import('pg'));
   const pool = new Pool({ connectionString: url, max: 5, ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false } });
+  attachDatabasePool(pool);
   const wrap = (c: { query: (s: string, p?: unknown[]) => Promise<{ rows: any[] }> }): Db => ({
     query: async (s, p) => (await c.query(s, p as unknown[])).rows,
     tx: async () => { throw new Error('nested transactions are not supported'); },
@@ -99,10 +101,21 @@ export async function seedCatalogue(db: Db) {
 
 async function init(): Promise<Db> {
   const url = process.env.DATABASE_URL;
+  const unpooledUrl = process.env.DATABASE_URL_UNPOOLED;
   const db = url
     ? await makePg(url)
     : await makePglite(process.env.PGLITE_DIR || (process.env.VERCEL ? 'memory' : '.data/pglite'));
-  await exec(db, SCHEMA_SQL);
+  // Run DDL over the direct (unpooled) Neon connection when available to avoid PgBouncer session-state issues.
+  if (url && unpooledUrl) {
+    const directDb = await makePg(unpooledUrl);
+    try {
+      await exec(directDb, SCHEMA_SQL);
+    } finally {
+      await directDb.close();
+    }
+  } else {
+    await exec(db, SCHEMA_SQL);
+  }
   await seedCatalogue(db);
   return db;
 }

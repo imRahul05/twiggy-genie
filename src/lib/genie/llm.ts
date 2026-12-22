@@ -7,14 +7,14 @@ export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; 
 
 export function pickProvider(override?: string): Provider {
   const want = (override || process.env.GENIE_PROVIDER || '').toLowerCase();
-  const gemini = (): Provider => ({ name: 'gemini', model: process.env.GENIE_MODEL || 'gemini-2.5-flash', key: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY, baseUrl: process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta', priceIn: +(process.env.GENIE_PRICE_IN_PER_M ?? 0.3), priceOut: +(process.env.GENIE_PRICE_OUT_PER_M ?? 2.5) });
-  const openai = (): Provider => ({ name: 'openai', model: process.env.LLM_MODEL || 'nvidia/llama-3.3-nemotron-super-49b-v1.5', key: process.env.LLM_API_KEY, baseUrl: (process.env.LLM_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, ''), priceIn: +(process.env.LLM_PRICE_IN_PER_M ?? 0), priceOut: +(process.env.LLM_PRICE_OUT_PER_M ?? 0) });
+  const gemini = (): Provider => ({ name: 'gemini', model: process.env.GENIE_MODEL || 'gemini-3.5-flash-lite', key: process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY, baseUrl: process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com/v1beta', priceIn: +(process.env.GENIE_PRICE_IN_PER_M ?? 0.3), priceOut: +(process.env.GENIE_PRICE_OUT_PER_M ?? 2.5) });
+  const openai = (): Provider => ({ name: 'openai', model: process.env.LLM_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b', key: process.env.LLM_API_KEY || process.env.NVIDIA_KEY || process.env.NVIDIA_API_KEY, baseUrl: (process.env.LLM_BASE_URL || 'https://integrate.api.nvidia.com/v1').replace(/\/$/, ''), priceIn: +(process.env.LLM_PRICE_IN_PER_M ?? 0), priceOut: +(process.env.LLM_PRICE_OUT_PER_M ?? 0) });
   const rules: Provider = { name: 'rules', model: 'genie-rules-v1', priceIn: 0, priceOut: 0 };
   if (want === 'rules' || want === 'offline') return rules;
   if (want === 'gemini') return gemini().key ? gemini() : rules;
-  if (want === 'openai' || want === 'nemotron' || want === 'groq') return openai().key ? openai() : rules;
-  if (gemini().key) return gemini();
+  if (want === 'openai' || want === 'nemotron' || want === 'nvidia' || want === 'groq') return openai().key ? openai() : rules;
   if (openai().key) return openai();
+  if (gemini().key) return gemini();
   return rules;
 }
 

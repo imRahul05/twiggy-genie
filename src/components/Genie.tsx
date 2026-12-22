@@ -1,8 +1,10 @@
 'use client';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Orb from './Orb';
 import { Lang, makeRecognizer, micLevel, speak, speechSupported } from './speech';
 import { dishPhoto, inr, styleFor } from '@/lib/ui';
+
+const Orb = dynamic(() => import('./Orb'), { ssr: false });
 
 type Tool = { id: string; name: string; args: any; ok?: boolean; summary?: string; ms?: number };
 type GTurn = { role: 'genie'; text: string; tools: Tool[]; dishes?: any[]; preview?: any; order?: any; done: boolean; error?: string };
