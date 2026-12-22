@@ -12,17 +12,13 @@ export default async function Page() {
       <Top signedIn={false} />
       <main className="authwrap">
         <section className="authart" aria-hidden="true">
-          <span className="authart-eyebrow">Twiggy Genie</span>
-          <h1 className="d">
-            Hungry?
-            <br />
-            Just say it.
-          </h1>
-          <p className="authart-sub">
-            Set your city, diet, and allergens once—Genie handles the rest across chat, voice, and MCP assistants.
-          </p>
-          <div className="ph">
-            <img src="/img/biryani.jpg" alt="" />
+          <img className="authart-bg" src="/img/courtyard-scene.jpg" alt="" />
+          <div className="authart-scrim" />
+          <div className="authart-copy">
+            <h1>Hungry? Just say it.</h1>
+            <p className="authart-sub">
+              Set your city, diet, and allergens once — Genie handles the rest across chat, voice, and MCP assistants.
+            </p>
           </div>
         </section>
         <AuthForm mode="signup" />

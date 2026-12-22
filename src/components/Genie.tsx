@@ -50,15 +50,70 @@ const STARTERS = [
 ];
 
 const Ic = {
-  mic: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>,
-  send: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>,
-  x: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>,
-  kb: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round"><rect x="3" y="6" width="18" height="12" rx="3" /><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" /></svg>,
-  cart: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round"><path d="M3 4h2l2 11h11l2-8H7" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>,
-  spark: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" /></svg>,
-  orders: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></svg>,
-  user: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>,
-  logout: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /></svg>,
+  mic: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
+  ),
+  send: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21.5 3.5L10.5 14.5" />
+      <path d="M21.5 3.5l-7 18-4-7-7-4 18-7z" />
+    </svg>
+  ),
+  x: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  ),
+  kb: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      <rect x="3" y="6" width="18" height="12" rx="3" />
+      <path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8" />
+    </svg>
+  ),
+  bag: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 7h12l1 13H5L6 7z" />
+      <path d="M9 7V6a3 3 0 0 1 6 0v1" />
+    </svg>
+  ),
+  chat: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1.1-4.5A8 8 0 1 1 21 12z" />
+    </svg>
+  ),
+  orders: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+      <rect x="9" y="3" width="6" height="4" rx="1" />
+      <path d="M9 12h6M9 16h4" />
+    </svg>
+  ),
+  user: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  ),
+  leaf: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+      <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+    </svg>
+  ),
+  wrench: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+    </svg>
+  ),
+  logout: (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5M21 12H9" />
+    </svg>
+  ),
 };
 
 function formatDiet(diet?: string) {
@@ -67,11 +122,21 @@ function formatDiet(diet?: string) {
   return map[diet.toLowerCase()] ?? diet;
 }
 
+function formatAllergen(a: string) {
+  const clean = a.replace(/_/g, ' ');
+  return clean.charAt(0).toUpperCase() + clean.slice(1);
+}
+
 function formatModel(model?: string) {
-  if (!model) return 'AI Model';
+  if (!model) return 'Nemotron 3.5';
   if (/nemotron/i.test(model)) return 'Nemotron 3.5';
   const short = model.split('/').pop() ?? model;
   return short.length > 22 ? `${short.slice(0, 20)}…` : short;
+}
+
+function formatStatusLabel(status: string) {
+  const s = status.replace(/_/g, ' ').toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function summarizeTrace(tools: Tool[], running: boolean): { text: string; hasErr: boolean } {
@@ -123,15 +188,6 @@ function summarizeTrace(tools: Tool[], running: boolean): { text: string; hasErr
     text: deduped.length > 0 ? deduped.join(' · ') : `${tools.length} tool call${tools.length > 1 ? 's' : ''}`,
     hasErr,
   };
-}
-
-function Plate({ name, cuisine, size = 44 }: { name: string; cuisine?: string; size?: number }) {
-  const p = dishPhoto(name, cuisine);
-  return (
-    <span className="pl" style={{ width: size, height: size }}>
-      {p ? <img src={p} alt="" /> : name.slice(0, 1)}
-    </span>
-  );
 }
 
 export default function Genie() {
@@ -446,13 +502,41 @@ export default function Genie() {
   const engineLabel = isOffline ? 'Offline rules' : formatModel(boot?.provider?.model);
   const itemCount = cart?.item_count ?? cart?.items?.reduce((acc: number, i: any) => acc + i.quantity, 0) ?? 0;
 
+  // Match active preview for the current cart (if previewed and not yet placed)
+  const activePreviewTurn = [...turns]
+    .reverse()
+    .find((t): t is GTurn => t.role === 'genie' && Boolean(t.preview) && !t.order);
+  const activePreview =
+    activePreviewTurn?.preview &&
+    (!cart?.cart_hash || !activePreviewTurn.preview.cart_hash || activePreviewTurn.preview.cart_hash === cart.cart_hash)
+      ? activePreviewTurn.preview
+      : null;
+  const hasPendingPreview = Boolean(activePreview) || options.some((o) => /^(yes|haan)/i.test(o));
+
+  const subtotal = cart?.subtotal ?? 0;
+  const deliveryFee = activePreview ? activePreview.delivery_fee : subtotal > 0 ? 29 : 0;
+  const gstFee = activePreview ? activePreview.platform_fee + activePreview.taxes : subtotal > 0 ? Math.round(subtotal * 0.05) : 0;
+  const grandTotal = activePreview ? activePreview.total : subtotal + deliveryFee + gstFee;
+
+  // Compact left-rail preference summary pill
+  const prefParts: string[] = [];
+  if (boot?.user) {
+    prefParts.push(formatDiet(boot.user.diet));
+    if (boot.user.allergens?.length) {
+      prefParts.push(`No ${formatAllergen(boot.user.allergens[0])}${boot.user.allergens.length > 1 ? ` +${boot.user.allergens.length - 1}` : ''}`);
+    }
+    if (boot.user.city) prefParts.push(boot.user.city);
+  }
+  const userName = boot?.user?.name || boot?.user?.email?.split('@')[0] || 'Account';
+  const userInitial = userName.trim().charAt(0).toUpperCase() || 'A';
+
   return (
     <div className="gl">
       {/* Mobile Header (< 980px) */}
       <header className="mhead">
-        <Link href="/app" className="logo">
+        <Link href="/app" className="rail-brand-link">
           <Logo />
-          <span>twiggy</span>
+          <span className="rail-brand-name">Twiggy Genie</span>
         </Link>
         <nav aria-label="Main">
           <Link href="/app" aria-current="page">Genie</Link>
@@ -466,25 +550,29 @@ export default function Genie() {
           onClick={() => setCartOpen(true)}
           aria-label={`Open cart, ${itemCount} items`}
         >
-          {Ic.cart}
+          {Ic.bag}
           <span>{itemCount}</span>
         </button>
       </header>
 
-      {/* Zone 1: Left Slim Nav Rail (228px on desktop) */}
+      {/* Zone 1: Left Nav Rail (236px on desktop) */}
       <aside className="rail" aria-label="Workspace navigation">
         <div className="rail-brand">
-          <Link href="/app" className="logo">
-            <Logo />
-            <span>twiggy</span>
-            <span className="logo-tag">genie</span>
+          <Link href="/app" className="rail-brand-link">
+            <span className="rail-brand-icon">
+              <Logo />
+            </span>
+            <span className="rail-brand-text">
+              <span className="rail-brand-name">Twiggy Genie</span>
+              <span className="rail-brand-pill">MCP Powered</span>
+            </span>
           </Link>
         </div>
 
         <nav className="rail-nav" aria-label="Main">
           <Link href="/app" aria-current="page">
-            {Ic.spark}
-            <span>Genie</span>
+            {Ic.chat}
+            <span>Genie Chat</span>
           </Link>
           <Link href="/orders">
             {Ic.orders}
@@ -498,146 +586,156 @@ export default function Genie() {
 
         <span className="rail-sp" />
 
-        {boot?.user && (
-          <div className="rail-card" aria-label="Your dining preferences">
-            <div className="rail-card-head">
-              <span>{boot.user.name ? boot.user.name.split(' ')[0] : 'Preferences'}</span>
-              <Link href="/profile">Edit</Link>
-            </div>
-            <div className="rail-pills">
-              <span className={`rail-pill${boot.user.diet === 'veg' || boot.user.diet === 'jain' ? ' veg' : ''}`}>
-                {formatDiet(boot.user.diet)}
+        {prefParts.length > 0 && (
+          <div className="rail-pref-wrap">
+            <Link href="/profile" className="rail-pref-pill" title="Edit dining preferences">
+              <span className="rail-pref-leaf" aria-hidden="true">
+                {Ic.leaf}
               </span>
-              {boot.user.allergens?.map((a: string) => (
-                <span key={a} className="rail-pill warn">
-                  No {a.replace(/_/g, ' ')}
-                </span>
-              ))}
-              {boot.user.city && <span className="rail-pill">{boot.user.city}</span>}
-              {boot.user.budget ? <span className="rail-pill">{inr(boot.user.budget)}</span> : null}
-            </div>
+              <span className="rail-pref-text">{prefParts.join(' · ')}</span>
+            </Link>
           </div>
         )}
 
-        <div className="rail-engine" aria-label="Genie engine">
-          <div className="engine-row" title={boot?.provider?.model ?? 'Offline rules'}>
-            <span className={`engine-dot${isOffline ? ' off' : ''}`} />
-            <span>{engineLabel}</span>
-          </div>
-          {boot?.llm_available && (
-            <button
-              type="button"
-              className="engine-toggle"
-              onClick={() => setProvider((p) => (p === 'rules' ? 'auto' : 'rules'))}
-            >
-              {provider === 'rules' ? 'Switch to AI model' : 'Switch to offline rules'}
-            </button>
-          )}
+        <div className="rail-user">
+          <Link href="/profile" className="rail-user-info">
+            <span className="rail-avatar" aria-hidden="true">
+              {userInitial}
+            </span>
+            <span className="rail-user-name">{userName}</span>
+          </Link>
+          <button
+            type="button"
+            className="rail-logout-btn"
+            onClick={handleLogout}
+            aria-label="Log out"
+            title="Log out"
+          >
+            {Ic.logout}
+          </button>
         </div>
-
-        <button type="button" className="rail-logout" onClick={handleLogout}>
-          {Ic.logout}
-          <span>Log out</span>
-        </button>
       </aside>
 
-      {/* Zone 2: Center Spacious Chat Workspace */}
+      {/* Zone 2: Center Chat Workspace */}
       <section className="chat" aria-label="Chat with Genie">
         <div className="chat-head">
-          <div className="chat-title">
-            <h2>Genie Assistant</h2>
-            {boot?.user && (
-              <span className="chat-sub">
-                {formatDiet(boot.user.diet)} · {boot.user.city}
-              </span>
+          <div className="chat-crumb">
+            <span className="chat-crumb-main">Genie Chat</span>
+            {boot?.user?.city && (
+              <>
+                <span className="chat-crumb-sep" aria-hidden="true">/</span>
+                <span className="chat-crumb-city">{boot.user.city}</span>
+              </>
             )}
           </div>
           <span className="sp" />
-          <button type="button" className="btn ghost sm" onClick={reset}>
-            New chat
-          </button>
+          <div className="chat-head-right">
+            {boot?.llm_available ? (
+              <button
+                type="button"
+                className="engine-pill"
+                onClick={() => setProvider((p) => (p === 'rules' ? 'auto' : 'rules'))}
+                title={provider === 'rules' ? 'Switch to AI model' : 'Switch to offline rules'}
+              >
+                {engineLabel}
+              </button>
+            ) : (
+              <span className="engine-pill">{engineLabel}</span>
+            )}
+            <span className={`status-ind${isOffline ? ' off' : ''}`}>
+              <i />
+              {isOffline ? 'Offline' : 'Active'}
+            </span>
+            <button type="button" className="new-chat-btn" onClick={reset}>
+              New chat
+            </button>
+          </div>
         </div>
 
         <div className="msgs" ref={msgsRef} aria-live="polite">
-          {turns.length === 0 && (
-            <div className="empty">
-              <span className="empty-badge">Voice &amp; Chat Food Ordering</span>
-              <h1 className="d">Hungry? Just say it.</h1>
-              <p>
-                Tell Genie your craving, budget, or time limit. It automatically filters for your diet and allergies, and
-                never places an order without your explicit yes.
-              </p>
-              <div className="empty-starters">
-                {STARTERS.map((s) => (
-                  <button type="button" key={s} onClick={() => send(s)} disabled={busy}>
-                    “{s}”
-                  </button>
-                ))}
+          <div className="msgs-inner">
+            {turns.length === 0 && (
+              <div className="empty">
+                <span className="empty-badge">Voice &amp; chat food ordering</span>
+                <h1 className="d">Hungry? Just say it.</h1>
+                <p>
+                  Tell Genie your craving, budget, or time limit. It filters for your diet and allergies automatically, and
+                  never places an order without your yes.
+                </p>
+                <div className="empty-starters">
+                  {STARTERS.map((s) => (
+                    <button type="button" key={s} onClick={() => send(s)} disabled={busy}>
+                      “{s}”
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="btn" onClick={openVoice} style={{ marginTop: 4 }}>
+                  {Ic.mic} Talk to Genie
+                </button>
               </div>
-              <button type="button" className="btn" onClick={openVoice} style={{ marginTop: 4 }}>
-                {Ic.mic} Talk to Genie
-              </button>
-            </div>
-          )}
-          {turns.map((t, i) =>
-            t.role === 'user' ? (
-              <div className="mu" key={i}>
-                {t.text}
-              </div>
-            ) : (
-              <GenieMsg key={i} t={t} busy={busy} onSay={(s) => send(s)} />
-            ),
-          )}
+            )}
+            {turns.map((t, i) =>
+              t.role === 'user' ? (
+                <div className="mu" key={i}>
+                  {t.text}
+                </div>
+              ) : (
+                <GenieMsg key={i} t={t} busy={busy} onSay={(s) => send(s)} />
+              ),
+            )}
+          </div>
         </div>
 
         <div className="comp-wrap">
-          {options.length > 0 && (
-            <div className="qr">
-              {options.map((o, i) => (
-                <button
-                  type="button"
-                  key={o}
-                  className={i === 0 && /^(yes|haan)/i.test(o) ? 'y' : ''}
-                  onClick={() => send(o)}
-                  disabled={busy}
-                >
-                  {o}
-                </button>
-              ))}
-            </div>
-          )}
-          <form
-            className="comp"
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(input);
-            }}
-          >
-            <button type="button" className="voice-btn" onClick={openVoice} aria-label="Voice Genie">
-              {Ic.mic}
-              <span>Voice Genie</span>
-            </button>
-            <input
-              className="in"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Genie for anything on the menu…"
-              aria-label="Message Genie"
-              maxLength={1000}
-            />
-            <button className="circ solid" disabled={busy || !input.trim()} aria-label="Send">
-              {busy ? <span className="spin" style={{ borderTopColor: '#FFFFFF' }} /> : Ic.send}
-            </button>
-          </form>
+          <div className="comp-inner">
+            {options.length > 0 && (
+              <div className="qr">
+                {options.map((o, i) => (
+                  <button
+                    type="button"
+                    key={o}
+                    className={i === 0 && /^(yes|haan)/i.test(o) ? 'y' : ''}
+                    onClick={() => send(o)}
+                    disabled={busy}
+                  >
+                    {o}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form
+              className="comp"
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(input);
+              }}
+            >
+              <input
+                className="in"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask Genie what you're craving..."
+                aria-label="Message Genie"
+                maxLength={1000}
+              />
+              <button type="button" className="comp-mic" onClick={openVoice} aria-label="Voice Genie" title="Talk to Genie">
+                {Ic.mic}
+              </button>
+              <button className="comp-send" disabled={busy || !input.trim()} aria-label="Send">
+                {busy ? <span className="spin" /> : Ic.send}
+              </button>
+            </form>
+          </div>
         </div>
       </section>
 
-      {/* Zone 3: Right Live Cart Sidebar (340px desktop, slide-over drawer on mobile) */}
+      {/* Zone 3: Right Cart Sidebar (324px desktop, slide-over drawer on mobile) */}
       <div className={`side-backdrop${cartOpen ? ' open' : ''}`} onClick={() => setCartOpen(false)} aria-hidden="true" />
-      <aside className={`side${cartOpen ? ' open' : ''}`} aria-label="Live Cart">
+      <aside className={`side${cartOpen ? ' open' : ''}`} aria-label="Your Cart">
         <div className="side-head">
           <h3>
-            Live Cart
+            <span className="side-bag" aria-hidden="true">{Ic.bag}</span>
+            <span>Your Cart</span>
             {itemCount > 0 && <span className="side-count">{itemCount}</span>}
           </h3>
           {cartOpen && (
@@ -647,105 +745,124 @@ export default function Genie() {
           )}
         </div>
 
+        <div className="side-body">
+          {cart?.items?.length ? (
+            <>
+              <div className="side-items">
+                {cart.items.map((i: any) => {
+                  const isNonVeg = i.veg_type === 'nonveg' || i.veg_type === 'egg';
+                  return (
+                    <div className="ci" key={i.dish_id}>
+                      <span
+                        className={`veg-dot${isNonVeg ? ' nonveg' : ''}`}
+                        title={isNonVeg ? 'Non-veg' : 'Veg'}
+                        aria-label={isNonVeg ? 'Non-veg' : 'Veg'}
+                      />
+                      <div className="ci-main">
+                        <div className="ci-top">
+                          <span className="ci-name">
+                            {i.quantity}x {i.name}
+                          </span>
+                          <span className="ci-price">{inr(i.line_total)}</span>
+                        </div>
+                        <div className="ci-bottom">
+                          <span className="ci-rest">{cart.restaurant?.name ?? ''}</span>
+                          <span className="qty">
+                            <button
+                              type="button"
+                              aria-label={`One less ${i.name}`}
+                              onClick={() => setQty(i.dish_id, i.quantity - 1)}
+                            >
+                              −
+                            </button>
+                            <b aria-live="polite">{i.quantity}</b>
+                            <button
+                              type="button"
+                              aria-label={`One more ${i.name}`}
+                              onClick={() => setQty(i.dish_id, i.quantity + 1)}
+                            >
+                              +
+                            </button>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {(cart.eta_minutes || cart.budget) && (
+                <div className={`side-eta-banner${cart.within_budget === false ? ' over' : ''}`}>
+                  {cart.eta_minutes ? `ETA ${cart.eta_minutes} min` : ''}
+                  {cart.eta_minutes && cart.budget ? ' · ' : ''}
+                  {cart.budget ? (cart.within_budget === false ? 'Above budget' : 'Within budget') : ''}
+                </div>
+              )}
+
+              <div className="side-totals">
+                <div className="sumr">
+                  <span>Subtotal</span>
+                  <span>{inr(subtotal)}</span>
+                </div>
+                <div className="sumr">
+                  <span>Delivery</span>
+                  <span>{inr(deliveryFee)}</span>
+                </div>
+                <div className="sumr">
+                  <span>GST</span>
+                  <span>{inr(gstFee)}</span>
+                </div>
+                <div className="sumr total">
+                  <span>Total</span>
+                  <span>{inr(grandTotal)}</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="side-empty">
+              <b>Your cart is empty</b>
+              <p>Ask Genie what you&apos;re craving and dishes you pick will appear here in real time.</p>
+            </div>
+          )}
+
+          {order && (
+            <div className={`oc${order.status === 'CANCELLED' ? ' cancel' : ''}`} style={{ marginTop: 'auto' }}>
+              <div className="oc-head">
+                <h4>{order.code}</h4>
+                <span className="oc-status">{formatStatusLabel(order.status)}</span>
+              </div>
+              {order.status !== 'CANCELLED' && (
+                <div className="tl">
+                  {STEPS.map((s) => (
+                    <div key={s} className={STEPS.indexOf(s) <= STEPS.indexOf(order.status) ? 'on' : ''} />
+                  ))}
+                </div>
+              )}
+              <small style={{ color: 'var(--muted)', fontWeight: 500 }}>
+                {order.restaurant.name} · {inr(order.total)}
+                {order.minutes_left && order.status !== 'DELIVERED' && order.status !== 'CANCELLED'
+                  ? ` · ~${order.minutes_left} min`
+                  : ''}
+              </small>
+            </div>
+          )}
+        </div>
+
         {cart?.items?.length ? (
-          <>
-            {cart.restaurant?.name && (
-              <div className="side-rest">
-                <span>{cart.restaurant.name}</span>
-                {cart.eta_minutes ? <span className="pv-eta">~{cart.eta_minutes} min</span> : null}
-              </div>
-            )}
-
-            <div className="side-items">
-              {cart.items.map((i: any) => (
-                <div className="ci" key={i.dish_id}>
-                  <Plate name={i.name} cuisine={cart.restaurant?.cuisine} />
-                  <span>
-                    <b>{i.name}</b>
-                    <small>
-                      {inr(i.unit_price)} · spice {i.spice_level}/5
-                    </small>
-                  </span>
-                  <span className="qty">
-                    <button
-                      type="button"
-                      aria-label={`One less ${i.name}`}
-                      onClick={() => setQty(i.dish_id, i.quantity - 1)}
-                    >
-                      −
-                    </button>
-                    <b aria-live="polite">{i.quantity}</b>
-                    <button
-                      type="button"
-                      aria-label={`One more ${i.name}`}
-                      onClick={() => setQty(i.dish_id, i.quantity + 1)}
-                    >
-                      +
-                    </button>
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="side-summary">
-              <div className="sumr">
-                <span>Subtotal</span>
-                <span>{inr(cart.subtotal)}</span>
-              </div>
-              {cart.eta_minutes ? (
-                <div className="sumr muted-row">
-                  <span>Estimated delivery</span>
-                  <span>~{cart.eta_minutes} min</span>
-                </div>
-              ) : null}
-              {cart.budget ? (
-                <div className={`budget-bar${cart.within_budget === false ? ' over' : ''}`}>
-                  <span>{cart.within_budget === false ? 'Above budget' : 'Within budget'}</span>
-                  <span>{inr(cart.budget)}</span>
-                </div>
-              ) : null}
-              <button
-                type="button"
-                className="btn"
-                style={{ width: '100%', marginTop: 4 }}
-                onClick={() => {
-                  setCartOpen(false);
-                  send('Preview my order');
-                }}
-                disabled={busy}
-              >
-                Preview &amp; Order
-              </button>
-            </div>
-          </>
-        ) : (
-          <div className="side-empty">
-            <b>Your cart is empty</b>
-            <p>Ask Genie what you&apos;re craving and dishes you pick will appear here in real time.</p>
+          <div className="side-foot">
+            <button
+              type="button"
+              className="side-cta"
+              onClick={() => {
+                setCartOpen(false);
+                send(hasPendingPreview ? 'Yes, order it' : 'Preview my order');
+              }}
+              disabled={busy}
+            >
+              {hasPendingPreview ? 'Confirm & Place Order' : 'Preview & Order'}
+            </button>
           </div>
-        )}
-
-        {order && (
-          <div className={`oc${order.status === 'CANCELLED' ? ' cancel' : ''}`} style={{ marginTop: 'auto' }}>
-            <div className="oc-head">
-              <h4>{order.code}</h4>
-              <span className="oc-status">{order.status.replace(/_/g, ' ')}</span>
-            </div>
-            {order.status !== 'CANCELLED' && (
-              <div className="tl">
-                {STEPS.map((s) => (
-                  <div key={s} className={STEPS.indexOf(s) <= STEPS.indexOf(order.status) ? 'on' : ''} />
-                ))}
-              </div>
-            )}
-            <small style={{ color: 'var(--muted)', fontWeight: 600 }}>
-              {order.restaurant.name} · {inr(order.total)}
-              {order.minutes_left && order.status !== 'DELIVERED' && order.status !== 'CANCELLED'
-                ? ` · ~${order.minutes_left} min`
-                : ''}
-            </small>
-          </div>
-        )}
+        ) : null}
       </aside>
 
       {/* Immersive Voice Overlay (3D Orb preserved intact) */}
@@ -891,45 +1008,42 @@ function GenieMsg({ t, busy, onSay }: { t: GTurn; busy: boolean; onSay: (s: stri
 
   return (
     <div className="mg">
-      <span className="who">
-        <i />
-        Genie
-      </span>
-
       {trace && (
         <details className="trace">
           <summary>
-            {running ? (
-              <span className="spin" />
-            ) : (
-              <span className={`trace-check${trace.hasErr ? ' bad' : ''}`}>{trace.hasErr ? '!' : '✓'}</span>
-            )}
+            <span className="trace-icon" aria-hidden="true">
+              {running ? <span className="spin" /> : Ic.wrench}
+            </span>
+            <span className={`trace-check${trace.hasErr ? ' bad' : ''}`}>{running ? '' : trace.hasErr ? '!' : '✓'}</span>
             <span className="trace-sum">{trace.text}</span>
-            <span className="trace-badge">{t.tools.length} MCP</span>
             <span className="trace-chev" aria-hidden="true">▾</span>
           </summary>
           <ol>
-            {t.tools.map((x) => (
-              <li key={x.id}>
-                <span className={`dot${x.ok === undefined ? ' run' : x.ok ? '' : ' bad'}`} />
-                <span>
-                  <code>{x.name}</code>
-                </span>
-                <span>
-                  {x.summary ?? TOOL_LABEL[x.name]}
-                  {x.ms != null ? <span className="muted"> · {x.ms} ms</span> : null}
-                </span>
-                {Object.keys(x.args ?? {}).length > 0 && <span className="args">{JSON.stringify(x.args)}</span>}
-              </li>
-            ))}
+            {t.tools.map((x) => {
+              const details = [x.summary, x.ms != null ? `${x.ms}ms` : null].filter(Boolean).join(', ');
+              return (
+                <li key={x.id}>
+                  <span className={`dot${x.ok === undefined ? ' run' : x.ok ? '' : ' bad'}`} />
+                  <span className="trace-line">
+                    <code>{x.name}</code>
+                    {details ? <span className="trace-meta"> ({details})</span> : null}
+                  </span>
+                </li>
+              );
+            })}
           </ol>
         </details>
       )}
 
-      {(t.text || running) && <div className="bub">{t.text || <span className="spin" />}</div>}
+      {(t.text || running) && (
+        <div className="genie-reply">
+          <div className="who">Twiggy Genie</div>
+          <div className="bub">{t.text || <span className="spin" />}</div>
+        </div>
+      )}
 
       {t.error && (
-        <div className="bub" style={{ borderColor: 'rgba(200,54,28,0.3)', background: 'var(--bad-soft)', color: 'var(--bad)' }}>
+        <div className="bub-err" role="alert">
           {t.error}
         </div>
       )}
@@ -939,26 +1053,26 @@ function GenieMsg({ t, busy, onSay }: { t: GTurn; busy: boolean; onSay: (s: stri
           {t.dishes.map((d) => {
             const p = dishPhoto(d.name, d.cuisine);
             const isNonVeg = d.veg_type === 'nonveg' || d.veg_type === 'egg';
+            const isSpicy = typeof d.spice_level === 'number' && d.spice_level >= 3;
             return (
               <div className="dc" key={d.id}>
                 <div className="dc-img">
                   {p ? <img src={p} alt={d.name} /> : <span className="dc-mono">{d.name[0]}</span>}
-                  <div className="dc-badges">
-                    {d.eta_minutes ? <span className="dc-eta">{d.eta_minutes} min</span> : <span />}
-                    {d.rating ? <span className="dc-rating">{d.rating} ★</span> : null}
-                  </div>
                 </div>
                 <div className="dc-body">
-                  <div className="dc-top">
-                    <span
-                      className={`veg-dot${isNonVeg ? ' nonveg' : ''}`}
-                      title={isNonVeg ? 'Non-veg' : 'Veg'}
-                      aria-label={isNonVeg ? 'Non-veg' : 'Veg'}
-                    />
-                    <span className="dc-name">{d.name}</span>
+                  <div className="dc-meta">
+                    <span className="dc-meta-left">
+                      <span
+                        className={`veg-dot${isNonVeg ? ' nonveg' : ''}`}
+                        title={isNonVeg ? 'Non-veg' : 'Veg'}
+                        aria-label={isNonVeg ? 'Non-veg' : 'Veg'}
+                      />
+                      {isSpicy && <span className="dc-spice-tag">Spicy</span>}
+                    </span>
+                    {d.eta_minutes ? <span className="dc-eta-tag">{d.eta_minutes} min</span> : null}
                   </div>
                   <span className="dc-rest">{d.restaurant}</span>
-                  <span className="dc-spice">Spice {d.spice_level}/5</span>
+                  <span className="dc-name">{d.name}</span>
                   <div className="dc-foot">
                     <span className="dc-price">{inr(d.price)}</span>
                     <button
@@ -1016,7 +1130,7 @@ function GenieMsg({ t, busy, onSay }: { t: GTurn; busy: boolean; onSay: (s: stri
           {t.preview.needs_second_ok && <div className="warn">Above ₹2,000, so Genie asks you twice before placing.</div>}
           <div className="acts">
             <button type="button" className="btn" disabled={busy} onClick={() => onSay('Yes, order it')}>
-              Yes, place order
+              Confirm &amp; Place Order
             </button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => onSay('No')}>
               Not now
@@ -1030,7 +1144,7 @@ function GenieMsg({ t, busy, onSay }: { t: GTurn; busy: boolean; onSay: (s: stri
         <div className={`oc${t.order.status === 'CANCELLED' ? ' cancel' : ''}`}>
           <div className="oc-head">
             <h4>{t.order.code}</h4>
-            <span className="oc-status">{t.order.status.replace(/_/g, ' ')}</span>
+            <span className="oc-status">{formatStatusLabel(t.order.status)}</span>
           </div>
           {t.order.status !== 'CANCELLED' && (
             <>
@@ -1048,7 +1162,7 @@ function GenieMsg({ t, busy, onSay }: { t: GTurn; busy: boolean; onSay: (s: stri
               </div>
             </>
           )}
-          <span style={{ fontWeight: 600, fontSize: 13.5 }}>
+          <span style={{ fontWeight: 500, fontSize: 13.5 }}>
             {t.order.restaurant.name} · {inr(t.order.total)}
             {t.order.status !== 'DELIVERED' && t.order.status !== 'CANCELLED'
               ? ` · ~${t.order.minutes_left} min left`
