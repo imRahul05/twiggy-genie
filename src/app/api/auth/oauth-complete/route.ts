@@ -1,27 +1,29 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/server';
 import { findOrCreateOAuthUser, issueToken } from '@/lib/users';
-import { sessionCookie } from '@/lib/http';
+import { json, sessionCookie } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** Bridges a verified Neon Auth (Google OAuth) session into a Twiggy Genie user + session cookie. */
-export async function GET(req: Request) {
-  const origin = new URL(req.url).origin;
+/** Bridges a verified Neon Auth session (Google OAuth, Magic Link, or Email OTP) into a Twiggy Genie session cookie. */
+export async function POST() {
   try {
     const { data: session } = await auth.getSession();
     const email = session?.user?.email;
     if (!email) {
-      return NextResponse.redirect(`${origin}/login?error=google_auth_failed`);
+      return json({ error: { code: 'UNAUTHORIZED', message: 'No active Neon Auth session found.' } }, 401);
     }
     const user = await findOrCreateOAuthUser(email, session.user.name ?? '');
-    const token = await issueToken(user.id, 'session', 'google', 30);
-    const res = NextResponse.redirect(`${origin}/app`);
-    res.headers.append('set-cookie', sessionCookie(token));
-    return res;
+    const token = await issueToken(user.id, 'session', 'neon-auth', 30);
+    return json({ ok: true, user }, 200, { 'set-cookie': sessionCookie(token) });
   } catch (err) {
-    console.error('Google OAuth session bridge failed:', err);
-    return NextResponse.redirect(`${origin}/login?error=google_auth_failed`);
+    console.error('Neon Auth session bridge failed:', err);
+    return json({ error: { code: 'OAUTH_BRIDGE_FAILED', message: 'Could not complete sign-in.' } }, 500);
   }
+}
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  return NextResponse.redirect(`${url.origin}/auth/callback${url.search}`);
 }

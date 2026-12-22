@@ -22,10 +22,27 @@ button{cursor:pointer}
 .btn:active{transform:scale(.97)}
 .btn.tur{background:var(--tur);color:var(--tink)}
 .btn.ghost{background:transparent;border:1.5px solid currentColor;color:inherit}
-.btn.google{background:#fff;color:var(--ink);border:1.5px solid var(--line);box-shadow:0 1px 2px rgba(29,18,11,.06)}
-.btn.google:hover:not(:disabled){border-color:var(--ink)}
-.orline{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.btn.google{width:100%;background:#fff;color:var(--ink);border:1.5px solid rgba(29,18,11,.16);border-radius:14px;padding:12px 16px;font-weight:700;font-size:15px;box-shadow:0 1px 3px rgba(29,18,11,.06);transition:border-color .15s,box-shadow .15s,transform .15s}
+.btn.google:hover:not(:disabled){border-color:rgba(29,18,11,.42);box-shadow:0 4px 12px rgba(29,18,11,.08)}
+.orline{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .orline::before,.orline::after{content:"";flex:1;height:1px;background:var(--line)}
+.authpanel{display:flex;align-items:center;justify-content:center;padding:36px 24px;background:var(--cream)}
+.authcard{width:100%;max-width:440px;background:#fff;border:1.5px solid rgba(29,18,11,.1);border-radius:28px;padding:32px;box-shadow:0 18px 48px rgba(29,18,11,.08);display:grid;gap:18px}
+.authhead{display:grid;gap:6px}
+.authtitle{margin:0;font-family:Archivo,Inter,sans-serif;font-weight:900;font-size:28px;letter-spacing:-.025em;line-height:1.1;color:var(--ink)}
+.authsub{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
+.authtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#f5efe6;border-radius:14px}
+.authtabs button{border:0;background:transparent;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;color:var(--muted);transition:background .15s,color .15s,box-shadow .15s}
+.authtabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(29,18,11,.1)}
+.authfields{display:grid;gap:14px}
+.flabel{font-weight:700;font-size:13px;color:var(--ink)}
+.authsubmit{width:100%;border-radius:14px;padding:13px 18px;font-size:15px}
+.authlinkbtn{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:700;text-decoration:underline;justify-self:center;padding:2px 4px}
+.authfoot{margin:2px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+.authfoot a{color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.errbox{margin:0;padding:10px 13px;border-radius:12px;background:#fdf0ed;border:1px solid rgba(200,54,28,.25);color:var(--bad);font-weight:600;font-size:13.5px}
+.okbox{margin:0;padding:10px 13px;border-radius:12px;background:#edf8f1;border:1px solid rgba(47,158,91,.28);color:#1f6f40;font-weight:600;font-size:13.5px}
+@media(max-width:520px){.authpanel{padding:20px 14px}.authcard{padding:24px 20px;border-radius:22px}}
 .btn.sm{padding:7px 12px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:700px){.top nav a{padding:6px 9px;font-size:13px}.top .hideM{display:none}}
@@ -40,9 +57,10 @@ button{cursor:pointer}
 .card{background:#fff;border:1.5px solid var(--line);border-radius:24px;padding:24px}
 .form{max-width:440px;width:100%;margin:auto;padding:40px 20px;display:grid;gap:14px}
 .form h2{font-size:34px;margin:0 0 4px}
-label.f{display:grid;gap:6px;font-weight:700;font-size:13.5px}
-.in{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:11px 13px;font-size:15px}
-.in:focus{border-color:var(--ink);outline:none}
+label.f{display:grid;gap:6px;font-weight:700;font-size:13px;color:var(--ink)}
+.in{width:100%;border:1.5px solid rgba(29,18,11,.14);background:#faf7f2;border-radius:12px;padding:11px 14px;font-size:14.5px;transition:border-color .15s,background .15s,box-shadow .15s}
+.in:focus{border-color:var(--ink);background:#fff;box-shadow:0 0 0 3px rgba(246,184,28,.28);outline:none}
+.in:disabled{opacity:.65;cursor:not-allowed}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:7px}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}

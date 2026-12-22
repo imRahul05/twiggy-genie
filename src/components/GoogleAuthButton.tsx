@@ -27,7 +27,7 @@ export default function GoogleAuthButton({ onError }: GoogleAuthButtonProps) {
     try {
       const result = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: '/api/auth/oauth-complete',
+        callbackURL: `${window.location.origin}/auth/callback`,
       });
       if (result?.error) {
         onError?.(result.error.message || 'Google sign-in failed. Please try again.');
