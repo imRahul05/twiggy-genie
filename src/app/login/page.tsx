@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import Top from '@/components/Top';
 import AuthForm from '@/components/AuthForm';
+import MeadowFooter from '@/components/MeadowFooter';
 import { pageUser } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
@@ -23,6 +24,7 @@ export default async function Page() {
         </section>
         <AuthForm mode="login" />
       </main>
+      <MeadowFooter canvasColor="#FAF8F5" />
     </>
   );
 }

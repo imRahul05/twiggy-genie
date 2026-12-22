@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import GoogleAuthButton from './GoogleAuthButton';
+import DemoAuthButton from './DemoAuthButton';
 import { authClient } from '@/lib/auth/client';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
@@ -148,7 +149,10 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           </p>
         </div>
 
-        <GoogleAuthButton onError={setErr} />
+        <div className="auth-quick">
+          <GoogleAuthButton onError={setErr} />
+          <DemoAuthButton onError={setErr} />
+        </div>
 
         <div className="orline" aria-hidden="true"><span>or</span></div>
 

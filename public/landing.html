@@ -233,26 +233,27 @@ img{display:block;max-width:100%}
 }
 .notif{
   width:100%;
-  max-width:328px;
+  max-width:340px;
   display:flex;
   align-items:center;
   gap:12px;
   padding:12px 14px;
   border-radius:16px;
-  background:rgba(28,24,22,.42);
-  border:1px solid rgba(255,255,255,.2);
+  background:rgba(20,16,14,.62);
+  border:1px solid rgba(255,255,255,.22);
   backdrop-filter:blur(20px) saturate(1.3);
   -webkit-backdrop-filter:blur(20px) saturate(1.3);
-  box-shadow:0 14px 32px rgba(0,0,0,.18);
-  opacity:.62;
+  box-shadow:0 14px 32px rgba(0,0,0,.24);
+  opacity:.78;
   transform:translate3d(0,0,0) scale(.97);
-  transition:opacity .55s var(--ease),transform .55s var(--ease),background-color .55s var(--ease),border-color .55s var(--ease);
+  transition:opacity .5s var(--ease),transform .5s var(--ease),background-color .45s var(--ease),border-color .45s var(--ease),box-shadow .45s var(--ease);
 }
 .notif.active{
   opacity:1;
   transform:translate3d(-6px,0,0) scale(1);
-  background:rgba(255,255,255,.18);
-  border-color:rgba(255,255,255,.38);
+  background:rgba(255,255,255,.92);
+  border-color:rgba(255,255,255,.98);
+  box-shadow:0 18px 42px rgba(0,0,0,.26);
 }
 .notif-ico{
   width:30px;
@@ -262,10 +263,11 @@ img{display:block;max-width:100%}
   align-items:center;
   justify-content:center;
   flex-shrink:0;
-  background:rgba(255,255,255,.18);
+  background:rgba(255,255,255,.16);
   color:#FFFFFF;
+  transition:background-color .35s var(--ease),color .35s var(--ease);
 }
-.notif.active .notif-ico{background:#FFFFFF;color:var(--ink)}
+.notif.active .notif-ico{background:#FFF1EC;color:#F25C2A}
 .notif-body{min-width:0;flex:1}
 .notif-title{
   font:500 13.5px/1.3 var(--font-sans);
@@ -274,31 +276,46 @@ img{display:block;max-width:100%}
   white-space:nowrap;
   overflow:hidden;
   text-overflow:ellipsis;
+  transition:color .35s var(--ease);
 }
+.notif.active .notif-title{color:#1A1412}
 .notif-meta{
   margin-top:2px;
   font:400 12px/1.3 var(--font-sans);
-  color:rgba(255,255,255,.72);
+  color:rgba(255,255,255,.78);
+  transition:color .35s var(--ease);
+}
+.notif.active .notif-meta{color:#6E655F}
+
+/* Hero bottom square-pixel mosaic dissolve */
+.hero-mosaic{
+  position:absolute;
+  inset:auto 0 0 0;
+  width:100%;
+  height:126px;
+  z-index:2;
+  pointer-events:none;
+  display:block;
 }
 
 /* Bottom center hero pill */
 .hero-pill{
   position:absolute;
   left:50%;
-  bottom:24px;
-  z-index:3;
+  bottom:58px;
+  z-index:4;
   transform:translateX(-50%);
   display:inline-flex;
   align-items:center;
   gap:9px;
   padding:8px 15px;
   border-radius:999px;
-  background:rgba(22,18,16,.44);
-  border:1px solid rgba(255,255,255,.2);
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
+  background:rgba(20,16,14,.62);
+  border:1px solid rgba(255,255,255,.24);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
   font:400 13px/1 var(--font-sans);
-  color:rgba(255,255,255,.92);
+  color:rgba(255,255,255,.95);
   white-space:nowrap;
   transition:background-color .2s var(--ease),transform .2s var(--ease);
 }
@@ -1065,6 +1082,7 @@ details.mcp-trace summary::-webkit-details-marker{display:none}
       </div>
     </div>
 
+    <canvas class="hero-mosaic" id="heroMosaicCanvas" aria-hidden="true"></canvas>
     <a href="#demo" class="hero-pill">
       <span class="live-dot" aria-hidden="true"></span>
       <span>120 restaurants &middot; 3,000 dishes &middot; 6 cities &darr;</span>
@@ -1628,16 +1646,18 @@ details.mcp-trace summary::-webkit-details-marker{display:none}
   });
   renderFirewall();
 
-  /* 8. Cofounder.co Square-Pixel Mosaic Dissolve Footer */
+  /* 8. Cofounder.co Square-Pixel Mosaic Dissolve (Hero bottom + Footer top) */
   var canvas = document.getElementById('mosaicCanvas');
-  function drawMosaic() {
-    if (!canvas) return;
+  var heroMosaic = document.getElementById('heroMosaicCanvas');
+
+  function drawMosaicBand(target, direction, seedOffset) {
+    if (!target) return;
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = canvas.clientWidth || window.innerWidth;
-    var h = canvas.clientHeight || 144;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    var ctx = canvas.getContext('2d');
+    var w = target.clientWidth || window.innerWidth;
+    var h = target.clientHeight || 126;
+    target.width = Math.round(w * dpr);
+    target.height = Math.round(h * dpr);
+    var ctx = target.getContext('2d');
     if (!ctx) return;
 
     ctx.scale(dpr, dpr);
@@ -1647,12 +1667,13 @@ details.mcp-trace summary::-webkit-details-marker{display:none}
     var tile = w < 640 ? 14 : 18;
     var cols = Math.ceil(w / tile);
     var rows = Math.ceil(h / tile);
-    var probs = [1.0, 0.92, 0.78, 0.58, 0.38, 0.22, 0.11, 0.04];
+    var probs = [1.0, 0.9, 0.72, 0.5, 0.3, 0.16, 0.07, 0.02];
 
     for (var r = 0; r < rows; r++) {
-      var p = r < probs.length ? probs[r] : 0;
+      var idx = direction === 'bottom-up' ? (rows - 1 - r) : r;
+      var p = idx < probs.length ? probs[idx] : 0;
       for (var c = 0; c < cols; c++) {
-        var seed = Math.sin((c + 1) * 12.9898 + (r + 1) * 78.233) * 43758.5453;
+        var seed = Math.sin((c + 1 + seedOffset) * 12.9898 + (r + 1) * 78.233) * 43758.5453;
         var rand = seed - Math.floor(seed);
         if (rand < p) {
           ctx.fillRect(c * tile, r * tile, tile + 0.4, tile + 0.4);
@@ -1661,11 +1682,16 @@ details.mcp-trace summary::-webkit-details-marker{display:none}
     }
   }
 
-  drawMosaic();
+  function drawAllMosaics() {
+    drawMosaicBand(heroMosaic, 'bottom-up', 19);
+    drawMosaicBand(canvas, 'top-down', 0);
+  }
+
+  drawAllMosaics();
   var resizeTimer = null;
   window.addEventListener('resize', function () {
     window.clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(drawMosaic, 120);
+    resizeTimer = window.setTimeout(drawAllMosaics, 120);
   });
 })();
 </script>
