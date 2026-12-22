@@ -3,20 +3,62 @@ import Top from '@/components/Top';
 import { requirePageUser } from '@/lib/session';
 import { listOrders } from '@/lib/commerce';
 import { inr } from '@/lib/ui';
+
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Orders · Twiggy' };
+
 export default async function Page() {
   const u = await requirePageUser();
   const orders = await listOrders(u, 50);
-  return (<><Top active="orders" /><main className="page">
-    <h1 className="d">Orders</h1>
-    {orders.length === 0 ? <p className="muted">No orders yet. <Link href="/app">Ask Genie</Link> for something.</p> : (
-      <div className="olist">{orders.map((o) => (
-        <div className="card orow" key={o.order_id}>
-          <span className={`badge ${o.status}`}>{o.status.replace(/_/g, ' ')}</span>
-          <span><b>{o.code} · {o.restaurant.name}</b><br /><span className="muted">{o.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ')} · {new Date(o.placed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</span></span>
-          <b>{inr(o.total)}</b>
-        </div>))}</div>
-    )}
-  </main></>);
+
+  return (
+    <>
+      <Top active="orders" />
+      <main className="page">
+        <div className="page-head">
+          <div>
+            <h1 className="d">Orders</h1>
+            <p>
+              {orders.length > 0
+                ? `${orders.length} order${orders.length === 1 ? '' : 's'} placed with Twiggy Genie`
+                : 'Your order history will appear here'}
+            </p>
+          </div>
+          <Link href="/app" className="btn">
+            Order with Genie
+          </Link>
+        </div>
+
+        {orders.length === 0 ? (
+          <div className="card" style={{ textAlign: 'center', padding: '48px 24px', display: 'grid', gap: 12, justifyItems: 'center' }}>
+            <b style={{ fontSize: 17 }}>No orders yet</b>
+            <p className="muted" style={{ margin: 0, maxWidth: 380 }}>
+              Tell Genie what you&apos;re craving and it will find safe, delicious dishes within your budget.
+            </p>
+            <Link href="/app" className="btn" style={{ marginTop: 4 }}>
+              Ask Genie
+            </Link>
+          </div>
+        ) : (
+          <div className="olist">
+            {orders.map((o) => (
+              <div className="card orow" key={o.order_id}>
+                <span className={`badge ${o.status}`}>{o.status.replace(/_/g, ' ')}</span>
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 15 }}>
+                    {o.code} · {o.restaurant.name}
+                  </div>
+                  <div className="muted" style={{ fontSize: 13.5, marginTop: 3 }}>
+                    {o.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ')} ·{' '}
+                    {new Date(o.placed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+                  </div>
+                </div>
+                <span className="order-total">{inr(o.total)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </main>
+    </>
+  );
 }
