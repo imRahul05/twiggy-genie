@@ -42,7 +42,7 @@ export default function GoogleAuthButton({ onError }: GoogleAuthButtonProps) {
   return (
     <button
       type="button"
-      className="btn google"
+      className="cf-pill-dark"
       disabled={isLoading}
       onClick={handleGoogleSignIn}
     >

@@ -5,9 +5,10 @@ import Link from 'next/link';
 
 interface MeadowFooterProps {
   canvasColor?: string;
+  compact?: boolean;
 }
 
-export default function MeadowFooter({ canvasColor = '#FAF8F5' }: MeadowFooterProps) {
+export default function MeadowFooter({ canvasColor = '#F5F5F2', compact = false }: MeadowFooterProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -18,7 +19,7 @@ export default function MeadowFooter({ canvasColor = '#FAF8F5' }: MeadowFooterPr
       if (!canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = canvas.clientWidth || window.innerWidth;
-      const h = canvas.clientHeight || 144;
+      const h = canvas.clientHeight || (compact ? 56 : 144);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       const ctx = canvas.getContext('2d');
@@ -28,10 +29,12 @@ export default function MeadowFooter({ canvasColor = '#FAF8F5' }: MeadowFooterPr
       ctx.clearRect(0, 0, w, h);
       ctx.fillStyle = canvasColor;
 
-      const tile = w < 640 ? 14 : 18;
+      const tile = compact ? 10 : (w < 640 ? 14 : 18);
       const cols = Math.ceil(w / tile);
       const rows = Math.ceil(h / tile);
-      const probs = [1.0, 0.92, 0.78, 0.58, 0.38, 0.22, 0.11, 0.04];
+      const probs = compact
+        ? [1.0, 0.88, 0.62, 0.34, 0.14, 0.04]
+        : [1.0, 0.92, 0.78, 0.58, 0.38, 0.22, 0.11, 0.04];
 
       for (let r = 0; r < rows; r++) {
         const p = r < probs.length ? probs[r] : 0;
@@ -56,7 +59,20 @@ export default function MeadowFooter({ canvasColor = '#FAF8F5' }: MeadowFooterPr
       window.removeEventListener('resize', onResize);
       if (timer) clearTimeout(timer);
     };
-  }, [canvasColor]);
+  }, [canvasColor, compact]);
+
+  if (compact) {
+    return (
+      <footer className="meadow-footer meadow-compact">
+        <canvas ref={canvasRef} className="meadow-mosaic meadow-mosaic-compact" aria-hidden="true" />
+        <p className="meadow-credit">
+          <span>Made with</span>
+          <span className="meadow-heart" aria-hidden="true">&#9829;</span>
+          <span>by Twiggy Genie</span>
+        </p>
+      </footer>
+    );
+  }
 
   return (
     <footer className="meadow-footer">

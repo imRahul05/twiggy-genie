@@ -7,7 +7,13 @@ import DemoAuthButton from './DemoAuthButton';
 import { authClient } from '@/lib/auth/client';
 
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
-const DIETS = [['veg', 'Veg'], ['jain', 'Jain'], ['eggetarian', 'Eggetarian'], ['nonveg', 'Non-veg']] as const;
+const DIETS = [
+  ['veg', 'Veg'],
+  ['jain', 'Jain'],
+  ['eggetarian', 'Eggetarian'],
+  ['nonveg', 'Non-veg'],
+] as const;
+
 export const ALLERGENS = [
   ['peanut', 'Peanut'],
   ['tree_nut', 'Tree nuts'],
@@ -18,10 +24,22 @@ export const ALLERGENS = [
   ['shellfish', 'Shellfish'],
 ] as const;
 
-type LoginMethod = 'password' | 'otp' | 'magic';
+type EmailMethod = 'otp' | 'magic' | 'password';
+
+function TwiggyMark() {
+  return (
+    <div className="cf-brand-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z" />
+      </svg>
+    </div>
+  );
+}
 
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
-  const [method, setMethod] = useState<LoginMethod>('password');
+  const [step, setStep] = useState<'providers' | 'email'>('providers');
+  const [method, setMethod] = useState<EmailMethod>('otp');
+  const [passwordMode, setPasswordMode] = useState<'login' | 'signup'>(mode);
   const [f, setF] = useState({
     email: '',
     password: '',
@@ -44,7 +62,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
 
   const set = (k: string, v: unknown) => setF((x) => ({ ...x, [k]: v }));
 
-  function switchMethod(next: LoginMethod) {
+  function switchMethod(next: EmailMethod) {
     setMethod(next);
     setErr('');
     setNotice('');
@@ -68,7 +86,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     setErr('');
     setNotice('');
     setBusy(true);
-    const r = await fetch(`/api/auth/${mode}`, {
+    const r = await fetch(`/api/auth/${passwordMode}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(f),
@@ -93,7 +111,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
         callbackURL: `${window.location.origin}/auth/callback`,
       });
       if (error) setErr(error.message || 'Could not send magic link.');
-      else setNotice(`Magic link sent to ${f.email.trim()}. Check your inbox and click the link to sign in.`);
+      else setNotice(`Magic link sent to ${f.email.trim()}. Check your inbox and click the link.`);
     } catch {
       setErr('Could not send magic link. Please try again.');
     } finally {
@@ -122,11 +140,8 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           email: f.email.trim(),
           otp: otpCode.trim(),
         });
-        if (error) {
-          setErr(error.message || 'Invalid or expired code.');
-        } else {
-          await bridgeNeonSession();
-        }
+        if (error) setErr(error.message || 'Invalid or expired code.');
+        else await bridgeNeonSession();
       }
     } catch {
       setErr('Verification failed. Please try again.');
@@ -135,226 +150,231 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
     }
   }
 
-  const isLogin = mode === 'login';
+  if (step === 'providers') {
+    return (
+      <div className="cf-auth-stack">
+        <Link href="/" className="cf-brand-link" aria-label="Twiggy Genie home">
+          <TwiggyMark />
+          <h1 className="cf-wordmark">Twiggy</h1>
+        </Link>
+        <p className="cf-subtitle">Order food from any AI assistant</p>
 
-  return (
-    <section className="authpanel">
-      <div className="authcard">
-        <div className="authhead">
-          <h2 className="authtitle">{isLogin ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="authsub">
-            {isLogin
-              ? 'Sign in with Google, email code, magic link, or password.'
-              : 'One click with Google, or customize your diet & allergies below.'}
-          </p>
-        </div>
-
-        <div className="auth-quick">
+        <div className="cf-pills">
           <GoogleAuthButton onError={setErr} />
+          <button
+            type="button"
+            className="cf-pill-soft"
+            onClick={() => {
+              setErr('');
+              setNotice('');
+              setStep('email');
+            }}
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+            <span>Continue with Email</span>
+          </button>
           <DemoAuthButton onError={setErr} />
         </div>
 
-        <div className="orline" aria-hidden="true"><span>or</span></div>
+        {err && <p className="errbox cf-alert" role="alert">{err}</p>}
 
-        {isLogin && (
-          <div className="authtabs" role="tablist" aria-label="Sign-in method">
-            <button type="button" role="tab" aria-selected={method === 'password'} onClick={() => switchMethod('password')}>
-              Password
-            </button>
-            <button type="button" role="tab" aria-selected={method === 'otp'} onClick={() => switchMethod('otp')}>
-              Email code
-            </button>
-            <button type="button" role="tab" aria-selected={method === 'magic'} onClick={() => switchMethod('magic')}>
-              Magic link
-            </button>
-          </div>
-        )}
-
-        {isLogin && method === 'magic' ? (
-          <form className="authfields" onSubmit={submitMagicLink}>
-            <label className="f">
-              Email address
-              <input
-                className="in"
-                type="email"
-                required
-                placeholder="you@example.com"
-                value={f.email}
-                onChange={(e) => set('email', e.target.value)}
-                autoComplete="email"
-              />
-            </label>
-            {notice && <p className="okbox" role="status">{notice}</p>}
-            {err && <p className="errbox" role="alert">{err}</p>}
-            <button className="btn authsubmit" disabled={busy}>
-              {busy ? <span className="spin" /> : 'Send magic link'}
-            </button>
-          </form>
-        ) : isLogin && method === 'otp' ? (
-          <form className="authfields" onSubmit={submitOtp}>
-            <label className="f">
-              Email address
-              <input
-                className="in"
-                type="email"
-                required
-                disabled={otpSent}
-                placeholder="you@example.com"
-                value={f.email}
-                onChange={(e) => set('email', e.target.value)}
-                autoComplete="email"
-              />
-            </label>
-            {otpSent && (
-              <label className="f">
-                Verification code
-                <input
-                  className="in"
-                  type="text"
-                  inputMode="numeric"
-                  required
-                  placeholder="Enter 6-digit code"
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
-                  autoComplete="one-time-code"
-                />
-              </label>
-            )}
-            {notice && <p className="okbox" role="status">{notice}</p>}
-            {err && <p className="errbox" role="alert">{err}</p>}
-            <button className="btn authsubmit" disabled={busy}>
-              {busy ? <span className="spin" /> : otpSent ? 'Verify & sign in' : 'Send verification code'}
-            </button>
-            {otpSent && (
-              <button type="button" className="authlinkbtn" onClick={() => { setOtpSent(false); setOtpCode(''); setNotice(''); }}>
-                Use a different email
-              </button>
-            )}
-          </form>
-        ) : (
-          <form className="authfields" onSubmit={submitPassword}>
-            {!isLogin && (
-              <label className="f">
-                Full name
-                <input
-                  className="in"
-                  placeholder="Rahul Kumar"
-                  value={f.name}
-                  onChange={(e) => set('name', e.target.value)}
-                  autoComplete="name"
-                />
-              </label>
-            )}
-            <label className="f">
-              Email address
-              <input
-                className="in"
-                type="email"
-                required
-                placeholder="you@example.com"
-                value={f.email}
-                onChange={(e) => set('email', e.target.value)}
-                autoComplete="email"
-              />
-            </label>
-            <label className="f">
-              Password
-              <input
-                className="in"
-                type="password"
-                required
-                minLength={isLogin ? 1 : 8}
-                placeholder={isLogin ? 'Enter your password' : 'At least 8 characters'}
-                value={f.password}
-                onChange={(e) => set('password', e.target.value)}
-                autoComplete={isLogin ? 'current-password' : 'new-password'}
-              />
-            </label>
-            {!isLogin && (
-              <>
-                <div className="row2">
-                  <label className="f">
-                    City
-                    <select className="in" value={f.city} onChange={(e) => set('city', e.target.value)}>
-                      {CITIES.map((c) => <option key={c}>{c}</option>)}
-                    </select>
-                  </label>
-                  <label className="f">
-                    Default budget (₹)
-                    <input
-                      className="in"
-                      type="number"
-                      min={50}
-                      max={100000}
-                      value={f.budget}
-                      onChange={(e) => set('budget', +e.target.value)}
-                    />
-                  </label>
-                </div>
-                <label className="f">
-                  Delivery address
-                  <input
-                    className="in"
-                    value={f.address}
-                    placeholder="Flat, street, area"
-                    onChange={(e) => set('address', e.target.value)}
-                    autoComplete="street-address"
-                  />
-                </label>
-                <div className="f">
-                  <span className="flabel">Diet</span>
-                  <div className="chips" role="group" aria-label="Diet">
-                    {DIETS.map(([k, l]) => (
-                      <button
-                        type="button"
-                        key={k}
-                        className="chip"
-                        aria-pressed={f.diet === k}
-                        onClick={() => set('diet', k)}
-                      >
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="f">
-                  <span className="flabel">Allergies</span>
-                  <div className="chips" role="group" aria-label="Allergies">
-                    {ALLERGENS.map(([k, l]) => (
-                      <button
-                        type="button"
-                        key={k}
-                        className="chip"
-                        aria-pressed={f.allergens.includes(k)}
-                        onClick={() =>
-                          set(
-                            'allergens',
-                            f.allergens.includes(k) ? f.allergens.filter((x) => x !== k) : [...f.allergens, k],
-                          )
-                        }
-                      >
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-            {err && <p className="errbox" role="alert">{err}</p>}
-            <button className="btn authsubmit" disabled={busy}>
-              {busy ? <span className="spin" /> : isLogin ? 'Log in' : 'Create account'}
-            </button>
-          </form>
-        )}
-
-        <p className="authfoot">
-          {isLogin ? (
-            <>New here? <Link href="/signup">Create an account</Link></>
-          ) : (
-            <>Already have an account? <Link href="/login">Log in</Link></>
-          )}
+        <p className="cf-legal">
+          By continuing you agree to our<br />
+          <Link href="/#guardrails">Privacy Policy</Link> and <Link href="/">Terms of Service</Link>.
         </p>
       </div>
-    </section>
+    );
+  }
+
+  return (
+    <div className="cf-auth-stack">
+      <div className="cf-email-top">
+        <button
+          type="button"
+          className="cf-back-btn"
+          onClick={() => {
+            setErr('');
+            setNotice('');
+            setOtpSent(false);
+            setStep('providers');
+          }}
+        >
+          &larr; Back
+        </button>
+        <Link href="/" className="cf-wordmark-sm">Twiggy</Link>
+        <span className="cf-top-spacer" aria-hidden="true" />
+      </div>
+
+      <div className="cf-tabs" role="tablist" aria-label="Email sign-in method">
+        <button type="button" role="tab" aria-selected={method === 'otp'} onClick={() => switchMethod('otp')}>
+          Email code
+        </button>
+        <button type="button" role="tab" aria-selected={method === 'magic'} onClick={() => switchMethod('magic')}>
+          Magic link
+        </button>
+        <button type="button" role="tab" aria-selected={method === 'password'} onClick={() => switchMethod('password')}>
+          Password
+        </button>
+      </div>
+
+      {method === 'otp' && (
+        <form className="cf-form" onSubmit={submitOtp}>
+          <input
+            className="cf-input"
+            type="email"
+            required
+            disabled={otpSent}
+            placeholder="you@example.com"
+            value={f.email}
+            onChange={(e) => set('email', e.target.value)}
+            autoComplete="email"
+            aria-label="Email address"
+          />
+          {otpSent && (
+            <input
+              className="cf-input"
+              type="text"
+              inputMode="numeric"
+              required
+              placeholder="Enter 6-digit verification code"
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              autoComplete="one-time-code"
+              aria-label="Verification code"
+            />
+          )}
+          {notice && <p className="okbox" role="status">{notice}</p>}
+          {err && <p className="errbox" role="alert">{err}</p>}
+          <button type="submit" className="cf-pill-dark" disabled={busy}>
+            {busy ? <span className="spin" /> : otpSent ? 'Verify & continue' : 'Send verification code'}
+          </button>
+          {otpSent ? (
+            <button type="button" className="cf-text-btn" onClick={() => { setOtpSent(false); setOtpCode(''); setNotice(''); }}>
+              Use a different email
+            </button>
+          ) : (
+            <p className="cf-hint">Works automatically for both new and existing accounts.</p>
+          )}
+        </form>
+      )}
+
+      {method === 'magic' && (
+        <form className="cf-form" onSubmit={submitMagicLink}>
+          <input
+            className="cf-input"
+            type="email"
+            required
+            placeholder="you@example.com"
+            value={f.email}
+            onChange={(e) => set('email', e.target.value)}
+            autoComplete="email"
+            aria-label="Email address"
+          />
+          {notice && <p className="okbox" role="status">{notice}</p>}
+          {err && <p className="errbox" role="alert">{err}</p>}
+          <button type="submit" className="cf-pill-dark" disabled={busy}>
+            {busy ? <span className="spin" /> : 'Send magic link'}
+          </button>
+          <p className="cf-hint">We&apos;ll email you a one-click sign-in link.</p>
+        </form>
+      )}
+
+      {method === 'password' && (
+        <form className="cf-form" onSubmit={submitPassword}>
+          {passwordMode === 'signup' && (
+            <input
+              className="cf-input"
+              placeholder="Full name"
+              value={f.name}
+              onChange={(e) => set('name', e.target.value)}
+              autoComplete="name"
+              aria-label="Full name"
+            />
+          )}
+          <input
+            className="cf-input"
+            type="email"
+            required
+            placeholder="you@example.com"
+            value={f.email}
+            onChange={(e) => set('email', e.target.value)}
+            autoComplete="email"
+            aria-label="Email address"
+          />
+          <input
+            className="cf-input"
+            type="password"
+            required
+            minLength={passwordMode === 'signup' ? 8 : 1}
+            placeholder={passwordMode === 'signup' ? 'Password (min 8 chars)' : 'Password'}
+            value={f.password}
+            onChange={(e) => set('password', e.target.value)}
+            autoComplete={passwordMode === 'signup' ? 'new-password' : 'current-password'}
+            aria-label="Password"
+          />
+          {passwordMode === 'signup' && (
+            <div className="cf-extra-fields">
+              <div className="row2">
+                <select className="cf-input" value={f.city} onChange={(e) => set('city', e.target.value)} aria-label="City">
+                  {CITIES.map((c) => <option key={c}>{c}</option>)}
+                </select>
+                <input
+                  className="cf-input"
+                  type="number"
+                  min={50}
+                  max={100000}
+                  value={f.budget}
+                  onChange={(e) => set('budget', +e.target.value)}
+                  placeholder="Budget (₹)"
+                  aria-label="Default budget"
+                />
+              </div>
+              <div className="chips" role="group" aria-label="Diet">
+                {DIETS.map(([k, l]) => (
+                  <button type="button" key={k} className="chip" aria-pressed={f.diet === k} onClick={() => set('diet', k)}>
+                    {l}
+                  </button>
+                ))}
+              </div>
+              <div className="chips" role="group" aria-label="Allergies">
+                {ALLERGENS.map(([k, l]) => (
+                  <button
+                    type="button"
+                    key={k}
+                    className="chip"
+                    aria-pressed={f.allergens.includes(k)}
+                    onClick={() =>
+                      set(
+                        'allergens',
+                        f.allergens.includes(k) ? f.allergens.filter((x) => x !== k) : [...f.allergens, k],
+                      )
+                    }
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {err && <p className="errbox" role="alert">{err}</p>}
+          <button type="submit" className="cf-pill-dark" disabled={busy}>
+            {busy ? <span className="spin" /> : passwordMode === 'signup' ? 'Create account' : 'Continue with password'}
+          </button>
+          <button
+            type="button"
+            className="cf-text-btn"
+            onClick={() => {
+              setErr('');
+              setPasswordMode(passwordMode === 'login' ? 'signup' : 'login');
+            }}
+          >
+            {passwordMode === 'login' ? 'New here? Create an account with password' : 'Already have a password account? Log in'}
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
