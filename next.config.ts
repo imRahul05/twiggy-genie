@@ -8,9 +8,9 @@ const config: NextConfig = {
     root: import.meta.dirname,
   },
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'ws'],
-  // A redirect, not a rewrite: the landing page loads its scenes by relative path.
   async redirects() {
-    return [{ source: '/', destination: '/genie/index.html', permanent: false }];
+    // The landing page was briefly served from here.
+    return [{ source: '/genie/index.html', destination: '/', permanent: false }];
   },
   async rewrites() {
     return {
