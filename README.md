@@ -152,7 +152,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 src/lib/         db (Postgres/PGlite + seed), users (auth, tokens), commerce (search, cart, preview, place, simulator),
                  safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, rules, llm, nlu)
 src/app/api/     mcp, eval/token, auth/*, me, tokens, v1/[...path] (REST), genie/chat (NDJSON stream), orders/[id]/stream (SSE)
-src/app/         /app (Genie), /login, /signup, /profile, /orders;  public/landing.html is the landing page
+src/app/         /app (Genie), /login, /signup, /profile, /orders;  public/genie/ is the landing page (static, served from /)
 scripts/         eval.ts, mcp-smoke.ts        tests/  guardrails.test.ts        data/  Twiggy dataset v1
 ```
 
