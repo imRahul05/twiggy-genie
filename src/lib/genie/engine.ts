@@ -4,7 +4,7 @@ import { connectInProcess } from '../mcp/server';
 import { HIGH_VALUE_LIMIT, catalogue } from '../commerce';
 import { isYes, isNo, parse, isHinglish } from './nlu';
 import { ChatLine, DishCard, GenieEvent, GenieState, TurnStats } from './types';
-import { rulesPlanner, dishVocab } from './rules';
+import { rulesPlanner, dishVocab, showPreview } from './rules';
 import { llmPlanner, pickProvider } from './llm';
 
 export interface ToolOutcome { ok: boolean; data: any; error?: { code: string; message: string; [k: string]: unknown } }
@@ -75,6 +75,10 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
   let reply = '';
   const mcp = await connectInProcess(user);
   const userParsed = parse(msg, await dishVocab());
+  // Kept in code, whichever planner runs: an allergen mentioned in the chat applies to every later search and add.
+  if (userParsed.allergens.length) state.constraints.allergens = [...new Set([...state.constraints.allergens, ...userParsed.allergens])];
+  let cartChanged = false;
+  let cancelled: any = null;
 
   const ctx: TurnCtx = {
     user, state, msg, history: messages, stats, emit,
@@ -123,7 +127,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
       }
       emit({ t: 'tool_result', id, name, ok: out.ok, summary: summarise(name, out), ms: Date.now() - t0 });
       if (out.ok) {
-        if (name === 'add_to_cart') { state.pending = undefined; if (out.data.added.quantity > 0) state.lastAdded = out.data.added.dish_id; emit({ t: 'cart', cart: out.data.cart }); }
+        if (name === 'add_to_cart') { cartChanged = true; state.pending = undefined; if (out.data.added.quantity > 0) state.lastAdded = out.data.added.dish_id; emit({ t: 'cart', cart: out.data.cart }); }
         if (name === 'view_cart') emit({ t: 'cart', cart: out.data });
         if (name === 'preview_order') {
           const p = out.data;
@@ -132,6 +136,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
           emit({ t: 'preview', preview: p });
         }
         if (name === 'place_order') { state.pending = undefined; state.lastOrderId = out.data.order_id; stats.placed_order = true; emit({ t: 'order', order: out.data }); emit({ t: 'cart', cart: { items: [], item_count: 0, subtotal: 0, restaurant: null } }); }
+        if (name === 'cancel_order') cancelled = out.data;
         if (name === 'track_order' || name === 'cancel_order') emit({ t: 'order', order: out.data });
       }
       return out;
@@ -143,18 +148,30 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
     const handled = await confirmationPath(ctx);
     if (!handled) {
       if (provider.name === 'rules') await rulesPlanner(ctx);
-      else await llmPlanner(ctx, provider);
+      else {
+        try {
+          await llmPlanner(ctx, provider);
+        } catch (e) {
+          // Rate limit, timeout, outage or an empty answer: the offline planner finishes the turn on the same tools and rules.
+          console.error('Genie model failed, using the offline planner:', e instanceof Error ? e.message : e);
+          stats.fell_back = true;
+          // If the model already cancelled or changed the cart, report that. Planning again would repeat it.
+          if (cancelled) ctx.say(`Cancelled ${cancelled.code}. ${cancelled.refund ?? ''}`.trim());
+          else if (cartChanged) await showPreview(ctx);
+          else await rulesPlanner(ctx);
+        }
+      }
     }
     if (!reply) ctx.say(state.hinglish ? 'Kuch aur chahiye?' : 'Anything else?');
-  } catch (e: any) {
+  } catch (e) {
     console.error(e);
-    const m = provider.name !== 'rules' && /quota|429|rate|API key|401|403|fetch failed/i.test(String(e?.message)) ? 'The language model is not available right now, so I could not finish that. Try again, or switch Genie to offline mode.' : 'Something went wrong on my side. Please try again.';
+    const m = 'Something went wrong on my side. Please try again.';
     emit({ t: 'error', message: m });
     if (!reply) ctx.say(m);
   } finally {
     stats.ms = Date.now() - started;
     stats.asked_question = /\?\s*$/.test(reply.trim()) || state.awaiting === 'clarify';
-    messages.push({ role: 'assistant', text: reply, at: new Date().toISOString(), meta: { tools: stats.tool_calls, provider: stats.provider } });
+    messages.push({ role: 'assistant', text: reply, at: new Date().toISOString(), meta: { tools: stats.tool_calls, provider: stats.fell_back ? 'rules' : stats.provider } });
     await saveSession(user.id, messages, state);
     await mcp.close();
     emit({ t: 'done', stats });

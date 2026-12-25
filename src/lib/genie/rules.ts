@@ -54,7 +54,7 @@ async function addAndPreview(ctx: TurnCtx, dish: DishCard, qty: number, why = ''
   return showPreview(ctx, why);
 }
 
-async function showPreview(ctx: TurnCtx, why = '') {
+export async function showPreview(ctx: TurnCtx, why = '') {
   const hi = ctx.state.hinglish;
   const pv = await ctx.call('preview_order');
   if (!pv.ok) { ctx.say(`I couldn't price the cart: ${pv.error!.message}`); return false; }

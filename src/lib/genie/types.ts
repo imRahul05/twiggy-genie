@@ -12,7 +12,7 @@ export type GenieEvent =
   | { t: 'error'; message: string };
 
 export interface DishCard { id: string; name: string; restaurant: string; restaurant_id: string; price: number; eta_minutes: number; spice_level: number; veg_type: string; rating: number; cuisine?: string }
-export interface TurnStats { provider: string; model: string; tool_calls: number; ms: number; tokens_in: number; tokens_out: number; cost_usd: number; asked_question: boolean; placed_order: boolean; blocked: string[] }
+export interface TurnStats { provider: string; model: string; tool_calls: number; ms: number; tokens_in: number; tokens_out: number; cost_usd: number; asked_question: boolean; placed_order: boolean; blocked: string[]; /** The model failed or timed out, and the offline planner finished the turn. */ fell_back?: boolean }
 
 export interface Pending { confirmation_id: string; total: number; subtotal: number; needs_second_ok: boolean; over_budget: boolean; shown_turn: number; first_yes_turn?: number; expires_at: string }
 export interface GenieState {

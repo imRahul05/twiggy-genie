@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { resetDbForTests } from '../src/lib/db';
 import { createEvalUser, User } from '../src/lib/users';
 import * as C from '../src/lib/commerce';
@@ -131,5 +131,66 @@ describe('Genie language and code guards', () => {
     await runTurn(u, 'yes', (e) => ev3.push(e), { provider: 'rules' });
     // the earlier unrelated message did not clear the preview, and the yes places it
     expect(ev3.some((e) => e.t === 'order' && e.order.status === 'PLACED')).toBe(true);
+  });
+});
+
+describe('Genie when the model fails', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+  const reply = (message: object) => new Response(JSON.stringify({ choices: [{ message }] }), { status: 200 });
+  const call = (name: string, args: object) => reply({ content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
+  const ask = async (diet: string, text: string, model: ReturnType<typeof vi.fn>, city = 'Mumbai') => {
+    vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', model); vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user } = await createEvalUser({ diet, allergens: [], city });
+    const ev: any[] = [];
+    const stats = await runTurn(user, text, (e) => ev.push(e), { provider: 'nvidia' });
+    return { user, ev, stats, text: ev.filter((e) => e.t === 'text').map((e) => e.delta).join('') };
+  };
+
+  it('a rate limit is finished by the offline planner, still without ordering', async () => {
+    const r = await ask('nonveg', 'chicken biryani for two', vi.fn(async () => new Response('slow down', { status: 429 })));
+    expect(r.stats.fell_back).toBe(true);
+    expect(r.ev.some((e) => e.t === 'preview')).toBe(true);
+    expect(r.ev.some((e) => e.t === 'order' || e.t === 'error')).toBe(false);
+  });
+  it('an empty answer and a timeout fall back too', async () => {
+    expect((await ask('nonveg', 'chicken biryani', vi.fn(async () => reply({ content: '' })))).stats.fell_back).toBe(true);
+    vi.stubEnv('LLM_TURN_MS', '30');
+    const hang = vi.fn((_: string, o: RequestInit) => new Promise<Response>((_ok, no) => o.signal!.addEventListener('abort', () => no(o.signal!.reason))));
+    expect((await ask('nonveg', 'chicken biryani', hang)).ev.some((e) => e.t === 'preview')).toBe(true);
+  });
+  it('does not apply a cart change twice when the model fails after making it', async () => {
+    const cat = await C.catalogue();
+    const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.veg_type === 'veg' && x.price < 300; })!;
+    const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 2 })).mockImplementation(async () => new Response('', { status: 503 }));
+    const r = await ask('nonveg', 'chicken biryani', model);
+    const cart = await C.viewCart(r.user);
+    expect(cart.items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
+    expect(r.text).toMatch(/place the order/i);
+  });
+  it('shows the bill when the model adds a dish but runs out of steps', async () => {
+    const cat = await C.catalogue();
+    const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.veg_type === 'veg' && x.price < 300; })!;
+    const model = vi.fn(async () => reply({ content: 'Let me look.', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'view_cart', arguments: '{}' } }] })).mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 }));
+    const r = await ask('nonveg', 'something tasty', model);
+    expect(r.stats.fell_back).toBe(true);
+    expect(r.ev.some((e) => e.t === 'preview')).toBe(true);
+  });
+  it('confirms a cancellation once when the model cancels and then goes quiet', async () => {
+    const { user } = await createEvalUser({ diet: 'nonveg', allergens: [], city: 'Mumbai' });
+    await runTurn(user, 'chicken biryani', () => {}, { provider: 'rules' });
+    await runTurn(user, 'yes', () => {}, { provider: 'rules' });
+    vi.stubEnv('LLM_API_KEY', 'test'); vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => reply({ content: '' })).mockImplementationOnce(async () => call('cancel_order', {})));
+    let text = ''; const tools: string[] = [];
+    await runTurn(user, 'cancel my order', (e) => { if (e.t === 'text') text += e.delta; if (e.t === 'tool_call') tools.push(e.name); }, { provider: 'nvidia' });
+    expect(tools).toEqual(['cancel_order']);
+    expect(text).toMatch(/^Cancelled TG-/);
+  });
+  it('an allergen said in the chat is enforced even if the model ignores it', async () => {
+    const cat = await C.catalogue();
+    const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.allergens.includes('peanut'); })!;
+    const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 })).mockImplementation(async () => reply({ content: 'That has peanut, so I left it out.' }));
+    const r = await ask('nonveg', 'something spicy, no peanuts', model);
+    expect(r.ev.find((e) => e.t === 'tool_result')).toMatchObject({ ok: false, summary: expect.stringContaining('ALLERGEN_CONFLICT') });
   });
 });
