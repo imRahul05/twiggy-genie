@@ -52,6 +52,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
   const recRef = useRef<any>(null);
   const stopMic = useRef<() => void>(() => {});
   const stopSpeak = useRef<() => void>(() => {});
+  const listenSoon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const voiceRef = useRef(false);
   const pausedRef = useRef(false);
   const busyRef = useRef(false);
@@ -74,7 +75,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
 
   useEffect(() => {
     if (boot.active_order) follow(boot.active_order.order_id);
-    return () => { esRef.current?.close(); stopMic.current(); stopSpeak.current(); };
+    return () => { esRef.current?.close(); clearTimeout(listenSoon.current); stopMic.current(); stopSpeak.current(); };
   }, [boot, follow]);
 
   useEffect(() => {
@@ -95,6 +96,13 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
 
   useEffect(() => setLang(readVoicePrefs().lang), []);
 
+  // Silence sounds broken. When an answer takes a while, say so.
+  useEffect(() => {
+    if (!voice || vState !== 2 || !readVoicePrefs().aloud) return;
+    const t = setTimeout(() => { stopSpeak.current = speak(lang === 'hi-IN' ? 'एक मिनट।' : 'One moment, checking.', lang, () => {}); }, 2500);
+    return () => clearTimeout(t);
+  }, [voice, vState, lang]);
+
   const talkBackRef = useRef<(text: string) => void>(() => {});
 
   const send = useCallback(async (text: string, dishId?: string) => {
@@ -106,6 +114,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
     if (voiceRef.current) setVState(2);
     const patch = (p: Partial<GTurn>) => setTurns((ts) => [...ts.slice(0, -1), { ...(ts.at(-1) as GTurn), ...p }]);
     let full = '';
+    let failed = '';
     let steps: Step[] = [];
     let finished = false;
     try {
@@ -135,7 +144,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
           else if (e.t === 'cart') setCart(e.cart);
           else if (e.t === 'options') setOptions(e.options);
           else if (e.t === 'order') { setOrder(e.order); if (isLive(e.order.status)) follow(e.order.order_id); }
-          else if (e.t === 'error') next.error = e.message;
+          else if (e.t === 'error') next.error = failed = e.message;
           else if (e.t === 'done') { finished = true; next.done = true; setPendingHash(e.pending); }
         }
         if (Object.keys(next).length) patch(next);
@@ -143,22 +152,28 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
       if (!finished) throw new Error('The connection dropped. Check your cart, then try again.');
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
-      patch({ done: true, error: /fetch|network/i.test(m) || !m ? 'No connection. Check your internet and try again.' : m });
+      failed = /fetch|network/i.test(m) || !m ? 'No connection. Check your internet and try again.' : m;
+      patch({ done: true, error: failed });
     } finally {
       busyRef.current = false;
       setBusy(false);
-      if (voiceRef.current) talkBackRef.current(full);
+      if (voiceRef.current) talkBackRef.current(failed ? `${full}\n${failed}`.trim() : full);
     }
   }, [follow]);
 
   // ---------- voice ----------
-  const listen = useCallback(async () => {
+  const listen = useCallback(() => {
     if (!speechSupported()) { setVErr("This browser can't listen yet. Try Chrome, Edge or Safari, or type instead."); return; }
+    clearTimeout(listenSoon.current); // a tap beats the planned start, so it never starts twice
     stopSpeak.current();
     setVErr(''); setHeard(''); setVState(1);
     stopMic.current();
-    stopMic.current = await micLevel((l) => { levelRef.current = l; });
-    const quiet = () => { stopMic.current(); levelRef.current = null; };
+    // The meter is only decoration, so listening never waits for it: the first words were getting lost.
+    let over = false;
+    let stopLevel = () => {};
+    const quiet = () => { over = true; stopLevel(); stopLevel = () => {}; levelRef.current = null; };
+    stopMic.current = quiet;
+    micLevel((l) => { if (!over) levelRef.current = l; }).then((stop) => { if (over) stop(); else stopLevel = stop; });
     const rec = makeRecognizer(lang, {
       interim: setHeard,
       final: (t) => { setHeard(t); quiet(); send(t); },
@@ -174,20 +189,22 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
 
   talkBackRef.current = (text) => {
     if (!voiceRef.current || !text) { setVState(0); return; }
-    const next = (wait: number) => { setVState(0); setTimeout(() => { if (voiceRef.current && !pausedRef.current) listen(); }, wait); };
+    const next = (wait: number) => { setVState(0); listenSoon.current = setTimeout(() => { if (voiceRef.current && !pausedRef.current) listen(); }, wait); };
     // Reading aloud is off: leave time to read the answer before listening again.
     if (!readVoicePrefs().aloud) { next(3000); return; }
     setVState(3);
     stopSpeak.current = speak(text, lang, () => next(350));
   };
-  const openVoice = () => { voiceRef.current = true; pausedRef.current = false; setVoice(true); setTimeout(listen, 250); };
+  const openVoice = () => { voiceRef.current = true; pausedRef.current = false; setVoice(true); listenSoon.current = setTimeout(listen, 250); };
   const closeVoice = () => {
     voiceRef.current = false; setVoice(false);
+    clearTimeout(listenSoon.current);
     try { recRef.current?.abort(); } catch {}
     stopMic.current(); stopSpeak.current(); setVState(0);
   };
   const toggleMic = () => {
     pausedRef.current = vState === 1;
+    if (busyRef.current) return; // still answering: anything said now would be lost
     if (vState !== 1) { listen(); return; }
     try { recRef.current?.stop(); } catch {}
   };
@@ -240,7 +257,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
                   {IDEAS.map(([e, label, say]) => <button type="button" key={label} onClick={() => send(say)} disabled={busy}><i aria-hidden="true">{e}</i>{label}</button>)}
                 </div>
                 {boot.has_ordered && <button type="button" className="again" onClick={() => send('My usual')} disabled={busy}>Order my usual again</button>}
-                <p className="promise">Every dish is checked for your diet and allergies. Nothing is ordered until you say yes.</p>
+                <p className="promise">Every dish is checked for your diet and allergies. Nothing is ordered until you say yes. <Link href="/privacy">Privacy and safety</Link></p>
               </div>
             )}
             {turns.map((t, i) => t.role === 'user'

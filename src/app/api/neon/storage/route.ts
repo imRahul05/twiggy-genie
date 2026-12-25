@@ -1,4 +1,4 @@
-import { errorResponse, json, readJson, requireAuth } from '@/lib/http';
+import { errorResponse, json, rateLimit, readJson, requireAuth } from '@/lib/http';
 import { getUploadsBucket } from '@/lib/neon/storage';
 import { AppError } from '@/lib/users';
 
@@ -6,18 +6,21 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function scopedKey(userId: string, rawKey: string): string {
-  const clean = rawKey.trim().replace(/^\/+/, '').replace(/\.\./g, '');
-  if (!clean) throw new AppError('BAD_KEY', 'Provide a non-empty file key.');
+  const clean = rawKey.trim();
+  // Names only, no path tricks: every part starts with a letter or digit, so ".." can't appear as a part.
+  if (clean.length > 200 || !/^[A-Za-z0-9][\w.-]*(\/[A-Za-z0-9][\w.-]*)*$/.test(clean)) throw new AppError('BAD_KEY', 'Use letters, digits, dots, dashes and slashes in the file key.');
   return `users/${userId}/${clean}`;
 }
 
 export async function POST(req: Request) {
   try {
     const user = await requireAuth(req);
-    const body = await readJson(req);
+    rateLimit('upload:' + user.id, 30, 60_000);
+    const body = await readJson(req, 1_000_000);
     const key = scopedKey(user.id, String(body?.key ?? ''));
     const content = typeof body?.content === 'string' ? body.content : JSON.stringify(body?.content ?? '');
-    const contentType = typeof body?.contentType === 'string' ? body.contentType : 'text/plain; charset=utf-8';
+    // Never a type a browser would run, such as HTML or SVG.
+    const contentType = body?.contentType === 'application/json' ? 'application/json' : 'text/plain; charset=utf-8';
     const files = getUploadsBucket();
     await files.upload(key, content, { contentType });
     const presignedUrl = await files.url(key, { expiresIn: 300 });

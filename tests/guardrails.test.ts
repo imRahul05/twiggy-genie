@@ -1,6 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { resetDbForTests } from '../src/lib/db';
-import { createEvalUser, findOrCreateOAuthUser, getUser, updateProfile, User } from '../src/lib/users';
+import { sentences, speak } from '../src/components/speech';
+import { rateLimitShared } from '../src/lib/http';
+import { createEvalUser, createUser, deleteUser, findOrCreateOAuthUser, getUser, issueToken, login, updateProfile, User, userFromToken } from '../src/lib/users';
 import * as C from '../src/lib/commerce';
 import { checkDish, sanitizeText, normaliseAllergens } from '../src/lib/safety';
 import { CITY_CENTRES, etaMinutes, travelMinutes } from '../src/lib/geo';
@@ -417,6 +419,18 @@ describe('Genie answers fast and shows exactly what it means', () => {
       calls(['ask_user', { missing: '', question: 'Which one?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
       expect((await turn(u, 'something dry like soan papdi')).text).toMatch(/Nobody near you makes soan papdi/);
     });
+    it('does not send the address to the model, tries again next to a slow call, and remembers equal questions', async () => {
+      const u = await person('nonveg'); await updateProfile(u.id, { address: 'Flat 77 Secret Lane' }); const me = (await getUser(u.id))!;
+      const args = JSON.stringify({ missing: '', question: 'Which kind?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] });
+      const good = () => new Response(JSON.stringify({ choices: [{ message: { tool_calls: [{ id: 'c', type: 'function', function: { name: 'ask_user', arguments: args } }] } }] }), { status: 200 });
+      const f = vi.fn((_: string, _init: any) => (f.mock.calls.length === 1 ? new Promise<Response>(() => {}) : Promise.resolve(good())));
+      vi.stubEnv('LLM_API_KEY', 'test'); vi.stubEnv('LLM_HEDGE_MS', '20'); vi.stubEnv('GENIE_CACHE', '1'); vi.stubGlobal('fetch', f);
+      expect((await turn(me, 'sweet')).text).toContain('Which kind?'); expect(f).toHaveBeenCalledTimes(2);
+      expect(f.mock.calls[0][1].body).not.toMatch(/Secret Lane/); expect(f.mock.calls[0][1].body).not.toContain('"why"');
+      const twin = await person('nonveg');
+      expect((await turn(twin, 'sweet')).text).toContain('Which kind?'); expect(f).toHaveBeenCalledTimes(2);
+      const allergic = await person('nonveg', ['shellfish']); await turn(allergic, 'sweet'); expect(f).toHaveBeenCalledTimes(3);
+    });
     it('"something else" leaves out what was already shown', async () => {
       const u = await person('nonveg');
       calls(['ask_user', { missing: '', question: 'This one?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
@@ -490,6 +504,31 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const s = await turn(moved, 'yes');
       expect(s.ev.some((e) => e.t === 'order')).toBe(false); expect(s.text).toMatch(/doesn't deliver/);
     });
+    it('a proven email takes over an account someone else made with it', async () => {
+      const email = 'victim@example.com';
+      const fake = await createUser(email, 'attacker-pass', { city: 'Pune', diet: 'nonveg' });
+      const token = await issueToken(fake.id, 'session');
+      const real = await findOrCreateOAuthUser('Victim@Example.com');
+      expect(real).toMatchObject({ id: fake.id, needs_setup: true });
+      expect(await userFromToken(token, ['session'])).toBeNull();
+      await expect(login(email, 'attacker-pass')).rejects.toMatchObject({ code: 'BAD_LOGIN' });
+      const later = await issueToken(real.id, 'session');
+      await findOrCreateOAuthUser(email);
+      expect(await userFromToken(later, ['session'])).not.toBeNull();
+    });
+    it('deleting an account removes its orders and keys, and nobody else is touched', async () => {
+      noModel(); const u = await mumbai(); const other = await mumbai(); const [d] = await twoDishes(u);
+      for (const x of [u, other]) { await turn(x, 'Add it', d.id); await turn(x, 'yes'); }
+      const token = await issueToken(u.id, 'mcp');
+      await deleteUser(u.id);
+      expect(await getUser(u.id)).toBeNull(); expect(await userFromToken(token, ['mcp'])).toBeNull();
+      expect(await C.listOrders(u, 5)).toEqual([]); expect(await C.listOrders(other, 5)).toHaveLength(1);
+    });
+    it('stops password guessing across servers', async () => {
+      for (let i = 0; i < 3; i++) await rateLimitShared('t:1', 3, 60);
+      await expect(rateLimitShared('t:1', 3, 60)).rejects.toMatchObject({ code: 'RATE_LIMITED', status: 429 });
+      await rateLimitShared('t:2', 3, 60);
+    });
     it('asks a Google user for diet and allergies once', async () => {
       const g = await findOrCreateOAuthUser('new.person@example.com');
       expect(g.needs_setup).toBe(true);
@@ -515,5 +554,26 @@ describe('Genie answers fast and shows exactly what it means', () => {
     expect(bill.props).toMatchObject({ deliver_to: preview.deliver_to, restaurant: preview.restaurant.name, items: [{ name: 'Idli', quantity: 2, line_total: 100 }], taxes_and_fees: 11, budget: 100 });
     expect(picks.props.dishes[0].props).toMatchObject({ name: dish.name, restaurant: dish.restaurant });
     expect(note.props.hidden).toBe(3);
+  });
+});
+
+describe('voice', () => {
+  it('reads lists short, and never drops the price, the budget warning or the question from a bill', () => {
+    expect(sentences('Yeh options hain:\n1. Rasmalai (Large) from Biryani Express 31, ₹1,124, 36 min\n2. Gulab Jamun from Sweet Corner 8, ₹187, 41 min\nWant one of these?'))
+      .toEqual(['Yeh options hain: Rasmalai Large, 1124 rupees.', 'Gulab Jamun, 187 rupees.', 'Want one of these?']);
+    const bill = sentences("It's 4.6★ and spice 1/5. 6 × Butter Chicken (Large) from Chaat House 49: ₹1,514 with delivery and tax, in about 37 minutes. That's above your ₹300 budget. Should I place the order?");
+    expect(bill[0]).toBe("It's 4.6 stars and spice 1 out of 5.");
+    expect(bill[1]).toBe('6 Butter Chicken Large from Chaat House 49: 1514 rupees with delivery and tax, in about 37 minutes.');
+    expect(bill.slice(2)).toEqual(["That's above your 300 rupees budget.", 'Should I place the order?']);
+  });
+  it('stopping the voice does not count as finishing, so an interruption listens once', () => {
+    let last: any; const said: string[] = [];
+    vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; onend: any; onerror: any; constructor(x: string) { this.text = x; } });
+    vi.stubGlobal('window', { speechSynthesis: { getVoices: () => [], speak: (u: any) => { last = u; said.push(u.text); }, cancel: () => last?.onerror?.({ error: 'interrupted' }) } });
+    const end = vi.fn();
+    const stop = speak('One. Two.', 'en-IN', end); last.onend(); expect(said).toEqual(['One.', 'Two.']);
+    stop(); expect(end).not.toHaveBeenCalled();
+    last = undefined; speak('Three.', 'en-IN', end); last.onend(); expect(end).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
   });
 });

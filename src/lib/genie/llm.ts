@@ -1,6 +1,7 @@
 // LLM planners: Gemini (default when GEMINI_API_KEY is set) or any OpenAI-compatible endpoint
 // (NVIDIA NIM Nemotron, Groq, OpenRouter) via LLM_BASE_URL + LLM_API_KEY + LLM_MODEL. Plain fetch, no SDK.
 import { answerTo, toCard, type TurnCtx } from './engine';
+import { sha256 } from '../ids';
 import { catalogue, dishesNear, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
@@ -32,6 +33,8 @@ function menuLines(near: DishCard[], taste: Taste, facts: Map<string, string>) {
   return [...byCuisine].map(([c, ds]) => `${c}:\n${ds.map((d) => `- ${d.name} [${d.id}]${facts.has(baseName(d.name)) ? ` ${facts.get(baseName(d.name))}.` : ''} ₹${d.price}, spice ${d.spice_level}/5, ${d.eta_minutes} min, ${d.rating}★, ${d.restaurant}`).join('\n')}`).join('\n');
 }
 
+const partOfDay = (h: number) => (h < 5 ? 'late night' : h < 11 ? 'morning' : h < 16 ? 'lunch time' : h < 19 ? 'evening, snack time' : 'dinner time');
+
 export interface Brief { taste: Taste; near: DishCard[]; skills: Skill[]; /** Sold nearby, but not for this user. */ unsafe: { name: string; why: string }[] }
 
 export function systemPrompt(ctx: TurnCtx, b: Brief) {
@@ -44,7 +47,7 @@ export function systemPrompt(ctx: TurnCtx, b: Brief) {
 ${skillsPrompt(b.skills)}
 
 # This user
-City ${u.city}; delivery address "${u.address}"; diet ${u.diet}; allergens ${[...u.allergens, ...st.constraints.allergens].join(', ') || 'none'}; default budget ₹${u.budget}. The user ${tasteLine(b.taste)}. Local time ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}.
+City ${u.city}; diet ${u.diet}; allergens ${[...u.allergens, ...st.constraints.allergens].join(', ') || 'none'}; default budget ₹${u.budget}. The user ${tasteLine(b.taste)}. It is ${partOfDay(now.getUTCHours())}.
 
 # Menu: every dish this user can eat and order right now
 ${menuLines(b.near, b.taste, dishFacts(b.skills))}
@@ -130,7 +133,9 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   const system = systemPrompt(ctx, { taste, near: ctx.near, skills, unsafe });
   // From here on, only what this turn suggests counts as offered or asked.
   ctx.state.offered = undefined; ctx.state.offeredQty = undefined; ctx.state.offeredByModel = undefined; ctx.state.asked = undefined;
-  const tools = [ASK_TOOL, ...(await ctx.listTools()).filter((t: any) => t.name !== 'place_order')];
+  // Every dish has a known description, so the model needn't write one: a third less to wait for.
+  const facts = dishFacts(skills);
+  const tools = [ctx.near.every((d) => facts.has(baseName(d.name))) ? withoutWhy(ASK_TOOL) : ASK_TOOL, ...(await ctx.listTools()).filter((t: any) => t.name !== 'place_order')];
   if (p.name === 'gemini') return geminiLoop(ctx, p, tools, signal, system);
   return openaiLoop(ctx, p, tools, signal, system);
 }
@@ -184,6 +189,12 @@ function trimWhy(why: string, dish?: DishCard) {
   let w = why.trim().replace(/\.$/, '');
   for (const n of dish ? [dish.name, baseName(dish.name)] : []) if (w.toLowerCase().startsWith(n.toLowerCase())) w = w.slice(n.length).replace(/^[\s,:–-]+/, '');
   return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+function withoutWhy(tool: typeof ASK_TOOL) {
+  const t = structuredClone(tool) as any;
+  delete t.inputSchema.properties.choices.items.properties.why;
+  return t as typeof ASK_TOOL;
 }
 
 /** Shows the model's own question. Code checks every dish in it, and fills in the real price, time and restaurant. */
@@ -424,6 +435,35 @@ async function geminiLoop(ctx: TurnCtx, p: Provider, tools: any[], signal: Abort
   if (!answered) throw new Error('the model stopped without an answer');
 }
 
+const answers = new Map<string, { at: number; json: any }>();
+const ANSWER_TTL_MS = 10 * 60_000;
+/** One model answer, as fast as we can get it: the same question with the same menu is answered from memory, and a slow call gets a second try next to it. */
+async function complete(p: Provider, body: unknown, signal: AbortSignal): Promise<any> {
+  const text = JSON.stringify(body);
+  // The whole request is the key: menu with prices, diet, allergies, taste and chat. A different person's situation never matches by accident.
+  const key = process.env.GENIE_CACHE === '0' ? '' : sha256(text);
+  const hit = key && answers.get(key);
+  if (hit && Date.now() - hit.at < ANSWER_TTL_MS) return hit.json;
+  const stop = new AbortController();
+  const call = async () => {
+    const res = await fetch(`${p.baseUrl}/chat/completions`, { method: 'POST', signal: AbortSignal.any([signal, stop.signal]), headers: { 'content-type': 'application/json', authorization: `Bearer ${p.key}` }, body: text });
+    if (!res.ok) throw Object.assign(new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 300)}`), { status: res.status });
+    return res.json();
+  };
+  const first = call();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // Most answers take two to three seconds. Past that, a second try usually beats the first.
+  const slow = new Promise<'slow'>((done) => { timer = setTimeout(() => done('slow'), Number(process.env.LLM_HEDGE_MS) || 2500); });
+  try {
+    const json = await Promise.race([first, slow]).then((x) => (x === 'slow' ? Promise.any([first, call()]).catch((e) => { throw e.errors?.[0] ?? e; }) : x));
+    if (key) {
+      if (answers.size >= 300) answers.delete(answers.keys().next().value!);
+      answers.set(key, { at: Date.now(), json });
+    }
+    return json;
+  } finally { clearTimeout(timer); stop.abort(); first.catch(() => {}); }
+}
+
 async function openaiLoop(ctx: TurnCtx, p: Provider, tools: any[], signal: AbortSignal, system: string) {
   const messages: any[] = [{ role: 'system', content: system }, ...historyLines(ctx).map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: ctx.msg }];
   const defs = tools.map((t: any) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: { ...t.inputSchema, $schema: undefined } } }));
@@ -431,15 +471,9 @@ async function openaiLoop(ctx: TurnCtx, p: Provider, tools: any[], signal: Abort
   // Until it has done more than look around, it must call a tool. Left free, a small model lists dishes in prose instead of asking or adding.
   let mustAct = true;
   for (let step = 0; step < 8; step++) {
-    const res = await fetch(`${p.baseUrl}/chat/completions`, {
-      method: 'POST', signal,
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${p.key}` },
-      body: JSON.stringify({ model: p.model, messages, tools: defs, tool_choice: mustAct ? 'required' : 'auto', temperature: 0.3, max_tokens: 512,
-        // Nemotron reasons before every call by default, which made turns slow. The tools hold the rules, so it answers directly.
-        ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) }),
-    });
-    if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const j: any = await res.json();
+    const j: any = await complete(p, { model: p.model, messages, tools: defs, tool_choice: mustAct ? 'required' : 'auto', temperature: 0.3, max_tokens: 512,
+      // Nemotron reasons before every call by default, which made turns slow. The tools hold the rules, so it answers directly.
+      ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) }, signal);
     ctx.stats.tokens_in += j.usage?.prompt_tokens ?? 0; ctx.stats.tokens_out += j.usage?.completion_tokens ?? 0;
     const m = j.choices?.[0]?.message ?? {};
     const text = cleanReply(m.content);

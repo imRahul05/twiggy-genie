@@ -51,7 +51,7 @@ The model never sees `place_order`, and tool results passed to it are trimmed an
 
 ## Voice
 
-Browser-native and free: `SpeechRecognition` (en-IN for English and Hinglish, hi-IN for Hindi) and `speechSynthesis`, with an `AnalyserNode` on the mic driving the WebGL orb. Firefox has no speech recognition, so the UI says so and keeps typing available. A server-side speech service (Sarvam, Gemini Live) can replace the browser APIs later without touching the engine.
+Browser-native and free: `SpeechRecognition` (en-IN for English and Hinglish, hi-IN for Hindi) and `speechSynthesis`, with an `AnalyserNode` on the mic driving the WebGL orb. Firefox has no speech recognition, so the UI says so and keeps typing available. We follow the voice rules in LiveKit's agent skills (short spoken replies, no dead air, clean interruptions, bills read in full) without moving to LiveKit: that needs a LiveKit Cloud project and a separate long-running agent worker. It is the next step for talking over Genie without a tap. The engine and its confirmation guard would stay the same. A server-side speech service (Sarvam, Gemini Live) can also replace the browser APIs later without touching the engine.
 
 ## Choices
 

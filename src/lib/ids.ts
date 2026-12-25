@@ -7,7 +7,8 @@ export function hashPassword(pw: string) {
   return `scrypt$${salt}$${h}`;
 }
 export function verifyPassword(pw: string, stored: string | null | undefined) {
-  if (!stored) return false;
+  // Unknown accounts take as long as known ones, so the answer time doesn't reveal who has an account.
+  if (!stored) { scryptSync(pw, 'no-such-user', 32, { N: 16384, r: 8, p: 1 }); return false; }
   const [kind, salt, h] = stored.split('$');
   if (kind !== 'scrypt' || !salt || !h) return false;
   const got = scryptSync(pw, salt, 32, { N: 16384, r: 8, p: 1 });

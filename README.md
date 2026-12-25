@@ -119,13 +119,13 @@ npx tsx scripts/eval.ts --provider nemotron --pause 5   # real model (needs NVID
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 4 ms / 10 ms | $0 |
-| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 5 ms / 12 ms | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.9 | 1.3 s / 6.7 s | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 2.6 | 1.6 s / 8.0 s | $0 |
+| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 6 ms / 13 ms | $0 |
+| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 10 ms / 27 ms | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.9 | 1.3 s / 8.0 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 2.7 | 1.4 s / 8.0 s | $0 |
 
 Honest notes:
-- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 22 of the 40 dataset tasks and 8 of the 20 held-out tasks never called the model. It failed or timed out in 2 and 2 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes 4.1 s and 2.9 s at the median on the two sets, longer when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 26 Dec.
+- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 24 of the 40 dataset tasks and 9 of the 20 held-out tasks never called the model. It failed or timed out in 4 and 3 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 2.8 s and 2.0 s at the median on the two sets (4.0 s and 2.9 s before shorter answers and a second try next to slow calls; one run each, so partly luck), longer when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 26 Dec.
 - **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave 38/40 and 18/20. A hardcoded table of what every dish is like gave 40/40 and 20/20, but it only knew what I had typed in. Replacing it with skills and `ask_user` first dropped the score to 19/40 and 11/20, because the model asked about everything. Acting when the request already settles it, and explaining instead of swapping when a food isn't safe, gave the numbers above.
 - **Read 40/40 with care.** It is one run, and I fixed failures from earlier runs of both sets, so the held-out set is no longer unseen. New phrasing will still find gaps. Along the way the model once recommended a chicken roll to a vegetarian in a manual test; the evals never caught that, a check in code and a test now do.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
@@ -135,7 +135,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 50 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
+`npm test` runs 56 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
@@ -145,9 +145,17 @@ Honest notes:
 
 Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database that resets on cold starts: fine for a demo, not for the hidden tests.
 
+## Security and privacy
+
+- Logins, sign-ups and demo accounts are rate limited in the database, so limits hold across servers. Unknown emails take as long to reject as known ones.
+- Signing in with a proven email takes over an account someone else made with it by password: the old password, sessions and keys stop working.
+- The site can't be framed, the database certificate is verified, request bodies are capped, and each user can have 10 assistant keys.
+- The model never gets the saved address, name, email or exact location. `/privacy` says what is kept and shared, and people can delete their account in the profile.
+- Not done: a full script CSP, email verification on password sign-up, and expiry for assistant keys.
+
 ## Bonus features
 
-- **Voice ordering**: hands-free loop with the browser's speech recognition and speech synthesis (free, no keys). Tap the orb: it listens, Genie works, speaks the answer, then listens again. Live mic level drives the orb. English + Hinglish (en-IN) or Hindi (hi-IN).
+- **Voice ordering**: hands-free loop with the browser's speech recognition and speech synthesis (free, no keys). Tap the orb: it listens, Genie works, speaks the answer, then listens again. Live mic level drives the orb. English + Hinglish (en-IN) or Hindi (hi-IN). Lists are read as names and prices, bills are always read in full, slow answers get a "one moment", errors are spoken, and a tap interrupts Genie. The rules come from [LiveKit's agent skills](https://github.com/livekit/agent-skills).
 - **Hinglish**: "kuch teekha 250 ke under, jaldi", "haan, order karo", replies in Hinglish when you write it.
 - **Suggestions by time of day** (IST) when a request is vague.
 - **G1** streaming replies with a tool-call trace in plain words ("How I picked this"), **G2** "your usual" from past orders, **G3** live order tracking pushed into the chat over SSE.
