@@ -43,8 +43,8 @@ Status is computed from `placed_at` and the clock, not stored: ACCEPTED at 1 sim
 `runTurn` loads the session, connects an in-process MCP client to a server built by the same `registerTwiggyTools`, and then:
 
 1. **Confirmation path (code)**: if a preview is waiting and the message is a yes, place the order (second yes above ₹2,000); if it's a no, drop the preview. No model involved.
-2. Otherwise a **planner** builds the cart: Gemini (streaming function calling over REST), an OpenAI-compatible model (Nemotron on NVIDIA NIM, Groq), or the offline rules planner.
-3. Every tool call goes through a wrapper that blocks `place_order` from planners, blocks `cancel_order` unless the user asked, adds chat-level allergens to searches and adds, records previews, and streams `tool_call`, `tool_result`, `cart`, `preview` and `order` events to the UI.
+2. Otherwise a **planner** builds the cart: Gemini (streaming function calling over REST), an OpenAI-compatible model (Nemotron on NVIDIA NIM, Groq), or the offline rules planner. If the model errors, takes over 40 seconds or stops without an answer, the offline planner finishes the turn; if the model had already changed the cart, that cart is previewed instead of planning again.
+3. Every tool call goes through a wrapper that blocks `place_order` from planners, blocks `cancel_order` unless the user asked, adds allergens mentioned in the chat (parsed in code, not by the model) to searches and adds, records previews, and streams `tool_call`, `tool_result`, `cart`, `preview` and `order` events to the UI.
 
 The model never sees `place_order`, and tool results passed to it are trimmed and already sanitised.
 

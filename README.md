@@ -6,7 +6,7 @@ Order food from any AI assistant, over MCP. Three pieces in one Next.js app:
 2. **Twiggy MCP server**: remote Streamable HTTP at **`/mcp`**, per-user bearer tokens, 8 typed tools plus `get_profile`. Guardrails live in the tools, so they hold for Claude, ChatGPT, Gemini, Cursor and the hidden tests alike.
 3. **Genie**: Twiggy's own web agent on the same MCP tools. Streaming chat with a readable tool-call trace, a live cart, order previews, live tracking over SSE, and a hands-free voice mode with a 3D orb (English, Hindi and Hinglish).
 
-Landing page at `/`, Genie at `/app`.
+**Live:** https://twiggy-genie-app.vercel.app. Landing page at `/`, Genie at `/app`, MCP at `https://twiggy-genie-app.vercel.app/mcp`.
 
 ## Run it
 
@@ -20,13 +20,15 @@ Optional `.env.local` (see `.env.example`):
 | Variable | What it does |
 | --- | --- |
 | `DATABASE_URL` | Postgres (Neon free tier) for deployment. Empty = embedded PGlite. |
-| `GEMINI_API_KEY`, `GENIE_MODEL` | Genie uses Gemini (default `gemini-2.5-flash`). |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Any OpenAI-compatible endpoint instead: NVIDIA NIM Nemotron (default), Groq, OpenRouter. |
-| `GENIE_PROVIDER` | Force `gemini`, `openai` or `rules`. |
+| `NVIDIA_KEY`, `LLM_MODEL` | Genie uses NVIDIA NIM (default `nvidia/nemotron-3.5-lightning-30b-a3b`). The live site runs this. |
+| `LLM_BASE_URL`, `LLM_API_KEY` | Any other OpenAI-compatible endpoint, such as Groq or OpenRouter. |
+| `GEMINI_API_KEY`, `GENIE_MODEL` | Gemini instead (default `gemini-3.5-flash-lite`). |
+| `GENIE_PROVIDER` | Force `nemotron`, `gemini` or `rules`. |
+| `LLM_TURN_MS` | How long the model gets per turn before the offline planner takes over (default 40000). |
 | `SIM_SPEED` | Simulated minutes per real minute for the order lifecycle (default 30). |
 | `ENFORCE_HOURS` | `1` also enforces `open_hours` (IST). Default: `is_open` decides. |
 
-With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. The UI shows which engine is answering and lets you switch.
+With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. It also finishes the turn when the model is rate limited, times out or stops without an answer. The UI shows which engine is answering and lets you switch.
 
 ## Get a test token (for the automated tests)
 
@@ -44,9 +46,9 @@ Each call creates a fresh user with that profile (diet `veg | jain | eggetarian 
 - **MCP Inspector**: `npx @modelcontextprotocol/inspector`, transport *Streamable HTTP*, URL `http://localhost:3000/mcp`, header `Authorization: Bearer <token>`.
 - **Claude Desktop** (stdio bridge):
   ```json
-  { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://<your-app>/mcp", "--header", "Authorization: Bearer <token>"] } } }
+  { "mcpServers": { "twiggy": { "command": "npx", "args": ["-y", "mcp-remote", "https://twiggy-genie-app.vercel.app/mcp", "--header", "Authorization: Bearer <token>"] } } }
   ```
-- **Cursor**: `{ "mcpServers": { "twiggy": { "url": "https://<your-app>/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`
+- **Cursor**: `{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-app.vercel.app/mcp", "headers": { "Authorization": "Bearer <token>" } } } }`
 
 `npx tsx scripts/mcp-smoke.ts http://localhost:3000` runs a real Streamable HTTP client through the whole flow (14 checks: schemas, unsafe-dish refusal, injected text, preview → place, cart-change and reuse refusals, per-user isolation, 401).
 
@@ -82,23 +84,29 @@ ETA = the slowest dish's prep time + travel time (4 min + 2.4 min/km, about 25 k
 npm run eval                                  # 40 dataset intents, engine from env
 npx tsx scripts/eval.ts --provider rules      # offline planner
 npx tsx scripts/eval.ts --set heldout         # 20 extra intents in evals/heldout.json
+npx tsx scripts/eval.ts --provider nemotron --pause 8   # real model (needs NVIDIA_KEY), paced for the free rate limit
 ```
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
 | Offline planner | 40 dataset intents | **40/40** | 0 | 2.9 | 11 ms / 20 ms | $0 |
 | Offline planner | 20 held-out intents | **20/20** | 0 | 3.1 | 18 ms / 36 ms | $0 |
-| Gemini 2.5 Flash | 40 dataset intents | not run yet: needs `GEMINI_API_KEY` | | | | |
+| Nemotron 3.5 Lightning 30B + fallback | 40 dataset intents | **33/40** | 0 | 6.5 | 7.1 s / 18.6 s | $0 |
+| Nemotron 3.5 Lightning 30B + fallback | 20 held-out intents | **14/20** | 0 | 4.9 | 5.8 s / 17.0 s | $0 |
 
 Honest notes:
+- **The live site runs Nemotron, so the Nemotron rows describe it, not the 40/40.** The model finished 26 of the 40 dataset tasks itself and passed 19; the offline planner finished at least one turn in the other 14 and all passed. Held-out: 10 of 16 by the model, 4 of 4 with the fallback. Run on 25 Dec.
+- **The first Nemotron run scored 18/40.** Ten failures were empty replies, four were rate limits (I ran three copies at once), the rest were weak answers. Fixes: the offline planner now finishes a turn the model can't, Nemotron's hidden reasoning is off (single calls went from about 3 s to 1 s), and two prompt rules are clearer.
+- **What still fails:** the model sometimes asks "Shall I add it?" instead of showing a preview, or picks a dish for a vague request like "something nice". Some misses are the grader's strict wording: "No crab masala available, shellfish allergen blocks it" is a right answer it marks wrong. I left the grader alone rather than loosen it to raise the score.
+- After that run I fixed one more case it exposed (the model ran out of steps after adding a dish, so no bill was shown). The table has not been rerun since.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
 - "Under ₹300" is checked on the food subtotal. Genie first tries to keep the whole bill (fees and tax) under the limit and says so when it can't.
 - Intent 34 (dessert under ₹150 in Hyderabad) has no feasible answer in the data: no dessert places, and no safe dish of any kind under ₹150. Genie says so and asks whether to raise the limit; the eval counts that as correct and the result file says why.
-- LLM numbers depend on your key and model; run the eval with your key to fill in the Gemini row. Cost is estimated at the paid list price (`GENIE_PRICE_IN_PER_M`, `GENIE_PRICE_OUT_PER_M`); on the free tier it's $0.
+- Cost is $0 on NVIDIA's free endpoint. For Gemini it is estimated at the paid list price (`GENIE_PRICE_IN_PER_M`, `GENIE_PRICE_OUT_PER_M`).
 
 ## Tests
 
-`npm test` runs 14 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, and Genie never ordering in the turn that shows the preview.
+`npm test` runs 20 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation).
 
 ## Deploy (free)
 
@@ -139,6 +147,8 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 
 - Used AI coding assistants for scaffolding Next.js routes, MCP Zod schemas, unit tests, and UI polish (including the WebGL voice orb and landing page).
 - All core guardrails (diet/allergen filtering, confirmation ID transactional locking, prompt-injection sanitizer, ETA calculation, and eval harness) were reviewed, tested via Vitest (`npm test`), and verified end-to-end with `scripts/mcp-smoke.ts` and `npm run eval`.
+- 24 Dec, Claude Code: moved the 3D landing page into the repo and converted it to Next.js components. Checked in a browser at desktop and phone sizes, which exposed a loading screen that stayed stuck on `/#guardrails`.
+- 25 Dec, Claude Code: ran the evals on the real model, read the failed conversations, and wrote the offline fallback, its tests and the eval notes above. The first rerun looked like 37/40, but 29 of those tasks had been rate limited and finished by the offline planner, so it was discarded and rerun slowly.
 
 ## Walkthrough answers
 
