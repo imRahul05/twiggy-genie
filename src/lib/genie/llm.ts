@@ -1,10 +1,11 @@
 // LLM planners: Gemini (default when GEMINI_API_KEY is set) or any OpenAI-compatible endpoint
 // (NVIDIA NIM Nemotron, Groq, OpenRouter) via LLM_BASE_URL + LLM_API_KEY + LLM_MODEL. Plain fetch, no SDK.
-import type { TurnCtx } from './engine';
-import { HIGH_VALUE_LIMIT } from '../commerce';
+import { toCard, type TurnCtx } from './engine';
+import { dishesNear, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
-import { rulesPlanner, sayBill, showPreview, timeSuggestions } from './rules';
+import { avoids, baseName, dishInfo, DISHES, namesOf, menuGuide, noteFor, Taste, tasteLine, tasteOf } from './taste';
+import { addAndPreview, rulesPlanner, sayBill, showPreview, timeSuggestions, whyThis } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
 
@@ -21,7 +22,7 @@ export function pickProvider(override?: string): Provider {
   return rules;
 }
 
-export function systemPrompt(ctx: TurnCtx) {
+export function systemPrompt(ctx: TurnCtx, taste: Taste, near: DishCard[]) {
   const u = ctx.user;
   const st = ctx.state;
   return `You are Genie, the voice and chat ordering assistant inside Twiggy, an Indian food delivery app. Talk like a friendly, quick waiter: short sentences, prices in ₹. If the user writes Hinglish, reply in simple Hinglish (Latin script).
@@ -31,9 +32,13 @@ Extra allergens the user mentioned in this chat: ${st.constraints.allergens.join
 ${st.pending ? `A preview is waiting for the user's answer: total ₹${st.pending.total}, confirmation ${st.pending.confirmation_id}.` : 'No preview is waiting.'}
 ${st.offered?.length ? `Last turn you suggested: ${st.offered.map((d) => `${d.name} [dish_id ${d.id}] from ${d.restaurant}, ₹${d.price}`).join('; ')}. If the user agrees or changes the quantity, they mean these exact dishes: add them by dish_id, don't search again.
 ` : ''}
+What this user likes: ${tasteLine(taste)}
+The only dishes this user can eat and order right now, and what each is like: ${menuGuide(near)}. Never suggest a dish that isn't in this list.
+
 How you work:
+- Think about what the person really wants: the texture, the moment, the mood, who is eating. Match it to the dishes above, and prefer what this user likes when it fits. To compare several, call search_restaurants once with dishes: ["name", "name"].
 - Use the tools to search, read menus and build the cart. Pass the user's constraints as filters (max_price per dish, max_eta_minutes, min_spice 3 for "spicy", max_spice 2 for "mild" or "less spicy", exclude_allergens for anything they say to avoid).
-- Pick ONE good dish yourself when the request is clear; don't list ten options. Start a new cart with replace_cart: true for a new request.
+- Decide for the user: when they give any detail to go on (a meal, a budget, a diet, a taste, a time), pick the ONE dish that fits best, call add_to_cart and preview_order. They can still change it. Suggest two or three different dishes and ask only when they ask for ideas or are unsure. If nobody sells what they asked for, say so and name the closest dish. Start a new cart with replace_cart: true for a new request.
 - If the request is too vague to act on (no dish, cuisine, budget, diet or taste, for example "surprise me"), call no tools: ask exactly one short clarifying question and stop. If it names any of these, act on it instead of asking.
 - Multi-turn edits: "make it two" = add_to_cart with set_quantity: true and quantity 2 on the dish you added; "swap X for something less spicy" = remove X (quantity 0, set_quantity) and add a lower-spice safe dish, preferably from the same restaurant.
 - After every cart change call preview_order, in the same step as add_to_cart when you can. The app then shows the bill and asks for a yes, so don't write the bill yourself. You cannot place orders: the app places the order itself when the user says yes. Never say an order is placed.
@@ -80,7 +85,13 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   const first = await firstSearch(ctx);
   // Nothing matches: the offline planner already knows how to explain why and find the closest thing that does.
   if (first && !first.result.count) return rulesPlanner(ctx);
-  const system = systemPrompt(ctx);
+  const [taste, all] = await Promise.all([tasteOf(ctx.user), dishesNear(ctx.user, ctx.state.constraints.allergens)]);
+  const q = ctx.parsed;
+  ctx.near = all.map((x) => toCard(x.dish, x.restaurant)).filter((d) => !avoids(d.name, q.avoid) && (!q.maxSpice || d.spice_level <= q.maxSpice) && (!q.minSpice || d.spice_level >= q.minSpice)
+    && (!q.maxTotal || d.price * (q.quantity ?? 1) <= q.maxTotal) && (!q.maxEta || d.eta_minutes <= q.maxEta)).map((d) => ({ ...d, note: noteFor(d.name, taste) }));
+  const system = systemPrompt(ctx, taste, ctx.near);
+  ctx.state.craving = undefined;
+  for (const [id, d] of ctx.seen) ctx.seen.set(id, { ...d, note: noteFor(d.name, taste) });
   // From here on, only what this turn suggests counts as offered.
   ctx.state.offered = undefined; ctx.state.offeredQty = undefined; ctx.state.offeredByModel = undefined;
   const tools = (await ctx.listTools()).filter((t: any) => t.name !== 'place_order');
@@ -98,7 +109,8 @@ export function cleanReply(raw: unknown) {
 }
 
 /** Dishes from this turn's results that the reply names, in the order it names them. */
-export function dishesNamedIn(text: string, seen: Iterable<DishCard>): DishCard[] {
+export const dishesNamedIn = (text: string, seen: Iterable<DishCard>) => allNamedIn(text, seen).slice(0, 3);
+function allNamedIn(text: string, seen: Iterable<DishCard>): DishCard[] {
   let rest = text.toLowerCase();
   const found: { at: number; dish: DishCard }[] = [];
   const base = (n: string) => n.replace(/\s*\(.*\)$/, '');
@@ -113,7 +125,7 @@ export function dishesNamedIn(text: string, seen: Iterable<DishCard>): DishCard[
     const dish = items.map((x) => x.d).sort((a, b) => score(b) - score(a) || b.rating - a.rating)[0];
     if (!found.some((f) => f.dish.id === dish.id)) found.push({ at, dish });
   }
-  return found.sort((a, b) => a.at - b.at).slice(0, 3).map((f) => f.dish);
+  return found.sort((a, b) => a.at - b.at).map((f) => f.dish);
 }
 
 /** Search with the limits code already understood, before the first model call. It saves a slow round trip on nearly every order. */
@@ -122,7 +134,7 @@ async function firstSearch(ctx: TurnCtx) {
   const query = p.dishWords.join(' ');
   if (ctx.state.offered?.length || p.usual || p.restaurant || p.swapFrom || !(query || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.light)) return null;
   const args: Record<string, unknown> = {
-    query: query || undefined, cuisine: p.cuisine ?? (p.light && !query ? 'Healthy' : undefined), veg_only: p.vegOnly, min_spice: p.minSpice, max_spice: p.maxSpice,
+    query: query || undefined, dishes: p.kinds ? namesOf(p.kinds) : undefined, cuisine: p.cuisine ?? (p.light && !query ? 'Healthy' : undefined), veg_only: p.vegOnly, min_spice: p.minSpice, max_spice: p.maxSpice,
     max_eta_minutes: p.maxEta, max_price: p.maxTotal ? Math.max(1, Math.floor(p.maxTotal / (p.quantity ?? 1))) : undefined, limit: 6,
   };
   for (const k of Object.keys(args)) if (args[k] === undefined) delete args[k];
@@ -132,9 +144,11 @@ async function firstSearch(ctx: TurnCtx) {
 
 /** Two other good matches next to the bill, one tap away. */
 function alsoTry(ctx: TurnCtx, inBill: { name: string }[]) {
-  const base = (n: string) => n.replace(/\s*\(.*\)$/, '');
-  const names = new Set(inBill.map((i) => base(i.name)));
-  const others = [...ctx.seen.values()].sort((a, b) => b.rating - a.rating).filter((d) => !names.has(base(d.name)) && names.add(base(d.name)));
+  const names = new Set(inBill.map((i) => baseName(i.name)));
+  const kinds = new Set(inBill.map((i) => dishInfo(i.name)?.kind));
+  const fresh = [...ctx.seen.values()].sort((a, b) => b.rating - a.rating).filter((d) => !names.has(baseName(d.name)) && names.add(baseName(d.name)));
+  // A different kind of dish is more useful than a near copy of the one in the bill.
+  const others = [...fresh.filter((d) => !kinds.has(dishInfo(d.name)?.kind)), ...fresh.filter((d) => kinds.has(dishInfo(d.name)?.kind))];
   ctx.dishes(others.slice(0, 2));
 }
 
@@ -156,9 +170,8 @@ async function finishedWithBill(ctx: TurnCtx, results: { name: string; out: any}
 
 /** A reply that names real dishes but also states a rupee amount or a time that isn't in this turn's results. Small models make these up. */
 function invents(ctx: TurnCtx, reply: string, named: DishCard[]) {
-  if (!named.length) return false;
   const asked = ctx.msg.match(/\d+/g) ?? [];
-  const known = new Set([...asked, String(ctx.user.budget), ...named.flatMap((d) => [String(d.price), String(d.eta_minutes), String(d.price * (ctx.parsed.quantity ?? 1))])]);
+  const known = new Set([...asked, String(ctx.user.budget), ...(ctx.state.pending ? [String(ctx.state.pending.total), String(ctx.state.pending.subtotal)] : []), ...named.flatMap((d) => [String(d.price), String(d.eta_minutes), String(d.price * (ctx.parsed.quantity ?? 1))])]);
   const said = [...reply.replace(/(\d),(\d)/g, '$1$2').matchAll(/(?:₹|\brs\.?)\s*(\d+)|(\d+)\s*-?\s*min/gi)].map((m) => m[1] ?? m[2]);
   return said.some((n) => !known.has(n));
 }
@@ -169,11 +182,34 @@ function suggest(named: DishCard[], hinglish: boolean) {
 }
 
 /** The model answered in words. If it named dishes, show them as cards and remember exactly which ones they were. */
-function finishWithReply(ctx: TurnCtx, reply: string) {
-  const named = dishesNamedIn(reply, ctx.seen.values());
+async function finishWithReply(ctx: TurnCtx, reply: string) {
+  const near = ctx.near ?? [];
+  const found = new Set([...ctx.seen.values()].map((d) => baseName(d.name)));
+  // Dishes from a search first, then anything else they could order. Both hold only food that is safe for them.
+  const ok = (d: DishCard) => !avoids(d.name, ctx.parsed.avoid) && (!ctx.parsed.maxSpice || d.spice_level <= ctx.parsed.maxSpice);
+  const named = dishesNamedIn(reply, [...[...ctx.seen.values()].filter(ok), ...near.filter((d) => !found.has(baseName(d.name)))]);
+  // It named a real dish that isn't one of those: unsafe for them, closed, or something they said no to. Fine when they asked about it, never as a suggestion.
+  const allowed = new Set([...near, ...named].map((d) => baseName(d.name)));
+  const everyDish = Object.keys(DISHES).map((name) => ({ name, id: name, restaurant: '', rating: 0, price: -1 }) as DishCard);
+  const wrong = near.length > 0 && allNamedIn(reply, everyDish).some((d) => !allowed.has(d.name) && !ctx.msg.toLowerCase().includes(d.name.toLowerCase()));
+  const madeUp = invents(ctx, reply, named);
+  // Nothing safe to show in its place: the offline planner answers instead.
+  if ((wrong || madeUp) && !named.length) throw new Error('the model suggested food or prices that are not on offer');
+  // "A light jain lunch", "dinner under 350": clear enough to act on, so a list of options is one question too many. Its first choice goes on a bill, the rest beside it.
+  // Not when they asked for ideas, or for a dish by name: then swapping in another one would be a surprise.
+  const q = ctx.parsed;
+  const clear = !!(q.maxTotal || q.maxEta || q.meal || q.light || q.cuisine || q.jain || q.minSpice || q.maxSpice);
+  const wantsIdeas = /\?|\b(suggest|ideas?|options?|what|which|recommend|show me|kya)\b/i.test(ctx.msg);
+  if (named.length && clear && !wantsIdeas && !q.dishWords.length && !q.missing && !ctx.state.pending) {
+    if (await addAndPreview(ctx, named[0], Math.min(q.quantity ?? 1, 50), whyThis(named[0], q, ctx.user, await tasteOf(ctx.user)))) {
+      ctx.state.picked = named[0].id;
+      if (named.length > 1) ctx.dishes(named); else alsoTry(ctx, named);
+      return;
+    }
+  }
   const claimsOrder = /\border(?:'s| is| has been)? (?:placed|confirmed)\b|\b(?:placed|confirmed) your order\b/i.test(reply) && !/\b(?:not|n't|already|before)\b/i.test(reply);
   const text = claimsOrder ? "I haven't ordered anything new. Tell me what you'd like, and I'll show you the bill first."
-    : invents(ctx, reply, named) ? suggest(named, !!ctx.state.hinglish) : reply;
+    : wrong || madeUp ? suggest(named, !!ctx.state.hinglish) : named.length ? reply.replace(/^\s*(?:[-*•]|\d+[.)])\s.*$/gm, '').replace(/\n{2,}/g, '\n\n').trim() || suggest(named, !!ctx.state.hinglish) : reply;
   ctx.say(text);
   ctx.emit({ t: 'status', state: 'talking' });
   const { state } = ctx;
@@ -230,7 +266,7 @@ async function geminiLoop(ctx: TurnCtx, p: Provider, tools: any[], signal: Abort
     if (usage) { ctx.stats.tokens_in += usage.promptTokenCount ?? 0; ctx.stats.tokens_out += (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0); }
     contents.push({ role: 'model', parts: parts.length ? parts : [{ text: '' }] });
     const text = cleanReply(raw);
-    if (!calls.length) { answered = !!text; if (text) finishWithReply(ctx, text); break; }
+    if (!calls.length) { answered = !!text; if (text) await finishWithReply(ctx, text); break; }
     ctx.emit({ t: 'status', state: 'working' });
     const responses: any[] = [];
     const results: { name: string; out: any}[] = [];
@@ -268,7 +304,7 @@ async function openaiLoop(ctx: TurnCtx, p: Provider, tools: any[], signal: Abort
     const m = j.choices?.[0]?.message ?? {};
     const text = cleanReply(m.content);
     messages.push({ role: 'assistant', content: m.content ?? '', ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}) });
-    if (!m.tool_calls?.length) { answered = !!text; if (text) finishWithReply(ctx, text); break; }
+    if (!m.tool_calls?.length) { answered = !!text; if (text) await finishWithReply(ctx, text); break; }
     ctx.emit({ t: 'status', state: 'working' });
     const results: { name: string; out: any}[] = [];
     for (const c of m.tool_calls) {

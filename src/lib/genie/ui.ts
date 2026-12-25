@@ -7,6 +7,7 @@ import type { DishCard } from './types';
 export const dishSchema = z.object({
   id: z.string(), name: z.string(), restaurant: z.string(), price: z.number(), eta_minutes: z.number(),
   spice_level: z.number(), rating: z.number(), veg_type: z.string(),
+  note: z.string().optional(),
 });
 export const billSchema = z.object({
   cart_hash: z.string(), restaurant: z.string(), deliver_to: z.string(), eta_minutes: z.number(),
@@ -44,7 +45,7 @@ export function composeUi({ dishes, preview, order, hidden }: UiParts): string {
   if (picks.length) {
     root.push('picks');
     lines.push(`picks = DishList(${JSON.stringify(preview ? 'Or try' : 'Picked for you')}, [${picks.map((_, i) => `dish${i + 1}`).join(', ')}])`);
-    picks.forEach((d, i) => lines.push(`dish${i + 1} = ${call('Dish', dishSchema, { ...d })}`));
+    picks.forEach((d, i) => lines.push(`dish${i + 1} = ${call('Dish', dishSchema, { ...d, note: d.note ?? '' })}`));
   }
   if (hidden && root.length && !order) {
     root.push('note');

@@ -4,7 +4,7 @@ const PHOTOS: [RegExp, string][] = [
 ];
 const EMOJI: [RegExp, string, string][] = [
   [/noodles|manchurian/i, '🍜', '#FFE7DC'], [/rice|khichdi|upma/i, '🍚', '#FFF3D6'], [/salad|bowl|sprouts/i, '🥗', '#E7F5DF'],
-  [/brownie/i, '🍫', '#F3E4DA'], [/gulab|rasmalai|custard/i, '🍮', '#FFEAD9'], [/chikki/i, '🥜', '#F7E8D0'],
+  [/brownie/i, '🍫', '#F3E4DA'], [/gulab/i, '🍯', '#FFE3C2'], [/rasmalai/i, '🥛', '#E9F1F8'], [/custard/i, '🍮', '#FFEAD9'], [/chikki/i, '🥜', '#F7E8D0'],
   [/prawn/i, '🍤', '#FFE4DA'], [/crab/i, '🦀', '#FFDFD6'], [/fish/i, '🐟', '#DDF0F7'],
   [/chicken|mutton|rogan/i, '🍗', '#FFE6D2'], [/egg/i, '🍳', '#FFF1CC'], [/roll/i, '🌯', '#FBEBCF'],
   [/pav bhaji/i, '🍛', '#FFE4CC'], [/pav|dabeli/i, '🍔', '#FFE9CF'], [/paratha|bhature/i, '🫓', '#FBEBCF'], [/vada|idli/i, '🥘', '#F6EEDD'],

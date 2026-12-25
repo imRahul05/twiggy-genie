@@ -56,6 +56,7 @@ export function registerTwiggyTools(server: McpServer, resolve: UserResolver) {
       min_rating: z.number().min(0).max(5).optional(), max_eta_minutes: z.number().positive().optional(),
       min_spice: z.number().min(1).max(5).optional(), max_spice: z.number().min(1).max(5).optional(),
       exclude_allergens: AllergenList, open_only: z.boolean().optional().describe('Default true: closed restaurants are left out'),
+      dishes: z.array(z.string().max(60)).max(20).optional().describe('Only these dishes, by name, e.g. ["Gulab Jamun", "Rasmalai"]. Use it to compare several dishes in one search'),
       limit: z.number().int().min(1).max(20).optional(),
     }),
     outputSchema: z.object({

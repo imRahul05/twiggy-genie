@@ -7,6 +7,7 @@ import { ChatLine, DishCard, GenieEvent, GenieState, TurnStats } from './types';
 import { addAndPreview, rulesPlanner, dishVocab, showPreview } from './rules';
 import { isQuick } from './quick';
 import { composeUi, UiParts } from './ui';
+import { noteFor } from './taste';
 import { llmPlanner, pickProvider } from './llm';
 
 export interface ToolOutcome { ok: boolean; data: any; error?: { code: string; message: string; [k: string]: unknown } }
@@ -18,6 +19,8 @@ export interface TurnCtx {
   parsed: Parsed;
   /** Dishes the tools returned this turn. All of them are safe for this user. */
   seen: Map<string, DishCard>;
+  /** Everything this user could order right now, set before a model runs. */
+  near?: DishCard[];
   stats: TurnStats;
   emit: (e: GenieEvent) => void;
   call: (name: string, args?: Record<string, unknown>, opts?: { fromCode?: boolean }) => Promise<ToolOutcome>;
@@ -100,7 +103,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
       for (const chunk of t.match(/\S+\s*|\s+/g) ?? []) emit({ t: 'text', delta: chunk });
     },
     options: (o) => emit({ t: 'options', options: o }),
-    dishes: (d) => { if (d.length) { emit({ t: 'dishes', dishes: d }); showUi({ dishes: d }); } },
+    dishes: (cards) => { const d = cards.map((c) => ({ ...c, note: c.note ?? noteFor(c.name) })); if (d.length) { emit({ t: 'dishes', dishes: d }); showUi({ dishes: d }); } },
     call: async (name, args = {}, o = {}) => {
       // ---- code guards around every tool call ----
       const block = (why: string, message: string): ToolOutcome => {
@@ -244,16 +247,16 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
   return true;
 }
 
-const toCard = (d: any, r: any): DishCard => ({
+export const toCard = (d: any, r: any): DishCard => ({
   id: d.id, name: d.name, restaurant: r.name, restaurant_id: r.id, price: d.price, eta_minutes: d.eta_minutes,
-  spice_level: d.spice_level, veg_type: d.veg_type, rating: d.rating, cuisine: r.cuisine,
+  spice_level: d.spice_level, veg_type: d.veg_type, rating: d.rating, cuisine: r.cuisine, note: noteFor(d.name),
 });
 
 /** The user tapped "Add" on a card: add exactly that dish. The cart tool still checks diet, allergens, opening hours and distance. */
 async function addTapped(ctx: TurnCtx, dish: DishCard): Promise<boolean> {
   const { state } = ctx;
   const qty = state.offered?.some((d) => d.id === dish.id) ? state.offeredQty ?? 1 : 1;
-  state.offered = undefined; state.offeredQty = undefined; state.offeredByModel = undefined;
+  state.offered = undefined; state.offeredQty = undefined; state.offeredByModel = undefined; state.craving = undefined; state.picked = undefined;
   const before = await viewCart(ctx.user);
   const swapped = before.restaurant && before.restaurant.id !== dish.restaurant_id;
   await addAndPreview(ctx, dish, qty, swapped ? `One order comes from one restaurant, so I replaced your ${before.restaurant!.name} cart.` : '');

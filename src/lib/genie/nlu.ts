@@ -2,6 +2,7 @@
 // Handles English and common Hinglish.
 import { normaliseAllergen } from '../safety';
 import { normaliseCuisine } from '../commerce';
+import { Craving, readCraving } from './taste';
 
 const clean = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}₹'\s.,?!-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
@@ -37,9 +38,11 @@ export function wordNum(w?: string): number | undefined {
 export const HINGLISH = /\b(kuch|kya|hai|karo|kar do|chahiye|jaldi|teekha|tikha|mein|ke under|se kam|wala|wali|bhai|yaar|haan|nahi|aur|bhi|khana|meetha|phir se|dobara|ruko|accha|achha|thoda|bahut|kam)\b/;
 export const isHinglish = (s: string) => HINGLISH.test(clean(s));
 
-export interface Parsed {
+export interface Parsed extends Craving {
   raw: string;
   dishWords: string[];
+  /** Foods they don't want: "not custard", "bored of dal and paneer". */
+  avoid: string[];
   cuisine?: string;
   maxTotal?: number;
   maxEta?: number;
@@ -68,7 +71,7 @@ export interface Parsed {
 
 export function parse(msg: string, dishVocab: Set<string>): Parsed {
   const s = clean(msg);
-  const p: Parsed = { raw: msg, dishWords: [], allergens: [], hinglish: isHinglish(msg) };
+  const p: Parsed = { raw: msg, dishWords: [], avoid: [], allergens: [], hinglish: isHinglish(msg) };
 
   // budget
   const price = /(?:under|below|less than|within|upto|up to|max(?:imum)?|budget(?: of| is)?|not more than|no more than|<=?)\s*(?:rs\.?|₹|inr|rupees)?\s*(\d{2,5})\b(?!\s*(?:min|hour|hr))/.exec(s)
@@ -79,7 +82,7 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
   if (eta) p.maxEta = parseInt(eta[1], 10);
   else if (/\b(jaldi|asap|quick(?:ly)?|fast|hurry|urgent|abhi)\b/.test(s)) p.maxEta = 35;
   // spice
-  if (/\b(less spicy|not spicy|non spicy|non-spicy|mild|kam spicy|kam teekha|kam tikha|no spice|bland)\b/.test(s)) p.maxSpice = 2;
+  if (/\b(?:not|no|don'?t|doesn'?t|can'?t|cannot|without|avoid|never)\b(?: \w+){0,3} (?:spicy|spice|spices|teekha|tikha|mirch(?:i)?|chilli)\b|\b(less spicy|not spicy|non spicy|non-spicy|mild|kam spicy|kam teekha|kam tikha|no spice|bland)\b/.test(s)) p.maxSpice = 2;
   else if (/\b(very spicy|extra spicy|super spicy|bahut teekha|bahut spicy|fiery)\b/.test(s)) p.minSpice = 4;
   else if (/\b(spicy|teekha|tikha|hot|chatpata)\b/.test(s)) p.minSpice = 3;
   // diet words
@@ -93,19 +96,30 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
   for (const m of s.matchAll(/\b([a-z]+) allergy\b/g)) { const a = normaliseAllergen(m[1]); if (a) p.allergens.push(a); }
   p.allergens = [...new Set(p.allergens)];
   // cuisine
+  const noSweet = /\b(no|not|not too|less|without) (sweets?|dessert|desserts|meetha)\b/.test(s);
   for (const c of ['south indian', 'north indian', 'street food', 'chinese', 'indo chinese', 'healthy', 'seafood', 'sea food', 'dessert', 'desserts', 'sweets', 'sweet', 'mithai', 'meetha', 'chaat', 'punjabi', 'coastal', 'salad']) {
+    if (noSweet && /sweet|dessert|mithai|meetha/.test(c)) continue;
     if (new RegExp(`\\b${c}\\b`).test(s)) { p.cuisine = normaliseCuisine(c === 'meetha' ? 'dessert' : c === 'indo chinese' ? 'chinese' : c) ?? undefined; break; }
   }
-  if (/\b(light|halka|halki|healthy)\b/.test(s)) p.light = true;
+  if (/\b(light|halka|halki|healthy|not (?:too |very |so )?heavy|(?:had|ate) a (?:very |really |big )*(?:heavy|big) \w+)\b/.test(s)) p.light = true;
   const meal = /\b(breakfast|nashta|lunch|dinner|snack|snacks|brunch)\b/.exec(s); if (meal) p.meal = meal[1];
   // dish words (only words that exist in the catalogue's dish names), excluding allergen words that follow a "no/without"
   const negated = new Set<string>();
   for (const m of s.matchAll(/\b(?:no|without|allergic to|avoid|bina)\s+([a-z]+)/g)) negated.add(m[1]);
+  for (const m of s.matchAll(/\b(?:not|no|without|except|avoid|bored of|tired of|sick of|had enough|don'?t want|do not want|bina)\s+(?:any |more |the |of )?([a-z]+)(?:\s+(?:and|or|aur|ya)\s+([a-z]+))?/g)) {
+    for (const w of [m[1], m[2]]) if (w && w !== 'chilli' && dishVocab.has(w)) { p.avoid.push(w); negated.add(w); }
+  }
   for (const w of s.replace(/[.,!?]/g, ' ').split(' ')) {
     const st = w.replace(/(ies)$/, 'y').replace(/(es|s)$/, (x) => (dishVocab.has(w.slice(0, -x.length)) ? '' : x));
     const word = dishVocab.has(w) ? w : dishVocab.has(st) ? st : dishVocab.has(w.replace(/s$/, '')) ? w.replace(/s$/, '') : null;
     if (word && !negated.has(w) && !p.dishWords.includes(word)) p.dishWords.push(word);
   }
+  Object.assign(p, readCraving(s, p.cuisine === 'Desserts'));
+  // "Dry and crunchy" and other kind buttons say everything themselves. "Paneer curry" means a paneer gravy and "chaat" a kind of snack: neither is a dish name.
+  if (p.kinds && !p.missing) { p.cuisine = undefined; if (!p.dishWords.every((w) => w === 'chocolate')) p.dishWords = []; }
+  else if (p.dishWords.includes('curry') && !p.dishWords.includes('prawn')) { p.dishWords = p.dishWords.filter((w) => w !== 'curry'); p.kinds ??= ['gravy']; }
+  else if (/\b(gravy|sabzi)\b/.test(s)) p.kinds ??= ['gravy'];
+  else if (p.dishWords.includes('chaat') && !p.dishWords.includes('sprouts')) { p.dishWords = p.dishWords.filter((w) => w !== 'chaat'); p.cuisine = undefined; p.kinds ??= ['tangy']; }
   // quantity
   const q = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|ek|do|teen|char|chaar|paanch|das|a couple of|couple of)\s+(?:x\s+)?(?:plates? of\s+|portions? of\s+)?([a-z]+)/.exec(s);
   if (q) {
@@ -133,5 +147,5 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
 }
 
 export function hasFoodSignal(p: Parsed) {
-  return !!(p.dishWords.length || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.allergens.length || p.restaurant || p.usual || p.light || p.jain || p.meal || p.vegOnly);
+  return !!(p.dishWords.length || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.allergens.length || p.restaurant || p.usual || p.light || p.jain || p.meal || p.vegOnly || p.kinds || p.mood || p.surprise);
 }

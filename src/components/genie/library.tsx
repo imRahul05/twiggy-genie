@@ -33,6 +33,7 @@ const Dish = defineComponent({
         <DishArt name={d.name} />
         <div className="dish-t">
           <span className="dish-n"><VegMark type={d.veg_type} />{d.name}</span>
+          {d.note && <span className="dish-w">{d.note}</span>}
           <span className="dish-r">{d.restaurant}</span>
           <span className="dish-m">
             <span><i className="star" aria-hidden="true">★</i> {d.rating}</span>

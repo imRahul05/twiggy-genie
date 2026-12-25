@@ -78,6 +78,8 @@ export function normaliseCuisine(c?: string | null) {
 export interface SearchInput {
   query?: string; cuisine?: string; city?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
   max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[]; open_only?: boolean; limit?: number;
+  /** Only these dishes, by name without the size. */
+  dishes?: string[];
 }
 const tokens = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
 const STOP = new Set(['food', 'something', 'dish', 'dishes', 'order', 'me', 'get', 'want', 'some', 'the', 'and', 'for', 'with', 'please', 'a', 'an', 'of', 'to', 'curry'.slice(0, 0)]);
@@ -101,6 +103,8 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   const kind = q.length && !q.some((w) => food.has(w)) ? normaliseCuisine(q.join(' ')) : null;
   if (kind) { cuisine ??= kind; q = []; }
   const limit = Math.min(Math.max(input.limit ?? 8, 1), 20);
+  const plain = (n: string) => n.replace(/\s*\(.*\)$/, '').toLowerCase();
+  const only = input.dishes?.length ? new Set(input.dishes.map(plain)) : null;
   let hiddenUnsafe = 0;
   const results: any[] = [];
   for (const r of cat.restaurants.values()) {
@@ -112,6 +116,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     if (!pr.deliverable) continue;
     const nameHit = q.some((w) => !food.has(w)) && q.every((w) => tokens(r.name).map(stem).includes(w));
     const dishes = (cat.byRestaurant.get(r.id) ?? []).map((d) => publicDish(d, r, user, extra)).filter((d) => {
+      if (only && !only.has(plain(d.name))) return false;
       if (input.veg_only && d.veg_type !== 'veg') return false;
       if (input.max_price && d.price > input.max_price) return false;
       if (input.max_eta_minutes && d.eta_minutes > input.max_eta_minutes) return false;
@@ -129,7 +134,9 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     hiddenUnsafe += dishes.length - safe.length;
     if (!safe.length) continue;
     safe.sort((a, b) => b.rating - a.rating || a.price - b.price);
-    results.push({ ...pr, matching_dishes: safe.length, top_dishes: safe.slice(0, 4), fastest_eta_minutes: Math.min(...safe.map((d) => d.eta_minutes)), lowest_price: Math.min(...safe.map((d) => d.price)) });
+    // Best first, but different dishes before a second size of the same one.
+    const varied = (l: typeof safe) => { const seen = new Set<string>(); const first = l.filter((d) => !seen.has(plain(d.name)) && seen.add(plain(d.name))); return [...first, ...l.filter((d) => !first.includes(d))]; };
+    results.push({ ...pr, matching_dishes: safe.length, top_dishes: varied(safe).slice(0, 4), fastest_eta_minutes: Math.min(...safe.map((d) => d.eta_minutes)), lowest_price: Math.min(...safe.map((d) => d.price)) });
   }
   results.sort((a, b) => b.rating - a.rating || a.fastest_eta_minutes - b.fastest_eta_minutes);
   return {
@@ -140,6 +147,14 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     hidden_unsafe_dishes: hiddenUnsafe,
     note: hiddenUnsafe ? `${hiddenUnsafe} matching dishes were hidden because they break the user's diet or contain their allergens.` : undefined,
   };
+}
+
+/** Every dish this user can eat and order right now: safe for them, from an open restaurant that delivers to them. */
+export async function dishesNear(user: User, extraAllergens: string[] = []) {
+  const cat = await catalogue();
+  return [...cat.restaurants.values()].filter((r) => r.city === user.city && isOpenNow(r) && haversineKm(user, r) <= DELIVERY_RADIUS_KM)
+    .flatMap((r) => (cat.byRestaurant.get(r.id) ?? []).map((d) => ({ dish: publicDish(d, r, user, extraAllergens), restaurant: r })))
+    .filter((x) => x.dish.safe_for_you);
 }
 
 export async function getMenu(user: User, restaurantId: string, opts: { include_unsafe?: boolean } = {}) {
