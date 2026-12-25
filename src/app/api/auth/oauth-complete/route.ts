@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth/server';
+import { neonAuth } from '@/lib/auth/server';
 import { findOrCreateOAuthUser, issueToken } from '@/lib/users';
 import { json, sessionCookie } from '@/lib/http';
 
@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 /** Bridges a verified Neon Auth session (Google OAuth, Magic Link, or Email OTP) into a Twiggy Genie session cookie. */
 export async function POST() {
   try {
-    const { data: session } = await auth.getSession();
+    const { data: session } = (await neonAuth()?.getSession()) ?? { data: null };
     const email = session?.user?.email;
     if (!email) {
       return json({ error: { code: 'UNAUTHORIZED', message: 'No active Neon Auth session found.' } }, 401);

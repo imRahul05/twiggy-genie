@@ -14,13 +14,14 @@ export function parseSkill(text: string): Skill {
   return skillSchema.parse({ name: head.name, description: head.description, body: m[2].trim() });
 }
 
+// The ignore comments stop the build from bundling the whole project; next.config.ts lists the skill files instead.
 let cached: Promise<Skill[]> | undefined;
 export function loadSkills(dir = path.join(process.cwd(), 'skills')): Promise<Skill[]> {
   const read = async () => {
-    const names = (await readdir(dir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    const names = (await readdir(/* turbopackIgnore: true */ dir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort();
     const all = await Promise.all(names.map(async (n) => {
       // One broken file must not take Genie down.
-      try { return parseSkill(await readFile(path.join(dir, n, 'SKILL.md'), 'utf8')); } catch (e) { console.error(`Skill ${n} was skipped:`, e instanceof Error ? e.message : e); return null; }
+      try { return parseSkill(await readFile(/* turbopackIgnore: true */ path.join(dir, n, 'SKILL.md'), 'utf8')); } catch (e) { console.error(`Skill ${n} was skipped:`, e instanceof Error ? e.message : e); return null; }
     }));
     return all.filter((s): s is Skill => !!s);
   };
@@ -28,4 +29,8 @@ export function loadSkills(dir = path.join(process.cwd(), 'skills')): Promise<Sk
   return (cached ??= read().catch((e) => { cached = undefined; throw e; }));
 }
 
-export const skillsPrompt = (skills: Skill[]) => skills.map((s) => `<skill name="${s.name}">\n${s.description}\n\n${s.body}\n</skill>`).join('\n');
+/** This skill is a list of facts, "- Dish: what it is like". It goes next to each dish in the menu instead of into the prompt as text. */
+const DISH_SKILL = 'know-the-dishes';
+export const dishFacts = (skills: Skill[]) => new Map([...(skills.find((s) => s.name === DISH_SKILL)?.body ?? '').matchAll(/^- ([^:\n]+): (.+)$/gm)].map((m) => [m[1].trim(), m[2].trim()]));
+
+export const skillsPrompt = (skills: Skill[]) => skills.filter((s) => s.name !== DISH_SKILL).map((s) => `<skill name="${s.name}">\n${s.description}\n\n${s.body}\n</skill>`).join('\n');

@@ -5,7 +5,7 @@ import { catalogue, dishesNear, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
 import { z } from 'zod';
-import { loadSkills, skillsPrompt, type Skill } from './skills';
+import { dishFacts, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
 import { rulesPlanner, sayBill, showPreview, timeSuggestions } from './rules';
 
@@ -25,10 +25,10 @@ export function pickProvider(override?: string): Provider {
 }
 
 /** One line per dish: the best one near them, with everything needed to choose and add it. */
-function menuLines(near: DishCard[], taste: Taste) {
+function menuLines(near: DishCard[], taste: Taste, facts: Map<string, string>) {
   const best = [...near].sort((a, b) => b.rating + likes(taste, b) - b.price / 500 - (a.rating + likes(taste, a) - a.price / 500));
   const byCuisine = Map.groupBy(best.filter((d, i) => best.findIndex((x) => baseName(x.name) === baseName(d.name)) === i), (d) => d.cuisine ?? 'Other');
-  return [...byCuisine].map(([c, ds]) => `${c}:\n${ds.map((d) => `- ${d.name} [${d.id}] ₹${d.price}, spice ${d.spice_level}/5, ${d.eta_minutes} min, ${d.rating}★, ${d.restaurant}`).join('\n')}`).join('\n');
+  return [...byCuisine].map(([c, ds]) => `${c}:\n${ds.map((d) => `- ${d.name} [${d.id}]${facts.has(baseName(d.name)) ? ` ${facts.get(baseName(d.name))}.` : ''} ₹${d.price}, spice ${d.spice_level}/5, ${d.eta_minutes} min, ${d.rating}★, ${d.restaurant}`).join('\n')}`).join('\n');
 }
 
 export interface Brief { taste: Taste; near: DishCard[]; skills: Skill[]; /** Sold nearby, but not for this user. */ unsafe: { name: string; why: string }[] }
@@ -46,7 +46,7 @@ ${skillsPrompt(b.skills)}
 City ${u.city}; delivery address "${u.address}"; diet ${u.diet}; allergens ${[...u.allergens, ...st.constraints.allergens].join(', ') || 'none'}; default budget ₹${u.budget}. The user ${tasteLine(b.taste)}. Local time ${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}.
 
 # Menu: every dish this user can eat and order right now
-${menuLines(b.near, b.taste)}
+${menuLines(b.near, b.taste, dishFacts(b.skills))}
 ${b.unsafe.length ? `Sold nearby but NOT safe for this user, never offer these: ${b.unsafe.map((x) => `${x.name} (${x.why})`).join(', ')}.` : ''}
 
 # Right now
@@ -156,7 +156,7 @@ const ASK_TOOL = {
   name: 'ask_user',
   description: 'Talk to the user: ask one short follow-up question, with 2 to 4 truly different choices they can tap. Each choice can show one dish from the menu. Also use it with no choices to answer a question or chat. Use it when the answer changes what you would pick, or to offer the closest dishes when nobody sells what they want.',
   inputSchema: { type: 'object', required: ['missing', 'question', 'choices'], properties: {
-    missing: { type: 'string', description: 'If this message names a food that no dish on the menu is (such as pizza or jalebi): that food, in their words. The app then says nobody nearby makes it. Otherwise an empty string.' },
+    missing: { type: 'string', description: 'If this message names a food that no dish on the menu is (such as pizza or jalebi), also in "something like jalebi": that food, in their words. The app then says nobody nearby makes it. Otherwise an empty string.' },
     question: { type: 'string', description: 'What you say to the user, ending in a question. One or two short sentences, no prices.' },
     choices: { type: 'array', items: { type: 'object', required: ['label', 'fits'], properties: {
       dish_id: { type: 'string', description: 'The best dish of this kind: its code from the menu, like D0123' },
@@ -166,6 +166,17 @@ const ASK_TOOL = {
     } } },
   } },
 };
+
+/** Replaces a label that isn't true, such as "Sweet and crunchy" on a gulab jamun, with what is known about the dish. A word is untrue when the user just said it or other dishes are known for it, and this dish isn't. */
+function trueLabel(msg: string, name: string, label: string, fact: string, facts: Map<string, string>) {
+  const words = (t: string) => t.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+  const stem = (w: string) => w.slice(0, 5);
+  const known = new Set(words(fact).map(stem));
+  const claims = new Set([...words(msg), ...[...facts.values()].flatMap(words)].map(stem).filter((w) => !/^(and|with|the|sweet|dish|food|insid|outsi)$/.test(w)));
+  if (!words(label).some((w) => claims.has(stem(w)) && !known.has(stem(w)))) return label;
+  const short = fact.split(',')[0];
+  return short.length <= 28 ? short : name;
+}
 
 /** "Rasmalai (Large), soft cheese in milk" -> "Soft cheese in milk": the card already shows the name. */
 function trimWhy(why: string, dish?: DishCard) {
@@ -180,7 +191,7 @@ async function askUser(ctx: TurnCtx, raw: unknown): Promise<boolean> {
   if (!parsed.success) return false;
   const { state } = ctx;
   const near = ctx.near ?? [];
-  const taste = await tasteOf(ctx.user);
+  const [taste, facts] = [await tasteOf(ctx.user), dishFacts(await loadSkills())];
   const used = new Set<string>();
   const choices: { label: string; dish?: DishCard }[] = [];
   for (const c of parsed.data.choices) {
@@ -190,9 +201,12 @@ async function askUser(ctx: TurnCtx, raw: unknown): Promise<boolean> {
     // Not on this user's menu, already shown, or a label that names food they can't have.
     if (c.fits === false || (want && !dish) || (dish && used.has(baseName(dish.name))) || (await offLimits(ctx, c.label))) continue;
     if (dish) used.add(baseName(dish.name));
-    const why = c.why && !/\d|₹/.test(c.why) && !(await offLimits(ctx, c.why)) ? trimWhy(c.why, dish) : '';
+    // A known fact beats the model's own words, which bend towards what the user asked for ("dry" custard).
+    const fact = dish && facts.get(baseName(dish.name));
+    const why = fact ?? (c.why && !/\d|₹/.test(c.why) && !(await offLimits(ctx, c.why)) ? trimWhy(c.why, dish) : '');
     const had = dish && taste.dishes.has(baseName(dish.name)) ? "You've had this before. " : '';
-    choices.push({ label: c.label.trim(), dish: dish && { ...dish, note: `${had}${why}`.trim() || undefined } });
+    const label = fact ? trueLabel(ctx.msg, baseName(dish!.name), c.label.trim(), fact, facts) : c.label.trim();
+    choices.push({ label, dish: dish && { ...dish, note: `${had}${why}`.trim() || undefined } });
   }
   // What they ordered before comes first.
   const before = (c: { dish?: DishCard }) => Number(!!c.dish && taste.dishes.has(baseName(c.dish.name)));
@@ -205,7 +219,7 @@ async function askUser(ctx: TurnCtx, raw: unknown): Promise<boolean> {
   // The model asks too much. When the request already settles it, its best choice goes on the bill and the others stay one tap away.
   // Asking again after "dry" when one of its new choices is the dry one: that is the answer.
   const about = (c: { label: string; dish?: DishCard }) => ({ label: c.label, dish_id: c.dish?.id, about: c.dish && `${baseName(c.dish.name)} ${c.dish.note ?? ''}` });
-  const answer = ctx.topic?.answering ? answerTo({ question: '', choices: choices.map(about) }, ctx.msg) : undefined;
+  const answer = ctx.topic?.answering && !ctx.parsed.cuisine ? answerTo({ question: '', choices: choices.map(about) }, ctx.msg) : undefined;
   if (dishes.length && !missing && (answer || settled(ctx))) {
     const words = ctx.parsed.dishWords;
     const best = dishes.find((d) => d.id === answer) ?? dishes.find((d) => words.length && words.every((w) => d.name.toLowerCase().includes(w))) ?? dishes[0];

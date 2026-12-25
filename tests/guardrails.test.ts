@@ -8,7 +8,7 @@ import { isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
 import { answerTo, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
-import { loadSkills, parseSkill } from '../src/lib/genie/skills';
+import { dishFacts, loadSkills, parseSkill } from '../src/lib/genie/skills';
 import { composeUi } from '../src/lib/genie/ui';
 import { createParser } from '@openuidev/react-lang';
 import { twiggyLibrary } from '../src/components/genie/library';
@@ -319,7 +319,8 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const f = calls(['ask_user', { missing: '', question: 'What are you in the mood for?', choices: [] }]);
       await turn(u, 'I am bored of dal, what else would be good for a long and slow dinner tonight?');
       const body = promptOf(f); const system: string = body.messages[0].content;
-      for (const s of await loadSkills()) expect(system).toContain(s.body);
+      for (const s of await loadSkills()) if (s.name !== 'know-the-dishes') expect(system).toContain(s.body);
+      expect(system).toMatch(/Masala Dosa[^\n]*Crisp dosa with a soft potato filling/);
       const menu = system.slice(system.indexOf('# Menu'), system.indexOf('Sold nearby but NOT safe'));
       expect(menu).toMatch(/Masala Dosa/); expect(menu).not.toMatch(/Bhel Puri|Chicken|Dal Makhani/);
       expect(system).toMatch(/NOT safe for this user[^\n]*Bhel Puri/);
@@ -333,7 +334,7 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const r = await turn(u, 'sweet');
       expect(r.text).toContain('Soft or crunchy?');
       expect(chips(r)).toEqual(['Soft and syrupy', 'Dry and crunchy', 'Something else']);
-      expect(cards(r)[0].note).toBe('Soaked in syrup'); expect(cards(r)[1].note).toBeUndefined();
+      expect(cards(r)[0].note).toBe('Soft, warm and soaked in syrup'); expect(cards(r)[1].note).toMatch(/^Dry and crunchy/);
       expect(cards(r)[1].price).toBe((await C.catalogue()).dishes.get(b)!.price);
       expect((await C.viewCart(u)).items).toEqual([]);
       const f = noModel(); const done = await turn(u, 'the dry one');
@@ -375,6 +376,7 @@ describe('Genie answers fast and shows exactly what it means', () => {
       expect(answerTo(asked, 'dry')).toBe('A'); expect(answerTo(asked, 'the milky one')).toBe('C'); expect(answerTo(asked, 'Soft and syrupy')).toBe('B');
       for (const m of ['soft', 'not dry', 'yes', 'pizza', 'the one']) expect(answerTo(asked, m)).toBeUndefined();
       expect(answerTo(undefined, 'dry')).toBeUndefined();
+      expect(answerTo({ question: '', choices: [{ label: 'Sweet and cold', dish_id: 'A' }] }, 'sweet', true)).toBeUndefined();
     });
     it('drops choices that are unsafe, made up or marked as not fitting', async () => {
       const u = await person('veg', ['peanut']); const all = await C.dishesNear(u);
@@ -385,6 +387,19 @@ describe('Genie answers fast and shows exactly what it means', () => {
       expect(cards(r).map((d) => baseName(d.name))).toEqual(['Gulab Jamun']);
       expect(chips(r)).toEqual(['Soft and syrupy', 'Something else']);
       expect(r.text).not.toMatch(/chicken|₹10/i);
+    });
+    it('never lets the model bend what a dish is like', async () => {
+      const facts = dishFacts(await loadSkills());
+      const names = new Set([...(await C.catalogue()).dishes.values()].map((d) => baseName(d.name)));
+      expect([...facts.keys()].filter((n) => !names.has(n))).toEqual([]);
+      const u = await person('nonveg');
+      calls(['ask_user', { missing: 'soan papdi', question: 'Is this close?', choices: [
+        { dish_id: await idOf(u, 'Fruit Custard'), why: 'dry and flaky', fits: true, label: 'Dry and flaky' },
+        { dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Sweet and crunchy' },
+        { dish_id: await idOf(u, 'Peanut Chikki'), why: 'x', fits: true, label: 'Dry and crunchy' }] }]);
+      const r = await turn(u, 'something dry like soan papdi');
+      expect(cards(r).map((d) => d.note)).toEqual([facts.get('Fruit Custard'), facts.get('Gulab Jamun'), facts.get('Peanut Chikki')]);
+      expect(chips(r).slice(0, 3)).toEqual(['Cold and creamy', 'Soft', 'Dry and crunchy']);
     });
     it('says when nobody sells a dish, but never about one that is on the menu', async () => {
       const u = await person('nonveg'); const id = await idOf(u, 'Peanut Chikki');
@@ -410,9 +425,9 @@ describe('Genie answers fast and shows exactly what it means', () => {
       noModel(); await turn(u, 'Add Peanut Chikki', id); await turn(u, 'yes');
       const ask: [string, any] = ['ask_user', { missing: '', question: 'Again?', choices: [{ dish_id: id, why: 'crunchy', fits: true, label: 'Dry and crunchy' }] }];
       const f = calls(ask);
-      expect(cards(await turn(u, 'sweet'))[0].note).toBe("You've had this before. Crunchy");
+      expect(cards(await turn(u, 'sweet'))[0].note).toEqual(expect.stringMatching(/^You've had this before\. Dry and crunchy/));
       expect(promptOf(f).messages[0].content).toMatch(/has ordered Peanut Chikki \(1x\)/);
-      calls(ask); expect(cards(await turn(other, 'sweet'))[0].note).toBe('Crunchy');
+      calls(ask); expect(cards(await turn(other, 'sweet'))[0].note).toMatch(/^Dry and crunchy/);
     });
     it('never repeats a model reply that suggests unsafe or made up food', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});

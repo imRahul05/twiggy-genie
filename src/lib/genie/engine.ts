@@ -164,7 +164,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
   try {
     emit({ t: 'status', state: 'thinking' });
     // A button from Genie's last question that stands for one dish works like a tap on that dish's card.
-    const answer = answerTo(state.asked, msg);
+    const answer = answerTo(state.asked, msg, !!userParsed.cuisine);
     const tapId = opts.dishId ?? answer;
     const tapped = tapId ? (await dishCards([tapId]))[0] : undefined;
     // "The crunchy one" said about Genie's own pick means instead of it, not as well.
@@ -254,11 +254,13 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
 }
 
 /** Which of the dishes in Genie's last question a short answer like "dry" or "the cold one" means. Undefined unless exactly one fits. */
-export function answerTo(asked: GenieState['asked'], msg: string): string | undefined {
+export function answerTo(asked: GenieState['asked'], msg: string, newTopic = false): string | undefined {
   const words = (t: string) => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
   const open = (asked?.choices ?? []).filter((c) => c.dish_id);
   const tapped = open.find((c) => c.label.toLowerCase() === msg.trim().toLowerCase());
   if (tapped) return tapped.dish_id;
+  // "Sweet" or "Chinese" starts a new request. It isn't an answer to the last question.
+  if (newTopic) return undefined;
   const said = words(msg).filter((w) => !/^(the|a|one|ones|wala|wali|please|and|i|want|some|something|give|me)$/.test(w));
   if (!said.length || said.length > 4) return undefined;
   const fits = open.filter((c) => { const has = new Set(words(`${c.label} ${c.about ?? ''}`)); return said.every((w) => has.has(w)); });
