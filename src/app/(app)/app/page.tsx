@@ -1,4 +1,5 @@
 import type { Viewport } from 'next';
+import { redirect } from 'next/navigation';
 import Genie from '@/components/Genie';
 import { loadBoot } from '@/lib/genie/boot';
 import { requirePageUser } from '@/lib/session';
@@ -13,7 +14,10 @@ function greeting() {
 }
 
 export default async function Page() {
-  const boot = await loadBoot(await requirePageUser());
+  const user = await requirePageUser();
+  // Google sign-in doesn't ask about diet or allergies, and Genie must not guess them.
+  if (user.needs_setup) redirect('/profile');
+  const boot = await loadBoot(user);
   return (
     <main>
       <Genie boot={boot} greeting={greeting()} />

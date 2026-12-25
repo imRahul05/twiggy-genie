@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Boot } from '@/lib/genie/boot';
 import { inr } from '@/lib/ui';
 import { Lang, makeRecognizer, micLevel, speak, speechSupported } from './speech';
+import { readVoicePrefs, saveVoicePrefs } from './voicePrefs';
 import { Logo, NavLinks, TabBar } from './Top';
 import LogoutButton from './LogoutButton';
 import Cards from './genie/Cards';
@@ -92,6 +93,8 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
     return () => window.removeEventListener('keydown', esc);
   }, [cartOpen]);
 
+  useEffect(() => setLang(readVoicePrefs().lang), []);
+
   const talkBackRef = useRef<(text: string) => void>(() => {});
 
   const send = useCallback(async (text: string, dishId?: string) => {
@@ -171,11 +174,11 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
 
   talkBackRef.current = (text) => {
     if (!voiceRef.current || !text) { setVState(0); return; }
+    const next = (wait: number) => { setVState(0); setTimeout(() => { if (voiceRef.current && !pausedRef.current) listen(); }, wait); };
+    // Reading aloud is off: leave time to read the answer before listening again.
+    if (!readVoicePrefs().aloud) { next(3000); return; }
     setVState(3);
-    stopSpeak.current = speak(text, lang, () => {
-      setVState(0);
-      setTimeout(() => { if (voiceRef.current && !pausedRef.current) listen(); }, 350);
-    });
+    stopSpeak.current = speak(text, lang, () => next(350));
   };
   const openVoice = () => { voiceRef.current = true; pausedRef.current = false; setVoice(true); setTimeout(listen, 250); };
   const closeVoice = () => {
@@ -271,7 +274,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
       {voice && (
         <Voice state={vState} levelRef={levelRef} hindi={lang === 'hi-IN'} heard={heard} error={vErr} said={(lastG?.text ?? '').replace(/\*\*/g, '')} asked={lastU?.text ?? ''}
           working={busy ? workingWords(lastG?.steps.at(-1)?.name) : null} cart={cart} options={options} busy={busy}
-          onLang={() => setLang((l) => (l === 'en-IN' ? 'hi-IN' : 'en-IN'))} onMic={toggleMic} onClose={closeVoice} onSay={send} />
+          onLang={() => { const l: Lang = lang === 'en-IN' ? 'hi-IN' : 'en-IN'; setLang(l); saveVoicePrefs({ ...readVoicePrefs(), lang: l }); }} onMic={toggleMic} onClose={closeVoice} onSay={send} />
       )}
     </div>
   );

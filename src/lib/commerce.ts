@@ -214,7 +214,7 @@ export async function addToCart(user: User, input: AddInput) {
     const v = checkDish(d, user.diet, [...user.allergens, ...normaliseAllergens(input.exclude_allergens ?? [])]);
     if (!v.safe) throw new AppError(v.codes[0], `${d.name} can't be added: it is ${v.reasons.join(' and ')}.`, 409, { dish_id: d.id, reasons: v.reasons });
     if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409, { restaurant_id: r.id });
-    if (r.city !== user.city || haversineKm(user, r) > DELIVERY_RADIUS_KM) throw new AppError('NOT_DELIVERABLE', `${r.name} doesn't deliver to the user's address in ${user.city}.`, 409);
+    assertDelivers(user, r);
   }
   const db = await getDb();
   await db.tx(async (q) => {
@@ -242,6 +242,10 @@ export async function clearCart(user: User) {
   return viewCart(user);
 }
 
+function assertDelivers(user: User, r: Restaurant) {
+  if (r.city !== user.city || haversineKm(user, r) > DELIVERY_RADIUS_KM) throw new AppError('NOT_DELIVERABLE', `${r.name} doesn't deliver to the user's address in ${user.city}.`, 409);
+}
+
 // ---------- preview and place ----------
 export const HIGH_VALUE_LIMIT = 2000;
 export const CONFIRMATION_TTL_MS = 10 * 60 * 1000;
@@ -260,6 +264,7 @@ export async function previewOrder(user: User) {
   if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409);
   const unsafe = cart.items.filter((i: any) => !i.safe_for_you);
   if (unsafe.length) throw new AppError('UNSAFE_ITEMS', `Remove ${unsafe.map((i: any) => i.name).join(', ')}: they break the user's diet or allergens.`, 409);
+  assertDelivers(user, r);
   const km = haversineKm(user, r);
   const price = pricing(cart.subtotal, km);
   const needs_second_ok = price.total > HIGH_VALUE_LIMIT;
@@ -299,6 +304,7 @@ export async function placeOrder(user: User, input: PlaceInput) {
     const r = cat.restaurants.get(cart.restaurant!.id)!;
     if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409);
     if (cart.items.some((i: any) => !i.safe_for_you)) throw new AppError('UNSAFE_ITEMS', 'The cart has dishes that break the diet or allergens.', 409);
+    assertDelivers(user, r);
     const used = await q.query('update confirmations set used_at = now() where id = $1 and used_at is null returning id', [c.id]);
     if (!used.length) throw new AppError('CONFIRMATION_USED', 'That confirmation id was already used.', 409);
     const km = haversineKm(user, r);

@@ -244,8 +244,8 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
   } else if (['CART_CHANGED', 'CONFIRMATION_EXPIRED', 'CONFIRMATION_USED'].includes(r.error!.code)) {
     state.pending = undefined;
     const pv = await ctx.call('preview_order');
-    if (pv.ok) { ctx.say(`Your cart changed after the last preview, so here's the new one: ${inr(pv.data.total)}. Say yes to order.`); ctx.options(['Yes, order it', 'No']); }
-    else ctx.say(`I couldn't place it: ${r.error!.message}`);
+    if (pv.ok) { ctx.say(`Your cart or your details changed after the last bill, so here's the new one: ${inr(pv.data.total)}. Say yes to order.`); ctx.options(['Yes, order it', 'No']); }
+    else ctx.say(`I couldn't place it: ${pv.error!.message}`);
   } else {
     state.pending = undefined;
     ctx.say(`I couldn't place the order: ${r.error!.message}`);

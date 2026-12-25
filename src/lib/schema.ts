@@ -15,6 +15,7 @@ create table if not exists users (
   is_eval boolean not null default false,
   created_at timestamptz not null default now()
 );
+alter table users add column if not exists needs_setup boolean not null default false;
 create table if not exists tokens (
   id text primary key,
   user_id text not null references users(id) on delete cascade,

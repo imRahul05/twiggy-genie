@@ -1,9 +1,9 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { resetDbForTests } from '../src/lib/db';
-import { createEvalUser, User } from '../src/lib/users';
+import { createEvalUser, findOrCreateOAuthUser, getUser, updateProfile, User } from '../src/lib/users';
 import * as C from '../src/lib/commerce';
 import { checkDish, sanitizeText, normaliseAllergens } from '../src/lib/safety';
-import { etaMinutes, travelMinutes } from '../src/lib/geo';
+import { CITY_CENTRES, etaMinutes, travelMinutes } from '../src/lib/geo';
 import { isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
 import { answerTo, runTurn } from '../src/lib/genie/engine';
@@ -436,6 +436,42 @@ describe('Genie answers fast and shows exactly what it means', () => {
       expect(parse('something sweet but not custard', v)).toMatchObject({ avoid: ['custard'], dishWords: [] });
       expect(parse('bored of dal and paneer', v)).toMatchObject({ avoid: ['dal', 'paneer'], dishWords: [] });
       expect(parse('something spicy, no peanuts', v)).toMatchObject({ minSpice: 3 });
+    });
+  });
+  describe('profile and location', () => {
+    const near = { lat: 12.9352, lng: 77.6245 };
+    it('an exact location decides the city, survives other edits, and can be removed', async () => {
+      const u = await mumbai();
+      const a = await updateProfile(u.id, { ...near, address: 'Flat 2, Koramangala' });
+      expect(a).toMatchObject({ city: 'Bengaluru', ...near });
+      expect(await updateProfile(u.id, { city: 'Bengaluru', budget: 700 })).toMatchObject({ ...near, budget: 700, address: 'Flat 2, Koramangala' });
+      expect(await updateProfile(u.id, { lat: null, lng: null })).toMatchObject({ lat: CITY_CENTRES.Bengaluru.lat, address: 'Flat 2, Koramangala' });
+      expect(await updateProfile(u.id, { city: 'Pune' })).toMatchObject({ city: 'Pune', lat: CITY_CENTRES.Pune.lat });
+    });
+    it('refuses places outside the cities and impossible positions', async () => {
+      const u = await mumbai();
+      await expect(updateProfile(u.id, { lat: 15.4, lng: 73.9 })).rejects.toMatchObject({ code: 'OUTSIDE_AREA' });
+      await expect(updateProfile(u.id, { lat: 999, lng: 0 })).rejects.toMatchObject({ code: 'BAD_LOCATION' });
+      expect((await getUser(u.id))!.city).toBe('Mumbai');
+    });
+    it('a yes after the address changed never orders on the old bill', async () => {
+      noModel(); const u = await mumbai(); const [d] = await twoDishes(u);
+      await turn(u, 'Add it', d.id);
+      const pv = await C.previewOrder(u);
+      const same = await updateProfile(u.id, { address: 'Flat 9, Bandra West' });
+      await expect(C.placeOrder(same, { confirmation_id: pv.confirmation_id, over_budget_ack: true })).rejects.toMatchObject({ code: 'CONFIRMATION_EXPIRED' });
+      const r = await turn(same, 'yes');
+      expect(r.ev.some((e) => e.t === 'order')).toBe(false); expect(r.text).toMatch(/new one/);
+      const moved = await updateProfile(u.id, { city: 'Delhi' });
+      const s = await turn(moved, 'yes');
+      expect(s.ev.some((e) => e.t === 'order')).toBe(false); expect(s.text).toMatch(/doesn't deliver/);
+    });
+    it('asks a Google user for diet and allergies once', async () => {
+      const g = await findOrCreateOAuthUser('new.person@example.com');
+      expect(g.needs_setup).toBe(true);
+      expect((await updateProfile(g.id, { diet: 'veg', allergens: ['peanut'] })).needs_setup).toBe(false);
+      expect((await findOrCreateOAuthUser('new.person@example.com')).needs_setup).toBe(false);
+      expect((await mumbai()).needs_setup).toBe(false);
     });
   });
   it('the cart total and budget check match the bill', async () => {

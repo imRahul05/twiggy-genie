@@ -1,12 +1,14 @@
 import { getDb } from './db';
 import { rid, sha256, hashPassword, verifyPassword } from './ids';
-import { CITY_CENTRES, normaliseCity } from './geo';
+import { CITIES, CITY_CENTRES, cityAt, normaliseCity } from './geo';
 import { Diet, normaliseAllergens, normaliseDiet } from './safety';
 import { randomBytes } from 'node:crypto';
 
 export interface User {
   id: string; email: string; name: string; address: string; city: string; lat: number; lng: number;
   diet: Diet; allergens: string[]; budget: number; is_eval: boolean;
+  /** Signed up with Google, so diet, allergies and address were never asked. */
+  needs_setup: boolean;
 }
 export class AppError extends Error {
   constructor(public code: string, message: string, public status = 400, public details?: Record<string, unknown>) { super(message); }
@@ -14,13 +16,13 @@ export class AppError extends Error {
 
 const toUser = (r: any): User => ({
   id: r.id, email: r.email, name: r.name, address: r.address, city: r.city, lat: Number(r.lat), lng: Number(r.lng),
-  diet: r.diet, allergens: Array.isArray(r.allergens) ? r.allergens : JSON.parse(r.allergens ?? '[]'), budget: Number(r.budget), is_eval: !!r.is_eval,
+  diet: r.diet, allergens: Array.isArray(r.allergens) ? r.allergens : JSON.parse(r.allergens ?? '[]'), budget: Number(r.budget), is_eval: !!r.is_eval, needs_setup: !!r.needs_setup,
 });
 
-export interface ProfileInput { name?: string; address?: string; city?: string; diet?: string; allergens?: unknown; budget?: number; lat?: number; lng?: number }
+export interface ProfileInput { name?: string; address?: string; city?: string; diet?: string; allergens?: unknown; budget?: number; lat?: number | null; lng?: number | null }
 
 export function validateProfile(p: ProfileInput, partial = false) {
-  const out: Partial<Omit<User, 'id' | 'email' | 'is_eval'>> = {};
+  const out: Partial<Omit<User, 'id' | 'email' | 'is_eval' | 'needs_setup'>> = {};
   if (p.city !== undefined || !partial) {
     const city = normaliseCity(p.city);
     if (!city) throw new AppError('BAD_CITY', `city must be one of ${Object.keys(CITY_CENTRES).join(', ')}`);
@@ -44,7 +46,11 @@ export function validateProfile(p: ProfileInput, partial = false) {
   }
   if (p.name !== undefined) out.name = String(p.name).slice(0, 80);
   if (p.address !== undefined) out.address = String(p.address).slice(0, 200);
-  if (p.lat !== undefined && p.lng !== undefined && Number.isFinite(+p.lat) && Number.isFinite(+p.lng)) { out.lat = +p.lat; out.lng = +p.lng; }
+  if (p.lat != null && p.lng != null) {
+    const lat = Number(p.lat); const lng = Number(p.lng);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) throw new AppError('BAD_LOCATION', 'that is not a valid map position');
+    out.lat = lat; out.lng = lng;
+  }
   return out;
 }
 
@@ -71,10 +77,28 @@ export async function createUser(email: string, password: string | null, profile
 export async function updateProfile(userId: string, profile: ProfileInput): Promise<User> {
   const db = await getDb();
   const p = validateProfile(profile, true);
-  if (p.city && (p.lat === undefined)) { const c = CITY_CENTRES[p.city]; p.lat = c.lat; p.lng = c.lng; if (profile.address === undefined) p.address = c.area; }
+  const was = await getUser(userId);
+  if (!was) throw new AppError('NOT_FOUND', 'no such user', 404);
+  if (p.lat !== undefined && p.lng !== undefined) {
+    // The position decides the city, so restaurants, fees and times always match where the food is going.
+    const city = cityAt({ lat: p.lat, lng: p.lng });
+    if (!city) throw new AppError('OUTSIDE_AREA', `Twiggy doesn't deliver at your location yet. Choose an address in ${CITIES.join(', ')}.`);
+    p.city = city;
+  } else if ((p.city && p.city !== was.city) || profile.lat === null) {
+    // A new city, or the exact position was removed: measure from the middle of the city.
+    const c = CITY_CENTRES[p.city ?? was.city]; p.lat = c.lat; p.lng = c.lng;
+    if (p.city && p.city !== was.city && profile.address === undefined) p.address = c.area;
+  }
   const sets: string[] = []; const vals: unknown[] = [];
   for (const [k, v] of Object.entries(p)) { vals.push(k === 'allergens' ? JSON.stringify(v) : v); sets.push(`${k} = $${vals.length}`); }
-  if (sets.length) { vals.push(userId); await db.query(`update users set ${sets.join(', ')} where id = $${vals.length}`, vals); }
+  if (sets.length) {
+    vals.push(userId);
+    await db.tx(async (q) => {
+      await q.query(`update users set ${sets.join(', ')}, needs_setup = false where id = $${vals.length}`, vals);
+      // A bill shows one address, fee and time. After a change it no longer holds, so the next yes shows a new bill first.
+      await q.query("update confirmations set expires_at = now() - interval '1 second' where user_id = $1 and used_at is null and expires_at > now()", [userId]);
+    });
+  }
   return (await getUser(userId))!;
 }
 
@@ -96,13 +120,15 @@ export async function findOrCreateOAuthUser(email: string, name = ''): Promise<U
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await db.query('select * from users where email = $1', [normalizedEmail]);
   if (existing[0]) return toUser(existing[0]);
-  return createUser(normalizedEmail, null, {
+  const user = await createUser(normalizedEmail, null, {
     name: name.trim() || normalizedEmail.split('@')[0],
     city: 'Bengaluru',
     diet: 'veg',
     allergens: [],
     budget: 500,
   });
+  await db.query('update users set needs_setup = true where id = $1', [user.id]);
+  return { ...user, needs_setup: true };
 }
 
 export type TokenKind = 'session' | 'mcp' | 'eval';

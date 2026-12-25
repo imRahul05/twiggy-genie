@@ -181,6 +181,20 @@
 .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .picks button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); font-size: 15px; font-weight: 500; }
 .picks button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.who { margin: -14px 0 0; color: var(--muted); overflow-wrap: anywhere; }
+.loc { display: grid; gap: 8px; justify-items: start; }
+.loc .btn { min-height: 46px; display: inline-flex; align-items: center; gap: 8px; }
+.loc .btn svg { width: 18px; height: 18px; }
+.loc p { margin: 0; font-size: 14px; color: var(--muted); }
+.loc .link { min-height: 44px; padding: 0; border: 0; background: none; color: #C9420F; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+.device > p { margin: -12px 0 0; color: var(--muted); }
+.device dl { margin: 0; border-top: 1px solid var(--line); }
+.device dl div { display: flex; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.device dl div:last-child { border-bottom: 0; padding-bottom: 0; }
+.device dt { font-weight: 500; } .device dd { margin: 0; color: var(--muted); }
+.device dd[data-state=granted] { color: #17704A; } .device dd[data-state=denied] { color: #B3261E; }
+.prof .tick { display: flex; align-items: center; gap: 11px; min-height: 44px; }
+.prof .tick input { width: 22px; min-height: 22px; height: 22px; margin: 0; padding: 0; accent-color: var(--saffron); }
 .save { display: grid; gap: 10px; text-align: center; }
 .connect summary { cursor: pointer; font-weight: 500; min-height: 28px; }
 .connect[open] { display: grid; gap: 14px; }

@@ -46,6 +46,13 @@ What stays in code, because a prompt can be talked out of a rule:
 - If the request already settles it (a budget, a time, a meal, an allergy, one exact dish) and the model still asks, its best choice goes on the bill and the others stay one tap away.
 - Only a yes to a bill places an order.
 
+### Location, profile and settings
+
+- **Location is asked for only when tapped.** "Use my current location" on the profile page picks the city and gives exact fees and times. It is sent to Twiggy only on save, never to a map service, and can be removed. If it is blocked or outside the six cities, Genie says so and a typed address still works.
+- **Google sign-ups are asked for diet, allergies and address first.** Google doesn't provide them, and Genie must not assume "no allergies".
+- **A bill holds only for the details it was made with.** Changing address, diet, allergies or budget expires it, so the next yes shows a new bill instead of ordering.
+- **Voice language, spoken answers and permission status** are kept per device.
+
 ### Fast, and drawn with OpenUI
 
 - **Code answers what code can.** "Make it two", "something cheaper", tapping a dish, the bill, tracking, cancelling and refusing an unsafe dish never call the model.
@@ -127,7 +134,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 44 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
+`npm test` runs 48 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
