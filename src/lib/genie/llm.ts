@@ -7,7 +7,8 @@ import { isCompound } from './quick';
 import { z } from 'zod';
 import { dishFacts, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
-import { rulesPlanner, sayBill, showPreview, timeSuggestions } from './rules';
+import { likeUnsold } from './nlu';
+import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
 
@@ -214,7 +215,7 @@ async function askUser(ctx: TurnCtx, raw: unknown): Promise<boolean> {
   const dishes = choices.flatMap((c) => (c.dish ? [c.dish] : [])).slice(0, 4);
   if (parsed.data.choices.some((c) => c.dish_id) && !dishes.length) return false;
   // "Nobody makes it" is only said about something the user named and the menu really doesn't have.
-  const gone = parsed.data.missing?.trim();
+  const gone = parsed.data.missing?.trim() || likeUnsold(ctx.msg, await dishVocab());
   const missing = gone && ctx.msg.toLowerCase().includes(gone.toLowerCase()) && ![...near, ...ctx.seen.values()].some((d) => d.name.toLowerCase().includes(gone.toLowerCase())) ? gone : '';
   // The model asks too much. When the request already settles it, its best choice goes on the bill and the others stay one tap away.
   // Asking again after "dry" when one of its new choices is the dry one: that is the answer.

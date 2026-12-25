@@ -68,6 +68,18 @@ export interface Parsed {
   hinglish: boolean;
 }
 
+/** The food in "something dry like soan papdi" or "jalebi jaisa kuch", when no dish has any of those words. Small models often miss it. */
+export function likeUnsold(msg: string, dishVocab: Set<string>): string | undefined {
+  const s = msg.toLowerCase().trim();
+  const m = /\blike (?:an? |some )?([a-z]+(?: [a-z]+)?)\s*[.!?]*$/.exec(s) ?? /(?:kuch |something )?([a-z]+(?: [a-z]+)?) jais[aei]\b/.exec(s);
+  const food = m?.[1];
+  if (!food || !/\b(something|anything|some|kuch|want|need|craving|chahiye)\b/.test(s)) return undefined;
+  const words = food.split(' ');
+  if (words.some((w) => w.length < 4 || dishVocab.has(w) || dishVocab.has(w.replace(/s$/, '')) || /^(this|that|these|those|what|last|time|usual|before|yesterday|home|homemade|mine|your|mother|street|restaurant|food|foods|dish|meal|snacks?|sweets?|desserts?|breakfast|lunch|dinner|always|kuch|something)$/.test(w))) return undefined;
+  const p = parse(food, dishVocab);
+  return p.cuisine || p.minSpice || p.maxSpice || p.light || p.meal || p.allergens.length ? undefined : food;
+}
+
 export function parse(msg: string, dishVocab: Set<string>): Parsed {
   const s = clean(msg);
   const p: Parsed = { raw: msg, dishWords: [], avoid: [], allergens: [], hinglish: isHinglish(msg) };
