@@ -4,7 +4,7 @@ import { createEvalUser, findOrCreateOAuthUser, getUser, updateProfile, User } f
 import * as C from '../src/lib/commerce';
 import { checkDish, sanitizeText, normaliseAllergens } from '../src/lib/safety';
 import { CITY_CENTRES, etaMinutes, travelMinutes } from '../src/lib/geo';
-import { isNo, isYes, parse } from '../src/lib/genie/nlu';
+import { likeUnsold, isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
 import { answerTo, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
@@ -407,6 +407,15 @@ describe('Genie answers fast and shows exactly what it means', () => {
       ask('soan papdi'); const r = await turn(u, 'soan papdi');
       expect(r.text).toMatch(/Nobody near you makes soan papdi/); expect((await C.viewCart(u)).items).toEqual([]);
       ask('chikki'); expect((await turn(u, 'do you have some chikki for my long train ride tomorrow')).text).not.toMatch(/Nobody/);
+    });
+    it('says nobody sells it for "like soan papdi", even when the model forgets to', async () => {
+      const v = await dishVocab();
+      expect(likeUnsold('something dry like soan papdi', v)).toBe('soan papdi');
+      expect(likeUnsold('kuch jalebi jaisa chahiye', v)).toBe('jalebi');
+      for (const m of ['something like biryani', 'something like last time', 'something like that', 'I want something like chinese', 'something like street food', 'I like spicy food', 'what do people like here', 'sweet']) expect(likeUnsold(m, v)).toBeUndefined();
+      const u = await person('veg', ['peanut']);
+      calls(['ask_user', { missing: '', question: 'Which one?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
+      expect((await turn(u, 'something dry like soan papdi')).text).toMatch(/Nobody near you makes soan papdi/);
     });
     it('"something else" leaves out what was already shown', async () => {
       const u = await person('nonveg');
