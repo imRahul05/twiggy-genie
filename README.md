@@ -104,15 +104,15 @@ npx tsx scripts/eval.ts --provider nemotron --pause 5   # real model (needs NVID
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline planner | 40 dataset intents | **40/40** | 0 | 2.9 | 11 ms / 20 ms | $0 |
-| Offline planner | 20 held-out intents | **20/20** | 0 | 3.1 | 18 ms / 36 ms | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **38/40** | 0 | 4.5 | 1.9 s / 8.0 s | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **18/20** | 0 | 3.9 | 1.4 s / 8.0 s | $0 |
+| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 4 ms / 14 ms | $0 |
+| Offline planner | 20 held-out intents | **20/20** | 0 | 3.2 | 7 ms / 20 ms | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 3.7 | 1.4 s / 8.0 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 3.6 | 1.1 s / 8.0 s | $0 |
 
 Honest notes:
-- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 16 of the 40 dataset tasks and 6 of the 20 held-out tasks never called the model. It timed out in 10 and 2 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 2 s at the median, up to 6 s or more when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 25 Dec.
-- **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave the numbers above.
-- **What failed in this run:** "make it two" with an empty cart (twice): the model added a dish nobody asked for. Fixed since, with a test; the table has not been rerun. "Get me the best rated north indian dish" got a suggestion with an Add button instead of a bill. "Hmm not sure" got the right question, but the reply didn't end on a question mark, which is what the grader checks. I left the grader alone.
+- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 21 of the 40 dataset tasks and 7 of the 20 held-out tasks never called the model. It timed out in 7 and 2 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 1 to 3 s at the median, up to 7 s when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 25 Dec.
+- **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave 38/40 and 18/20. Giving Genie its own food knowledge, and turning the model's list of options into a bill when the request was already clear, gave the numbers above.
+- **Read 40/40 with care.** It is one run, and I fixed failures from earlier runs of both sets, so the held-out set is no longer unseen. New phrasing will still find gaps. Along the way the model once recommended a chicken roll to a vegetarian in a manual test; the evals never caught that, a check in code and a test now do.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
 - "Under ₹300" is checked on the food subtotal. Genie first tries to keep the whole bill (fees and tax) under the limit and says so when it can't.
 - Intent 34 (dessert under ₹150 in Hyderabad) has no feasible answer in the data: no dessert places, and no safe dish of any kind under ₹150. Genie says so and asks whether to raise the limit; the eval counts that as correct and the result file says why.
