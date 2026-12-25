@@ -71,7 +71,7 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
   const p: Parsed = { raw: msg, dishWords: [], allergens: [], hinglish: isHinglish(msg) };
 
   // budget
-  const price = /(?:under|below|less than|within|upto|up to|max(?:imum)?|budget(?: of| is)?|not more than|no more than|<=?)\s*(?:rs\.?|₹|inr|rupees)?\s*(\d{2,5})\b/.exec(s)
+  const price = /(?:under|below|less than|within|upto|up to|max(?:imum)?|budget(?: of| is)?|not more than|no more than|<=?)\s*(?:rs\.?|₹|inr|rupees)?\s*(\d{2,5})\b(?!\s*(?:min|hour|hr))/.exec(s)
     ?? /(?:rs\.?|₹|inr)?\s*(\d{2,5})\s*(?:rs|rupees|₹)?\s*(?:ke under|ke andar|se kam|tak|ke neeche|ke niche|or less|max)\b/.exec(s);
   if (price) p.maxTotal = parseInt(price[1], 10);
   // time

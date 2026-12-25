@@ -119,6 +119,8 @@ describe('Genie language and code guards', () => {
     const p = parse('order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian', await dishVocab());
     expect(p).toMatchObject({ maxTotal: 300, maxEta: 30, minSpice: 3, vegOnly: true, allergens: ['peanut'] });
     expect(parse('kuch teekha 250 ke under, jaldi', await dishVocab())).toMatchObject({ maxTotal: 250, minSpice: 3, maxEta: 35, hinglish: true });
+    const quick = parse('something tasty within 30 minutes', await dishVocab());
+    expect(quick.maxEta).toBe(30); expect(quick.maxTotal).toBeUndefined();
     expect(parse('order 10 paneer biryanis for the office', await dishVocab())).toMatchObject({ quantity: 10, dishWords: ['paneer', 'biryani'] });
   });
   it('never orders in the same turn as the preview, and needs a yes', async () => {
@@ -270,6 +272,13 @@ describe('Genie answers fast and shows exactly what it means', () => {
     const r = await turn(u, 'kuch teekha 250 ke under');
     expect(r.text).not.toMatch(/search_restaurants|max_price/);
     expect(r.text.length).toBeGreaterThan(10);
+  });
+  it('reads food words as food, not as restaurant names', async () => {
+    const u = (await createEvalUser({ diet: 'nonveg', allergens: [], city: 'Bengaluru' })).user;
+    const names = async (query: string) => (await C.searchRestaurants(u, { query, limit: 20 })).restaurants.flatMap((r: any) => r.top_dishes.map((d: any) => ({ dish: d.name, cuisine: r.cuisine, place: r.name })));
+    for (const d of await names('biryani')) expect(d.dish).toMatch(/biryani/i);
+    for (const d of await names('sweet')) expect(d.cuisine).toBe('Desserts');
+    expect((await names('Biryani Express')).every((d: any) => d.place.startsWith('Biryani Express'))).toBe(true);
   });
   it('the cart total and budget check match the bill', async () => {
     const u = await mumbai(); const [d] = await twoDishes(u);

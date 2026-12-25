@@ -83,12 +83,23 @@ const tokens = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(
 const STOP = new Set(['food', 'something', 'dish', 'dishes', 'order', 'me', 'get', 'want', 'some', 'the', 'and', 'for', 'with', 'please', 'a', 'an', 'of', 'to', 'curry'.slice(0, 0)]);
 function stem(w: string) { return w.replace(/(ies)$/, 'y').replace(/(s)$/, ''); }
 
+let foodWordsOf: { cat: Cat; words: Set<string> } | null = null;
+/** Every word used in a dish name. "Biryani" is a food, even though a restaurant is called Biryani Express. */
+function foodWords(cat: Cat) {
+  if (foodWordsOf?.cat !== cat) foodWordsOf = { cat, words: new Set([...cat.dishes.values()].flatMap((d) => tokens(d.name).map(stem))) };
+  return foodWordsOf!.words;
+}
+
 export async function searchRestaurants(user: User, input: SearchInput) {
   const cat = await catalogue();
   const city = normaliseCity(input.city) ?? user.city;
-  const cuisine = normaliseCuisine(input.cuisine);
+  let cuisine = normaliseCuisine(input.cuisine);
   const extra = normaliseAllergens(input.exclude_allergens ?? []);
-  const q = tokens(input.query ?? '').filter((w) => !STOP.has(w)).map(stem);
+  let q = tokens(input.query ?? '').filter((w) => !STOP.has(w)).map(stem);
+  const food = foodWords(cat);
+  // "sweet" or "punjabi" names a kind of food, not a dish or the restaurant Sweet Corner.
+  const kind = q.length && !q.some((w) => food.has(w)) ? normaliseCuisine(q.join(' ')) : null;
+  if (kind) { cuisine ??= kind; q = []; }
   const limit = Math.min(Math.max(input.limit ?? 8, 1), 20);
   let hiddenUnsafe = 0;
   const results: any[] = [];
@@ -99,7 +110,7 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     if (input.open_only !== false && !isOpenNow(r)) continue;
     const pr = publicRestaurant(r, user);
     if (!pr.deliverable) continue;
-    const nameHit = q.length > 0 && q.every((w) => tokens(r.name).map(stem).includes(w));
+    const nameHit = q.some((w) => !food.has(w)) && q.every((w) => tokens(r.name).map(stem).includes(w));
     const dishes = (cat.byRestaurant.get(r.id) ?? []).map((d) => publicDish(d, r, user, extra)).filter((d) => {
       if (input.veg_only && d.veg_type !== 'veg') return false;
       if (input.max_price && d.price > input.max_price) return false;
