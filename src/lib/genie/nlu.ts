@@ -7,7 +7,7 @@ const clean = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^
 
 const YES_START = /^(yes|yeah|yea|yep|yup|ya|yess+|sure|ok|okay|okk+|k|confirm|confirmed|go ahead|go for it|place it|place the order|place order|order it|order now|do it|book it|haan|haa|han|ha|haanji|haan ji|ji|ji haan|theek hai|thik hai|theek|kar do|kardo|order karo|order kar do|chalega|chalo|bilkul|done|sounds good|perfect|great|y|absolutely|of course|please do|yes please|हाँ|हां|जी)\b/;
 const NEG_ANY = /\b(no|not|don't|dont|nahi|nahin|nai|mat|wait|ruko|ruk|cancel|change|but|instead|swap|remove|replace|less|more|add|make it|without|except)\b/;
-const NO_START = /^(no|nope|nah|nahi|nahin|nai|mat|don't|do not|dont|stop|ruko|ruk jao|wait|not now|leave it|rehne do|never ?mind|forget it|no thanks|nahi chahiye|नहीं)\b/;
+const NO_START = /^(no|nope|nah|nahi|nahin|nai|mat|don't|do not|dont|stop|ruko|ruk jao|wait|not now|leave it|rehne do|cancel(?: it| that| this)?$|never ?mind|forget it|no thanks|nahi chahiye|नहीं)\b/;
 
 export function isYes(msg: string) {
   const s = clean(msg).replace(/[.,!?]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -23,6 +23,9 @@ export function isNo(msg: string) {
   const rest = s.replace(NO_START, '').trim();
   return !/\b(make|swap|change|add|remove|instead|less|more|cheaper|spicy)\b/.test(rest);
 }
+
+/** "Review my order", "show the bill", and the "Keep it" button after a failed swap. */
+export const WANTS_BILL = /^(preview|review|show|see|what'?s)\b.{0,20}\b(order|bill|total|cart)\b|^(checkout|keep it)$/i;
 
 const NUMS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, dozen: 12, couple: 2, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, paanch: 5, panch: 5, chhe: 6, che: 6, saat: 7, aath: 8, nau: 9, das: 10, single: 1, double: 2 };
 export function wordNum(w?: string): number | undefined {
@@ -116,7 +119,7 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
   // other intents
   if (/\b(usual|same as last time|same again|repeat (my )?(last )?order|phir se|dobara|wahi|my regular)\b/.test(s)) p.usual = true;
   if (/\b(where is|where's|track|status|kab aayega|kab ayega|kahan hai|how long|eta of my|is my order)\b/.test(s)) p.track = true;
-  if (/\bcancel\b.*\border\b|\border\b.*\bcancel\b/.test(s)) p.cancelOrder = true;
+  if (/\bcancel\b.*\border\b|\border\b.*\bcancel\b|^cancel( it| that| this)?( please)?$/.test(s)) p.cancelOrder = true;
   if (/^(hi|hello|hey|hii+|namaste|good (morning|afternoon|evening))\b/.test(s) && s.length < 25) p.greeting = true;
   const mk = /\bmake (?:it|that|them|this)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char|paanch)\b/.exec(s)
     ?? /\b(\d{1,2}|two|three|four|five|do|teen|char)\s+(?:of them|of those|kar do|karo)\b/.exec(s);

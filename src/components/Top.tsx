@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import '@/app/(app)/app.css';
+import { Icon } from './genie/icons';
 import LogoutButton from './LogoutButton';
 
 export const Logo = () => (
@@ -18,38 +20,30 @@ export const Logo = () => (
   </svg>
 );
 
-export default function Top({
-  active,
-  signedIn = true,
-  right,
-}: {
-  active?: 'app' | 'orders' | 'profile';
-  signedIn?: boolean;
-  right?: React.ReactNode;
-}) {
+export type Tab = 'app' | 'orders' | 'profile';
+const LINKS: [Tab, string, React.ReactNode][] = [['app', 'Genie', Icon.chat], ['orders', 'Orders', Icon.orders], ['profile', 'Profile', Icon.user]];
+
+export function NavLinks({ active }: { active: Tab }) {
+  return LINKS.map(([id, label, icon]) => (
+    <Link key={id} href={`/${id}`} aria-current={active === id ? 'page' : undefined}>
+      {icon}
+      <span>{label}</span>
+    </Link>
+  ));
+}
+
+/** Bottom tabs on phones, within thumb reach. Hidden on wider screens. */
+export const TabBar = ({ active }: { active: Tab }) => <nav className="tabbar" aria-label="Main"><NavLinks active={active} /></nav>;
+
+export default function Top({ active }: { active: Tab }) {
   return (
-    <header className="top">
-      <Link href={signedIn ? '/app' : '/'} className="logo">
-        <Logo />
-        <span className="logo-wordmark">Twiggy</span>
-        <span className="logo-tag">Genie</span>
-      </Link>
-      {signedIn && (
-        <nav aria-label="Main">
-          <Link href="/app" aria-current={active === 'app' ? 'page' : undefined}>
-            Genie Chat
-          </Link>
-          <Link href="/orders" aria-current={active === 'orders' ? 'page' : undefined}>
-            Orders
-          </Link>
-          <Link href="/profile" aria-current={active === 'profile' ? 'page' : undefined}>
-            Profile
-          </Link>
-        </nav>
-      )}
-      <span className="sp" />
-      {right}
-      {signedIn ? <LogoutButton /> : null}
-    </header>
+    <>
+      <header className="topbar">
+        <Link href="/app" className="brand"><Logo /><span>Twiggy</span></Link>
+        <nav aria-label="Main"><NavLinks active={active} /></nav>
+        <LogoutButton />
+      </header>
+      <TabBar active={active} />
+    </>
   );
 }

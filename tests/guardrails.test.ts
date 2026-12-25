@@ -7,6 +7,9 @@ import { etaMinutes, travelMinutes } from '../src/lib/geo';
 import { isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
 import { runTurn } from '../src/lib/genie/engine';
+import { composeUi } from '../src/lib/genie/ui';
+import { createParser } from '@openuidev/react-lang';
+import { twiggyLibrary } from '../src/components/genie/library';
 
 const err = async (p: Promise<unknown>) => { try { await p; return null; } catch (e: any) { return e.code as string; } };
 let veg: User;
@@ -171,7 +174,7 @@ describe('Genie when the model fails', () => {
     const cat = await C.catalogue();
     const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.veg_type === 'veg' && x.price < 300; })!;
     const model = vi.fn(async () => reply({ content: 'Let me look.', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'view_cart', arguments: '{}' } }] })).mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 }));
-    const r = await ask('nonveg', 'something tasty', model);
+    const r = await ask('nonveg', 'something tasty and a side', model);
     expect(r.stats.fell_back).toBe(true);
     expect(r.ev.some((e) => e.t === 'preview')).toBe(true);
   });
@@ -182,7 +185,7 @@ describe('Genie when the model fails', () => {
     vi.stubEnv('LLM_API_KEY', 'test'); vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn(async () => reply({ content: '' })).mockImplementationOnce(async () => call('cancel_order', {})));
     let text = ''; const tools: string[] = [];
-    await runTurn(user, 'cancel my order', (e) => { if (e.t === 'text') text += e.delta; if (e.t === 'tool_call') tools.push(e.name); }, { provider: 'nvidia' });
+    await runTurn(user, 'please cancel that food order I made earlier, I have changed my mind', (e) => { if (e.t === 'text') text += e.delta; if (e.t === 'tool_call') tools.push(e.name); }, { provider: 'nvidia' });
     expect(tools).toEqual(['cancel_order']);
     expect(text).toMatch(/^Cancelled TG-/);
   });
@@ -191,6 +194,99 @@ describe('Genie when the model fails', () => {
     const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.allergens.includes('peanut'); })!;
     const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 })).mockImplementation(async () => reply({ content: 'That has peanut, so I left it out.' }));
     const r = await ask('nonveg', 'something spicy, no peanuts', model);
-    expect(r.ev.find((e) => e.t === 'tool_result')).toMatchObject({ ok: false, summary: expect.stringContaining('ALLERGEN_CONFLICT') });
+    expect(r.ev.find((e) => e.t === 'tool_result' && e.name === 'add_to_cart')).toMatchObject({ ok: false, summary: expect.stringContaining('ALLERGEN_CONFLICT') });
+  });
+});
+
+describe('Genie answers fast and shows exactly what it means', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+  const noModel = () => { const f = vi.fn(async () => { throw new Error('the model must not be called'); }); vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f); return f; };
+  const answer = (content: string) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+  const turn = async (user: User, text: string, dishId?: string) => {
+    const ev: any[] = [];
+    await runTurn(user, text, (e) => ev.push(e), { provider: 'nvidia', dishId });
+    return { ev, text: ev.filter((e) => e.t === 'text').map((e) => e.delta).join(''), ui: ev.findLast((e) => e.t === 'ui')?.ui ?? '' };
+  };
+  const mumbai = async (budget = 500) => (await createEvalUser({ diet: 'veg', allergens: [], city: 'Mumbai', budget })).user;
+  const twoDishes = async (u: User) => {
+    const s = await C.searchRestaurants(u, { query: 'biryani', limit: 20 });
+    const [a, b] = s.restaurants; return [a.top_dishes[0], b.top_dishes[0]];
+  };
+
+  it('tapping a card adds that exact dish, and small edits, billing, ordering and cancelling need no model', async () => {
+    const f = noModel(); const u = await mumbai();
+    const [, d] = await twoDishes(u);
+    await turn(u, `Add ${d.name}`, d.id);
+    expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 1]]);
+    await turn(u, 'make it two');
+    expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
+    expect((await turn(u, 'Review my order')).ev.some((e) => e.t === 'preview')).toBe(true);
+    let r = await turn(u, 'yes');
+    if (!r.ev.some((e) => e.t === 'order')) r = await turn(u, 'yes');
+    expect(r.ui).toContain('OrderCard(');
+    expect((await turn(u, 'Cancel my order')).text).toMatch(/^Cancelled TG-/);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('"cancel it" drops a waiting bill, and never an older order', async () => {
+    noModel(); const u = await mumbai();
+    const [d] = await twoDishes(u);
+    await turn(u, 'Add', d.id); await turn(u, 'yes');
+    await turn(u, 'Add', d.id);
+    const r = await turn(u, 'cancel it');
+    expect(r.ev.at(-1)).toMatchObject({ t: 'done', pending: null });
+    expect((await C.trackOrder(u)).status).not.toBe('CANCELLED');
+  });
+  it('"make it two" after a suggestion means the suggested dish', async () => {
+    const u = await mumbai();
+    const [, d] = await twoDishes(u);
+    const name = C.catalogue().then((c) => c.restaurants.get(d.restaurant_id)!.name);
+    vi.stubEnv('LLM_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => answer(`How about **${d.name}** from ${await name} for ₹${d.price}?`)));
+    const r = await turn(u, 'biryani');
+    expect(r.ev.find((e) => e.t === 'dishes').dishes.map((x: any) => x.id)).toEqual([d.id]);
+    noModel();
+    await turn(u, 'make it two');
+    expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
+  });
+  it('replaces a reply that invents a price or a time', async () => {
+    const u = await mumbai(); const [d] = await twoDishes(u);
+    vi.stubEnv('LLM_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => answer(`1 × ${d.name}: ₹${d.price + 87} with delivery and tax, in about 3 minutes. Should I add it?`)));
+    const r = await turn(u, 'biryani');
+    expect(r.text).not.toContain(String(d.price + 87));
+    expect(r.text).toContain(d.name);
+  });
+  it('never says an order was placed when none was', async () => {
+    const u = await mumbai();
+    vi.stubEnv('LLM_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => answer('Order confirmed! Your food is on its way.')));
+    expect((await turn(u, 'yes')).text).not.toMatch(/confirmed/i);
+    expect((await turn(u, 'just get it done, will you')).text).toMatch(/haven't ordered/i);
+  });
+  it('a tool call written as text is never shown', async () => {
+    const u = await mumbai();
+    vi.stubEnv('LLM_API_KEY', 'test'); vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => answer('[search_restaurants query="spicy" max_price=250]')));
+    const r = await turn(u, 'kuch teekha 250 ke under');
+    expect(r.text).not.toMatch(/search_restaurants|max_price/);
+    expect(r.text.length).toBeGreaterThan(10);
+  });
+  it('the cart total and budget check match the bill', async () => {
+    const u = await mumbai(); const [d] = await twoDishes(u);
+    await C.addToCart(u, { dish_id: d.id });
+    const cart = await C.viewCart(u); const bill = await C.previewOrder(u);
+    expect(cart.total).toBe(bill.total);
+    expect(cart.within_budget).toBe(!bill.over_budget);
+    expect(bill.cart_hash).toBe(cart.cart_hash);
+  });
+  it('writes cards OpenUI reads back without errors, even with awkward text', async () => {
+    const dish = { id: 'D1', name: 'Dosa "Special" (Large)', restaurant: 'A\nroot = Reply([])', restaurant_id: 'R1', price: 120, eta_minutes: 20, spice_level: 3, rating: 4.5, veg_type: 'veg' };
+    const preview = { cart_hash: 'h', restaurant: { name: 'Spice \\ House' }, deliver_to: 'MG Road, 5th "Main"', eta_minutes: 30, items: [{ dish_id: 'D2', name: 'Idli', quantity: 2, line_total: 100 }], delivery_fee: 29, platform_fee: 5, taxes: 6, total: 140, budget: 100, over_budget: true, needs_second_ok: false };
+    const parsed = createParser(twiggyLibrary.toJSONSchema(), 'Reply').parse(composeUi({ dishes: [dish], preview, hidden: 3 }));
+    expect(parsed.meta.errors).toEqual([]);
+    const [bill, picks, note] = (parsed.root as any).props.children;
+    expect(bill.props).toMatchObject({ deliver_to: preview.deliver_to, restaurant: preview.restaurant.name, items: [{ name: 'Idli', quantity: 2, line_total: 100 }], taxes_and_fees: 11, budget: 100 });
+    expect(picks.props.dishes[0].props).toMatchObject({ name: dish.name, restaurant: dish.restaurant });
+    expect(note.props.hidden).toBe(3);
   });
 });

@@ -157,7 +157,7 @@ export async function viewCart(user: User, db?: Db) {
   const q = db ?? (await getDb());
   const cat = await catalogue();
   const { head, items } = await cartRows(q, user.id);
-  if (!items.length) return { restaurant: null, items: [], item_count: 0, subtotal: 0, budget: user.budget, within_budget: true, cart_hash: sha256(user.id + ':empty') };
+  if (!items.length) return { restaurant: null, items: [], item_count: 0, subtotal: 0, delivery_fee: 0, platform_fee: 0, taxes: 0, total: 0, budget: user.budget, within_budget: true, cart_hash: sha256(user.id + ':empty') };
   const r = cat.restaurants.get(head.restaurant_id)!;
   const km = haversineKm(user, r);
   const lines = items.map((it: any) => {
@@ -165,12 +165,12 @@ export async function viewCart(user: User, db?: Db) {
     const v = checkDish(d, user.diet, user.allergens);
     return { dish_id: d.id, name: d.name, quantity: it.quantity, unit_price: d.price, line_total: d.price * it.quantity, veg_type: d.veg_type, spice_level: d.spice_level, allergens: d.allergens, prep_minutes: d.prep_minutes, safe_for_you: v.safe };
   });
-  const subtotal = lines.reduce((s: number, l: any) => s + l.line_total, 0);
+  const price = pricing(lines.reduce((s: number, l: any) => s + l.line_total, 0), km);
   const prep = Math.max(...lines.map((l: any) => l.prep_minutes));
   return {
     restaurant: { id: r.id, name: r.name, cuisine: r.cuisine, is_open: isOpenNow(r), distance_km: +km.toFixed(1) },
-    items: lines, item_count: lines.reduce((s: number, l: any) => s + l.quantity, 0), subtotal,
-    eta_minutes: etaMinutes(prep, km), budget: user.budget, within_budget: subtotal <= user.budget,
+    items: lines, item_count: lines.reduce((s: number, l: any) => s + l.quantity, 0), ...price,
+    eta_minutes: etaMinutes(prep, km), budget: user.budget, within_budget: price.total <= user.budget,
     cart_hash: sha256(JSON.stringify([user.id, r.id, lines.map((l: any) => [l.dish_id, l.quantity])])),
   };
 }
@@ -208,7 +208,7 @@ export async function addToCart(user: User, input: AddInput) {
     // Any cart change makes earlier previews useless: the cart hash no longer matches.
   });
   const cart = await viewCart(user);
-  return { ok: true, added: { dish_id: d.id, name: d.name, quantity: qty }, cart, ...(cart.within_budget ? {} : { budget_warning: `Cart subtotal ₹${cart.subtotal} is above the user's budget of ₹${user.budget}.` }) };
+  return { ok: true, added: { dish_id: d.id, name: d.name, quantity: qty }, cart, ...(cart.within_budget ? {} : { budget_warning: `The total with fees, ₹${cart.total}, is above the user's budget of ₹${user.budget}.` }) };
 }
 
 export async function clearCart(user: User) {
@@ -249,7 +249,7 @@ export async function previewOrder(user: User) {
     confirmation_id: id, expires_at: expires.toISOString(), expires_in_seconds: CONFIRMATION_TTL_MS / 1000,
     restaurant: { id: r.id, name: r.name }, items: cart.items.map((i: any) => ({ dish_id: i.dish_id, name: i.name, quantity: i.quantity, line_total: i.line_total })),
     ...price, eta_minutes: etaMinutes(prep, km), deliver_to: user.address, city: user.city,
-    budget: user.budget, over_budget, needs_second_ok,
+    budget: user.budget, over_budget, needs_second_ok, cart_hash: cart.cart_hash,
     must_ask_user: needs_second_ok
       ? `Show this preview. The total is above ₹${HIGH_VALUE_LIMIT}, so the user must say yes twice; then call place_order with high_value_ack: true.`
       : 'Show this preview and wait for the user to say yes before calling place_order.',
