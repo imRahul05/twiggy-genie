@@ -30,6 +30,15 @@ Optional `.env.local` (see `.env.example`):
 
 With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. It also finishes the turn when the model is rate limited, times out or stops without an answer. `POST /api/genie/chat` accepts `"provider": "rules"` to force it.
 
+### Knows food, and knows you
+
+- **One word can mean several things.** "Sweet" gets a choice between chilled, syrupy, chocolatey and dry, with a line on what each is like. "Dry", "the cold one" or "something else" then narrows it. The same works for spicy, paneer, chicken, biryani, Chinese, dinner and so on (`src/lib/genie/taste.ts` describes all 46 dishes in the dataset).
+- **Moods and moments.** "Something with chai", "not feeling well", "finger food for the match", "I had a heavy lunch".
+- **Honest about what isn't there.** Nobody in the dataset sells soan papdi or pizza, so Genie says so and offers the closest dish. If the closest one is unsafe, it says that too: "Peanut Chikki has peanut, so I left it out."
+- **Personal.** Past orders decide what comes first ("You've had this before"). They only change the order, never what is safe.
+- **Hears a no.** "Not custard", "bored of dal", "they don't eat spicy food".
+- The model is told only about dishes this user can eat and order now. If it still names another dish, code replaces the reply.
+
 ### Fast, and drawn with OpenUI
 
 - **Code answers what code can.** "Make it two", "something cheaper", tapping a dish, the bill, tracking, cancelling and refusing an unsafe dish never call the model.
@@ -111,7 +120,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 30 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, and cards that OpenUI parses back without errors.
+`npm test` runs 43 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, telling kinds of food apart, putting past orders first, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
@@ -155,6 +164,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 - 24 Dec, Claude Code: moved the 3D landing page into the repo and converted it to Next.js components. Checked in a browser at desktop and phone sizes, which exposed a loading screen that stayed stuck on `/#guardrails`.
 - 25 Dec, Claude Code: ran the evals on the real model, read the failed conversations, and wrote the offline fallback, its tests and the eval notes above. The first rerun looked like 37/40, but 29 of those tasks had been rate limited and finished by the offline planner, so it was discarded and rerun slowly.
 - 25 Dec, Claude Code: tested the app as a customer in a browser, rebuilt the chat, orders and profile screens around that, added OpenUI cards, and moved clear requests from the model into code. Browser checks caught problems the evals missed: an invented price, a false "Order confirmed!", "biryani" matching a restaurant called Biryani Express, and "within 30 minutes" read as ₹30.
+- 25 Dec, Claude Code: taught Genie the kinds of food and past orders. Trying it on the real model showed that a dish list in the prompt made the model suggest food without searching, including a chicken roll to a vegetarian. The list now holds only safe dishes, and code checks every dish a reply names.
 
 ## Walkthrough answers
 
@@ -166,7 +176,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 
 ```
 src/lib/         db (Postgres/PGlite + seed), users (auth, tokens), commerce (search, cart, preview, place, simulator),
-                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, quick, rules, llm, nlu, ui)
+                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, quick, rules, taste, llm, nlu, ui)
 src/app/api/     mcp, eval/token, auth/*, me, tokens, v1/[...path] (REST), genie/chat (NDJSON stream), orders/[id]/stream (SSE)
 src/app/         /app (Genie), /login, /signup, /profile, /orders;  (landing)/ is the landing page at /
 src/components/genie/     chat cards (OpenUI library), cart, voice, order progress
