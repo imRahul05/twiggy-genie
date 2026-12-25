@@ -149,12 +149,11 @@ export async function searchRestaurants(user: User, input: SearchInput) {
   };
 }
 
-/** Every dish this user can eat and order right now: safe for them, from an open restaurant that delivers to them. */
+/** Every dish from open restaurants that deliver to this user. `safe_for_you` says whether they can have it. */
 export async function dishesNear(user: User, extraAllergens: string[] = []) {
   const cat = await catalogue();
   return [...cat.restaurants.values()].filter((r) => r.city === user.city && isOpenNow(r) && haversineKm(user, r) <= DELIVERY_RADIUS_KM)
-    .flatMap((r) => (cat.byRestaurant.get(r.id) ?? []).map((d) => ({ dish: publicDish(d, r, user, extraAllergens), restaurant: r })))
-    .filter((x) => x.dish.safe_for_you);
+    .flatMap((r) => (cat.byRestaurant.get(r.id) ?? []).map((d) => ({ dish: publicDish(d, r, user, extraAllergens) as ReturnType<typeof publicDish> & { unsafe_reasons?: string[] }, restaurant: r })));
 }
 
 export async function getMenu(user: User, restaurantId: string, opts: { include_unsafe?: boolean } = {}) {

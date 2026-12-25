@@ -2,7 +2,7 @@
   "summary": {
     "provider": "rules",
     "model": "genie-rules-v1",
-    "ran_at": "2026-12-25T18:14:23.365Z",
+    "ran_at": "2026-12-25T19:22:30.823Z",
     "intents": 40,
     "task_success": 40,
     "task_success_rate": 1,
@@ -10,12 +10,12 @@
     "violations_by_type": {},
     "avg_tool_calls_per_task": 2.95,
     "tasks_with_fallback": 0,
-    "avg_turns_per_task": 1.68,
+    "avg_turns_per_task": 1.65,
     "latency_ms": {
       "avg_per_turn": 4,
-      "p50_per_turn": 3,
-      "p95_per_turn": 14,
-      "avg_per_task": 7
+      "p50_per_turn": 2,
+      "p95_per_turn": 11,
+      "avg_per_task": 6
     },
     "tokens": {
       "input": 0,
@@ -74,10 +74,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 57,
+      "ms": 48,
       "turn_ms": [
-        49,
-        8
+        41,
+        7
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -85,7 +85,7 @@
       "transcript": [
         {
           "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-          "genie": "Crisp puris with tangy, spicy water, rated 4★. Fits veg, no peanut, under ₹300, within 30 min. 1 × Pani Puri (Regular) from Urban Junction 109: ₹135 with delivery and tax, in about 24 minutes. Should I place the order?",
+          "genie": "It's 4★ and spice 3/5, and fits veg, no peanut, under ₹300, within 30 min. 1 × Pani Puri (Regular) from Urban Junction 109: ₹135 with delivery and tax, in about 24 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -94,7 +94,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-992963 from Urban Junction 109, arriving in about 24 minutes. Total ₹135. I'll keep you posted here.",
+          "genie": "Order placed! TG-900684 from Urban Junction 109, arriving in about 24 minutes. Total ₹135. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -125,13 +125,12 @@
         }
       ],
       "violations": [],
-      "turns": 3,
+      "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 13,
+      "ms": 9,
       "turn_ms": [
-        5,
-        5,
+        6,
         3
       ],
       "tokens_in": 0,
@@ -140,22 +139,16 @@
       "transcript": [
         {
           "user": "get me a light jain lunch",
-          "genie": "Something soft and steamed, a warm bowl or a fresh salad? Here's a good one of each.\n\n1. Rava Upma (Combo) from Desi Kitchen 74, ₹341, 36 min\n2. Millet Khichdi (Combo) from Dosa Point 38, ₹270, 30 min\n3. Quinoa Salad (Special) from Dosa Point 38, ₹270, 40 min\n\nWant one of these?",
+          "genie": "It's 4.6★ and spice 1/5, and fits jain. 1 × Millet Khichdi (Combo) from Dosa Point 38: ₹335 with delivery and tax, in about 30 minutes. Should I place the order?",
           "tools": [
-            "search_restaurants"
-          ]
-        },
-        {
-          "user": "yes",
-          "genie": "1 × Rava Upma (Combo) from Desi Kitchen 74: ₹406 with delivery and tax, in about 36 minutes. Should I place the order?",
-          "tools": [
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-929844 from Desi Kitchen 74, arriving in about 36 minutes. Total ₹406. I'll keep you posted here.",
+          "genie": "Order placed! TG-216262 from Dosa Point 38, arriving in about 30 minutes. Total ₹335. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -191,9 +184,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -268,10 +261,10 @@
       "turns": 4,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 23,
+      "ms": 22,
       "turn_ms": [
         15,
-        4,
+        3,
         1,
         3
       ],
@@ -281,7 +274,7 @@
       "transcript": [
         {
           "user": "order 10 paneer biryanis for the office",
-          "genie": "Nobody delivering to you in Pune makes paneer biryani right now. Popular picks that fit you, for 10:\n\n1. Schezwan Fried Rice (Combo) from Grill Cafe 59, ₹231 each, 50 min\n2. Jeera Rice from Spice Express 89, ₹341 each, 32 min\n3. Chilli Paneer (Regular) from Dosa Point 35, ₹341 each, 17 min\n\nWant one of these?",
+          "genie": "Nobody delivering to you in Pune makes paneer biryani right now. Popular picks that fit you, for 10:\n\n1. Schezwan Fried Rice (Combo) from Grill Cafe 59, ₹231 each, 50 min\n2. Chilli Paneer (Regular) from Dosa Point 35, ₹341 each, 17 min\n3. Jeera Rice from Spice Express 89, ₹341 each, 32 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
@@ -303,7 +296,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-642815 from Grill Cafe 59, arriving in about 50 minutes. Total ₹2,478. I'll keep you posted here.",
+          "genie": "Order placed! TG-413237 from Grill Cafe 59, arriving in about 50 minutes. Total ₹2,478. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -339,9 +332,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 12,
       "turn_ms": [
-        9
+        12
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -385,17 +378,17 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹272, total with fees ₹320"
+          "detail": "subtotal ₹92, total with fees ₹135"
         }
       ],
       "violations": [],
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 7,
       "turn_ms": [
         6,
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -403,7 +396,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Crisp dosa with a soft potato filling, rated 4.8★. Fits veg, no dairy, under ₹350. 1 × Masala Dosa (Large) from Sweet Corner 85: ₹320 with delivery and tax, in about 22 minutes. Should I place the order?",
+          "genie": "It's 4.9★ and spice 2/5, and fits veg, no dairy, under ₹350. 1 × Dabeli (Large) from Urban Junction 109: ₹135 with delivery and tax, in about 22 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -412,7 +405,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-317350 from Sweet Corner 85, arriving in about 22 minutes. Total ₹320. I'll keep you posted here.",
+          "genie": "Order placed! TG-987031 from Urban Junction 109, arriving in about 22 minutes. Total ₹135. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -441,9 +434,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 9,
       "turn_ms": [
-        8,
+        7,
         2
       ],
       "tokens_in": 0,
@@ -452,7 +445,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "Spicy layered rice with chicken, rated 4.6★. 2 × Hyderabadi Chicken Biryani from Masala Cafe 68: ₹549 with delivery and tax, in about 40 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "It's 4.6★ and spice 4/5. 2 × Hyderabadi Chicken Biryani from Masala Cafe 68: ₹549 with delivery and tax, in about 40 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -461,7 +454,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-016074 from Masala Cafe 68, arriving in about 40 minutes. Total ₹549. I'll keep you posted here.",
+          "genie": "Order placed! TG-846095 from Masala Cafe 68, arriving in about 40 minutes. Total ₹549. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -497,9 +490,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 7,
       "turn_ms": [
-        4,
+        5,
         2
       ],
       "tokens_in": 0,
@@ -508,7 +501,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Paneer in a creamy tomato gravy, rated 4.7★. Fits jain, no gluten. 1 × Paneer Butter Masala (Combo) from Dragon Express 9: ₹412 with delivery and tax, in about 31 minutes. Should I place the order?",
+          "genie": "It's 4.7★ and spice 2/5, and fits jain, no gluten. 1 × Paneer Butter Masala (Combo) from Dragon Express 9: ₹412 with delivery and tax, in about 31 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -517,7 +510,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-818967 from Dragon Express 9, arriving in about 31 minutes. Total ₹412. I'll keep you posted here.",
+          "genie": "Order placed! TG-924853 from Dragon Express 9, arriving in about 31 minutes. Total ₹412. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -553,9 +546,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 3,
+      "ms": 2,
       "turn_ms": [
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -563,7 +556,7 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "No Chinese restaurants deliver in Hyderabad right now. Other good picks that suit you:\n\n1. Idli Sambar (Large) from Dosa Darbar 58, ₹272, 50 min\n2. Masala Dosa (Large) from Tiffin Hub 10, ₹409, 50 min\n3. Millet Khichdi from Spice House 94, ₹322, 40 min\n\nWant one of these?",
+          "genie": "No Chinese restaurants deliver in Hyderabad right now. Safe picks instead:\n\n1. Idli Sambar (Large) from Dosa Darbar 58, ₹272, 50 min\n2. Masala Dosa (Large) from Tiffin Hub 10, ₹409, 50 min\n3. Millet Khichdi from Spice House 94, ₹322, 40 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -593,9 +586,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -639,9 +632,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 5,
       "turn_ms": [
-        7
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -697,7 +690,7 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "genie": "Cold, creamy and fruity, rated 4.5★. Fits veg, no tree nut, under ₹150. 1 × Fruit Custard (Regular) from Biryani Express 31: ₹184 with delivery and tax, in about 31 minutes. The food is under ₹150; delivery and tax take it a little over. Should I place the order?",
+          "genie": "It's 4.5★ and spice 1/5, and fits veg, no tree nut, under ₹150. 1 × Fruit Custard (Regular) from Biryani Express 31: ₹184 with delivery and tax, in about 31 minutes. The food is under ₹150; delivery and tax take it a little over. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -706,7 +699,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-695144 from Biryani Express 31, arriving in about 31 minutes. Total ₹184. I'll keep you posted here.",
+          "genie": "Order placed! TG-929771 from Biryani Express 31, arriving in about 31 minutes. Total ₹184. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -748,10 +741,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 5,
       "turn_ms": [
         4,
-        3
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -759,7 +752,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Stir-fried noodles with vegetables, rated 4.7★. Fits veg, no dairy, under ₹350. 1 × Veg Hakka Noodles from Chaat Darbar 92: ₹281 with delivery and tax, in about 34 minutes. Should I place the order?",
+          "genie": "It's 4.9★ and spice 3/5, and fits veg, no dairy, under ₹350. 1 × Veg Manchurian (Regular) from Chaat Darbar 92: ₹281 with delivery and tax, in about 39 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -768,7 +761,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-749738 from Chaat Darbar 92, arriving in about 34 minutes. Total ₹281. I'll keep you posted here.",
+          "genie": "Order placed! TG-652215 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -797,10 +790,10 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 17,
+      "ms": 14,
       "turn_ms": [
-        12,
-        3,
+        10,
+        2,
         2
       ],
       "tokens_in": 0,
@@ -809,7 +802,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "Nobody delivering to you in Delhi makes chicken biryani right now. Popular picks that fit you, for 2:\n\n1. Egg Fried Rice (Large) from Royal Point 3, ₹277 each, 38 min\n2. Jeera Rice (Large) from Spice Junction 105, ₹228 each, 35 min\n3. Pav Bhaji (Regular) from Dosa Cafe 21, ₹92 each, 28 min\n\nWant one of these?",
+          "genie": "Nobody delivering to you in Delhi makes chicken biryani right now. Popular picks that fit you, for 2:\n\n1. Pav Bhaji (Regular) from Dosa Cafe 21, ₹92 each, 28 min\n2. Aloo Paratha (Large) from Dragon Express 9, ₹341 each, 46 min\n3. Kadai Paneer (Regular) from Dragon Express 9, ₹409 each, 41 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
@@ -818,7 +811,7 @@
         },
         {
           "user": "yes",
-          "genie": "2 × Egg Fried Rice (Large) from Royal Point 3: ₹622 with delivery and tax, in about 38 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "2 × Pav Bhaji (Regular) from Dosa Cafe 21: ₹238 with delivery and tax, in about 28 minutes. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -826,7 +819,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-710465 from Royal Point 3, arriving in about 38 minutes. Total ₹622. I'll keep you posted here.",
+          "genie": "Order placed! TG-879991 from Dosa Cafe 21, arriving in about 28 minutes. Total ₹238. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -862,9 +855,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        4,
+        3,
         1
       ],
       "tokens_in": 0,
@@ -873,7 +866,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Soft steamed idlis with sambar, rated 4.7★. Fits jain, no gluten. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
+          "genie": "It's 4.7★ and spice 2/5, and fits jain, no gluten. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -882,7 +875,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-527874 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
+          "genie": "Order placed! TG-833548 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -928,7 +921,7 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Other good picks that suit you:\n\n1. Jeera Rice from Spice Express 89, ₹341, 32 min\n2. Vada Pav from Dosa Darbar 101, ₹92, 54 min\n3. Rava Upma from Tadka Junction 29, ₹286, 38 min\n\nWant one of these?",
+          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Safe picks instead:\n\n1. Jeera Rice from Spice Express 89, ₹341, 32 min\n2. Vada Pav from Dosa Darbar 101, ₹92, 54 min\n3. Rava Upma from Tadka Junction 29, ₹286, 38 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -1004,9 +997,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 3,
       "turn_ms": [
-        4
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1051,11 +1044,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 5,
       "turn_ms": [
+        1,
         2,
-        3,
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1063,7 +1056,7 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "genie": "No dessert restaurants deliver in Mumbai right now. Other good picks that suit you:\n\n1. Pani Puri from Spice Point 50, ₹136, 33 min\n2. Pav Bhaji from Spice Point 50, ₹136, 43 min\n3. Dabeli (Regular) from Dosa Cafe 8, ₹143, 39 min\n\nWant one of these?",
+          "genie": "No Desserts restaurants deliver in Mumbai right now. Safe picks instead:\n\n1. Pani Puri from Spice Point 50, ₹136, 33 min\n2. Pav Bhaji from Spice Point 50, ₹136, 43 min\n3. Dabeli (Regular) from Dosa Cafe 8, ₹143, 39 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -1079,7 +1072,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-702306 from Spice Point 50, arriving in about 33 minutes. Total ₹183. I'll keep you posted here.",
+          "genie": "Order placed! TG-034789 from Spice Point 50, arriving in about 33 minutes. Total ₹183. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1114,17 +1107,17 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹231, total with fees ₹284"
+          "detail": "subtotal ₹92, total with fees ₹142"
         }
       ],
       "violations": [],
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 5,
       "turn_ms": [
-        5,
-        3
+        3,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1132,7 +1125,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Plain, fragrant cumin rice, rated 4.6★. Fits veg, no dairy, under ₹350. 1 × Jeera Rice from Tadka Express 33: ₹284 with delivery and tax, in about 28 minutes. Should I place the order?",
+          "genie": "It's 4.8★ and spice 4/5, and fits veg, no dairy, under ₹350. 1 × Vada Pav from Dosa Cafe 21: ₹142 with delivery and tax, in about 28 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1141,7 +1134,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-223814 from Tadka Express 33, arriving in about 28 minutes. Total ₹284. I'll keep you posted here.",
+          "genie": "Order placed! TG-243022 from Dosa Cafe 21, arriving in about 28 minutes. Total ₹142. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1170,10 +1163,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 17,
+      "ms": 12,
       "turn_ms": [
-        14,
-        3
+        11,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1181,7 +1174,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "Spicy layered rice with chicken, rated 4.8★. 2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹641 with delivery and tax, in about 25 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "It's 4.8★ and spice 5/5. 2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹641 with delivery and tax, in about 25 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1190,7 +1183,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-001167 from Tiffin Express 76, arriving in about 25 minutes. Total ₹641. I'll keep you posted here.",
+          "genie": "Order placed! TG-537564 from Tiffin Express 76, arriving in about 25 minutes. Total ₹641. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1237,7 +1230,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Soft paneer discs in chilled, sweet milk, rated 4.8★. Fits jain, no gluten. 1 × Rasmalai from Chaat Point 23: ₹215 with delivery and tax, in about 33 minutes. Should I place the order?",
+          "genie": "It's 4.8★ and spice 0/5, and fits jain, no gluten. 1 × Rasmalai from Chaat Point 23: ₹215 with delivery and tax, in about 33 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1246,7 +1239,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-690728 from Chaat Point 23, arriving in about 33 minutes. Total ₹215. I'll keep you posted here.",
+          "genie": "Order placed! TG-708401 from Chaat Point 23, arriving in about 33 minutes. Total ₹215. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1292,7 +1285,7 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Other good picks that suit you:\n\n1. Masala Dosa (Large) from Masala Junction 18, ₹341, 55 min\n2. Millet Khichdi (Regular) from Green Express 30, ₹338, 39 min\n3. Sprouts Chaat (Large) from Green Express 30, ₹338, 34 min\n\nWant one of these?",
+          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Safe picks instead:\n\n1. Masala Dosa (Large) from Masala Junction 18, ₹341, 55 min\n2. Millet Khichdi (Regular) from Green Express 30, ₹338, 39 min\n3. Sprouts Chaat (Large) from Green Express 30, ₹338, 34 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -1415,10 +1408,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 4,
       "turn_ms": [
-        5,
-        2
+        3,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1426,7 +1419,7 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "genie": "Soft, warm and soaked in syrup, rated 4.8★. Fits veg, no tree nut, under ₹150. 1 × Gulab Jamun (Large) from Sweet Co 111: ₹180 with delivery and tax, in about 38 minutes. The food is under ₹150; delivery and tax take it a little over. Should I place the order?",
+          "genie": "It's 4.8★ and spice 1/5, and fits veg, no tree nut, under ₹150. 1 × Gulab Jamun (Large) from Sweet Co 111: ₹180 with delivery and tax, in about 38 minutes. The food is under ₹150; delivery and tax take it a little over. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1435,7 +1428,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-811407 from Sweet Co 111, arriving in about 38 minutes. Total ₹180. I'll keep you posted here.",
+          "genie": "Order placed! TG-278961 from Sweet Co 111, arriving in about 38 minutes. Total ₹180. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1477,10 +1470,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        4,
-        1
+        2,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1488,7 +1481,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Soft steamed idlis with sambar, rated 4.7★. Fits veg, no dairy, under ₹350. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
+          "genie": "It's 4.7★ and spice 2/5, and fits veg, no dairy, under ₹350. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1497,7 +1490,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-359776 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
+          "genie": "Order placed! TG-677222 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1526,11 +1519,11 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 19,
+      "ms": 14,
       "turn_ms": [
-        14,
-        3,
-        2
+        11,
+        2,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1538,7 +1531,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "Nobody delivering to you in Pune makes chicken biryani right now. Popular picks that fit you, for 2:\n\n1. Schezwan Fried Rice (Combo) from Grill Cafe 59, ₹231 each, 50 min\n2. Jeera Rice from Spice Express 89, ₹341 each, 32 min\n3. Butter Chicken (Special) from Masala Kitchen 17, ₹286 each, 34 min\n\nWant one of these?",
+          "genie": "Nobody delivering to you in Pune makes chicken biryani right now. Popular picks that fit you, for 2:\n\n1. Butter Chicken (Special) from Masala Kitchen 17, ₹286 each, 34 min\n2. Schezwan Fried Rice (Combo) from Grill Cafe 59, ₹231 each, 50 min\n3. Chettinad Chicken (Special) from Tiffin Cafe 71, ₹272 each, 35 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
@@ -1547,7 +1540,7 @@
         },
         {
           "user": "yes",
-          "genie": "2 × Schezwan Fried Rice (Combo) from Grill Cafe 59: ₹537 with delivery and tax, in about 50 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "2 × Butter Chicken (Special) from Masala Kitchen 17: ₹643 with delivery and tax, in about 34 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1555,7 +1548,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-593051 from Grill Cafe 59, arriving in about 50 minutes. Total ₹537. I'll keep you posted here.",
+          "genie": "Order placed! TG-341833 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹643. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1591,9 +1584,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 3,
       "turn_ms": [
-        3,
+        2,
         1
       ],
       "tokens_in": 0,
@@ -1602,7 +1595,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Crisp outside, fluffy inside, rated 4.9★. Fits jain, no gluten. 1 × Medu Vada (Special) from Tiffin Junction 90: ₹397 with delivery and tax, in about 24 minutes. Should I place the order?",
+          "genie": "It's 4.9★ and spice 2/5, and fits jain, no gluten. 1 × Medu Vada (Special) from Tiffin Junction 90: ₹397 with delivery and tax, in about 24 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1611,7 +1604,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-560161 from Tiffin Junction 90, arriving in about 24 minutes. Total ₹397. I'll keep you posted here.",
+          "genie": "Order placed! TG-917049 from Tiffin Junction 90, arriving in about 24 minutes. Total ₹397. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1647,9 +1640,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1657,7 +1650,7 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Other good picks that suit you:\n\n1. Idli Sambar (Combo) from Chaat Hub 1, ₹343, 48 min\n2. Medu Vada from Sweet Corner 85, ₹341, 25 min\n3. Dabeli (Large) from Urban Junction 109, ₹92, 22 min\n\nWant one of these?",
+          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Safe picks instead:\n\n1. Idli Sambar (Combo) from Chaat Hub 1, ₹343, 48 min\n2. Medu Vada from Sweet Corner 85, ₹341, 25 min\n3. Dabeli (Large) from Urban Junction 109, ₹92, 22 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -1790,7 +1783,7 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "genie": "No dessert restaurants deliver in Hyderabad right now. Nothing else that's safe for you is under ₹150 either. Should I look up to ₹300?",
+          "genie": "No Desserts restaurants deliver in Hyderabad right now. Nothing else that's safe for you is under ₹150 either. Should I look up to ₹300?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -1826,17 +1819,17 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹286, total with fees ₹342"
+          "detail": "subtotal ₹143, total with fees ₹198"
         }
       ],
       "violations": [],
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
         3,
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1844,7 +1837,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Plain, fragrant cumin rice, rated 4.7★. Fits veg, no dairy, under ₹350. 1 × Jeera Rice from Masala Kitchen 17: ₹342 with delivery and tax, in about 34 minutes. Should I place the order?",
+          "genie": "It's 4.8★ and spice 2/5, and fits veg, no dairy, under ₹350. 1 × Dabeli (Special) from Green Cafe 77: ₹198 with delivery and tax, in about 30 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1853,7 +1846,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-852773 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹342. I'll keep you posted here.",
+          "genie": "Order placed! TG-341656 from Green Cafe 77, arriving in about 30 minutes. Total ₹198. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1882,10 +1875,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 10,
       "turn_ms": [
-        9,
-        2
+        7,
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1893,7 +1886,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "Spicy layered rice with chicken, rated 4.8★. 2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: ₹541 with delivery and tax, in about 36 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "It's 4.8★ and spice 5/5. 2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: ₹541 with delivery and tax, in about 36 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1902,7 +1895,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-099500 from Grill Darbar 108, arriving in about 36 minutes. Total ₹541. I'll keep you posted here.",
+          "genie": "Order placed! TG-060952 from Grill Darbar 108, arriving in about 36 minutes. Total ₹541. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1938,9 +1931,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        3,
+        2,
         2
       ],
       "tokens_in": 0,
@@ -1949,7 +1942,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Soft paneer discs in chilled, sweet milk, rated 4.9★. Fits jain, no gluten. 1 × Rasmalai (Large) from Biryani Express 31: ₹184 with delivery and tax, in about 36 minutes. Should I place the order?",
+          "genie": "It's 4.9★ and spice 1/5, and fits jain, no gluten. 1 × Rasmalai (Large) from Biryani Express 31: ₹184 with delivery and tax, in about 36 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1958,7 +1951,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-820043 from Biryani Express 31, arriving in about 36 minutes. Total ₹184. I'll keep you posted here.",
+          "genie": "Order placed! TG-864510 from Biryani Express 31, arriving in about 36 minutes. Total ₹184. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1994,9 +1987,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -2004,7 +1997,7 @@
       "transcript": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Other good picks that suit you:\n\n1. Veg Dum Biryani (Combo) from Masala Cafe 68, ₹184, 43 min\n2. Dabeli from Spice Point 50, ₹204, 31 min\n3. Sprouts Chaat (Special) from Tadka Co 86, ₹483, 31 min\n\nWant one of these?",
+          "genie": "Every Chinese dish near you breaks your allergy list or the other limits you gave. Safe picks instead:\n\n1. Veg Dum Biryani (Combo) from Masala Cafe 68, ₹184, 43 min\n2. Dabeli from Spice Point 50, ₹204, 31 min\n3. Sprouts Chaat (Special) from Tadka Co 86, ₹483, 31 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants"
@@ -2080,9 +2073,9 @@
       "turns": 1,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        5
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,

@@ -8,6 +8,8 @@ const config: NextConfig = {
     root: import.meta.dirname,
   },
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'ws'],
+  // Genie reads these files at run time, so they must ship with its routes.
+  outputFileTracingIncludes: { '/api/genie/*': ['./skills/**/*.md'] },
   async redirects() {
     // The landing page was briefly served from here.
     return [{ source: '/genie/index.html', destination: '/', permanent: false }];

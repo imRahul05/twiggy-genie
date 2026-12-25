@@ -4,10 +4,9 @@ import { connectInProcess } from '../mcp/server';
 import { HIGH_VALUE_LIMIT, catalogue, viewCart } from '../commerce';
 import { isYes, isNo, parse, isHinglish, Parsed } from './nlu';
 import { ChatLine, DishCard, GenieEvent, GenieState, TurnStats } from './types';
-import { addAndPreview, rulesPlanner, dishVocab, showPreview } from './rules';
+import { addAndPreview, offerMore, rulesPlanner, dishVocab, showPreview } from './rules';
 import { isQuick } from './quick';
 import { composeUi, UiParts } from './ui';
-import { noteFor } from './taste';
 import { llmPlanner, pickProvider } from './llm';
 
 export interface ToolOutcome { ok: boolean; data: any; error?: { code: string; message: string; [k: string]: unknown } }
@@ -21,6 +20,8 @@ export interface TurnCtx {
   seen: Map<string, DishCard>;
   /** Everything this user could order right now, set before a model runs. */
   near?: DishCard[];
+  /** The food this turn is about, and what was already shown for it. */
+  topic?: { words: string[]; cuisine?: string; shown: string[]; answering: boolean; more: boolean };
   stats: TurnStats;
   emit: (e: GenieEvent) => void;
   call: (name: string, args?: Record<string, unknown>, opts?: { fromCode?: boolean }) => Promise<ToolOutcome>;
@@ -103,7 +104,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
       for (const chunk of t.match(/\S+\s*|\s+/g) ?? []) emit({ t: 'text', delta: chunk });
     },
     options: (o) => emit({ t: 'options', options: o }),
-    dishes: (cards) => { const d = cards.map((c) => ({ ...c, note: c.note ?? noteFor(c.name) })); if (d.length) { emit({ t: 'dishes', dishes: d }); showUi({ dishes: d }); } },
+    dishes: (d) => { if (d.length) { emit({ t: 'dishes', dishes: d }); showUi({ dishes: d }); } },
     call: async (name, args = {}, o = {}) => {
       // ---- code guards around every tool call ----
       const block = (why: string, message: string): ToolOutcome => {
@@ -162,7 +163,12 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
 
   try {
     emit({ t: 'status', state: 'thinking' });
-    const tapped = opts.dishId ? (await dishCards([opts.dishId]))[0] : undefined;
+    // A button from Genie's last question that stands for one dish works like a tap on that dish's card.
+    const answer = answerTo(state.asked, msg);
+    const tapId = opts.dishId ?? answer;
+    const tapped = tapId ? (await dishCards([tapId]))[0] : undefined;
+    // "The crunchy one" said about Genie's own pick means instead of it, not as well.
+    if (tapped && !opts.dishId && state.picked && state.picked !== tapped.id) await ctx.call('add_to_cart', { dish_id: state.picked, quantity: 0, set_quantity: true }, { fromCode: true });
     const handled = tapped ? await addTapped(ctx, tapped) : await confirmationPath(ctx);
     if (!handled) {
       if (provider.name === 'rules' || (await isQuick(ctx, userParsed))) await rulesPlanner(ctx);
@@ -178,7 +184,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
           // If the model already cancelled or changed the cart, report that. Planning again would repeat it.
           if (cancelled) ctx.say(`Cancelled ${cancelled.code}. ${cancelled.refund ?? ''}`.trim());
           else if (cartChanged) await showPreview(ctx);
-          else await rulesPlanner(ctx);
+          else if (!offerMore(ctx)) await rulesPlanner(ctx);
         }
       }
     }
@@ -191,7 +197,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
   } finally {
     stats.ms = Date.now() - started;
     stats.asked_question = /\?\s*$/.test(reply.trim()) || state.awaiting === 'clarify';
-    messages.push({ role: 'assistant', text: reply, at: new Date().toISOString(), ...(uiText ? { ui: uiText } : {}), meta: { tools: stats.tool_calls, provider: stats.fell_back ? 'rules' : stats.provider } });
+    messages.push({ role: 'assistant', text: reply, at: new Date().toISOString(), ...(uiText ? { ui: uiText } : {}), meta: { ...(state.asked && state.awaiting === 'clarify' ? { choices: state.asked.choices.map((c) => c.label) } : {}), tools: stats.tool_calls, provider: stats.fell_back ? 'rules' : stats.provider } });
     await saveSession(user.id, messages, state);
     await mcp.close();
     emit({ t: 'done', stats, pending: state.pending?.cart_hash ?? null });
@@ -247,16 +253,28 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
   return true;
 }
 
+/** Which of the dishes in Genie's last question a short answer like "dry" or "the cold one" means. Undefined unless exactly one fits. */
+export function answerTo(asked: GenieState['asked'], msg: string): string | undefined {
+  const words = (t: string) => t.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const open = (asked?.choices ?? []).filter((c) => c.dish_id);
+  const tapped = open.find((c) => c.label.toLowerCase() === msg.trim().toLowerCase());
+  if (tapped) return tapped.dish_id;
+  const said = words(msg).filter((w) => !/^(the|a|one|ones|wala|wali|please|and|i|want|some|something|give|me)$/.test(w));
+  if (!said.length || said.length > 4) return undefined;
+  const fits = open.filter((c) => { const has = new Set(words(`${c.label} ${c.about ?? ''}`)); return said.every((w) => has.has(w)); });
+  return fits.length === 1 ? fits[0].dish_id : undefined;
+}
+
 export const toCard = (d: any, r: any): DishCard => ({
   id: d.id, name: d.name, restaurant: r.name, restaurant_id: r.id, price: d.price, eta_minutes: d.eta_minutes,
-  spice_level: d.spice_level, veg_type: d.veg_type, rating: d.rating, cuisine: r.cuisine, note: noteFor(d.name),
+  spice_level: d.spice_level, veg_type: d.veg_type, rating: d.rating, cuisine: r.cuisine,
 });
 
 /** The user tapped "Add" on a card: add exactly that dish. The cart tool still checks diet, allergens, opening hours and distance. */
 async function addTapped(ctx: TurnCtx, dish: DishCard): Promise<boolean> {
   const { state } = ctx;
   const qty = state.offered?.some((d) => d.id === dish.id) ? state.offeredQty ?? 1 : 1;
-  state.offered = undefined; state.offeredQty = undefined; state.offeredByModel = undefined; state.craving = undefined; state.picked = undefined;
+  state.offered = undefined; state.offeredQty = undefined; state.offeredByModel = undefined; state.asked = undefined; state.asks = 0; state.picked = undefined;
   const before = await viewCart(ctx.user);
   const swapped = before.restaurant && before.restaurant.id !== dish.restaurant_id;
   await addAndPreview(ctx, dish, qty, swapped ? `One order comes from one restaurant, so I replaced your ${before.restaurant!.name} cart.` : '');

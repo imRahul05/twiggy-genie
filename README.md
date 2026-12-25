@@ -30,19 +30,26 @@ Optional `.env.local` (see `.env.example`):
 
 With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. It also finishes the turn when the model is rate limited, times out or stops without an answer. `POST /api/genie/chat` accepts `"provider": "rules"` to force it.
 
-### Knows food, and knows you
+### Skills: how Genie understands and asks
 
-- **One word can mean several things.** "Sweet" gets a choice between chilled, syrupy, chocolatey and dry, with a line on what each is like. "Dry", "the cold one" or "something else" then narrows it. The same works for spicy, paneer, chicken, biryani, Chinese, dinner and so on (`src/lib/genie/taste.ts` describes all 46 dishes in the dataset).
-- **Moods and moments.** "Something with chai", "not feeling well", "finger food for the match", "I had a heavy lunch".
-- **Honest about what isn't there.** Nobody in the dataset sells soan papdi or pizza, so Genie says so and offers the closest dish. If the closest one is unsafe, it says that too: "Peanut Chikki has peanut, so I left it out."
-- **Personal.** Past orders decide what comes first ("You've had this before"). They only change the order, never what is safe.
-- **Hears a no.** "Not custard", "bored of dal", "they don't eat spicy food".
-- The model is told only about dishes this user can eat and order now. If it still names another dish, code replaces the reply.
+Genie's judgment lives in short markdown files, not in code: `skills/<name>/SKILL.md`. The model reads them before every reply, together with the live menu for this user. **To teach Genie something new, add or edit a file.** No code change.
+
+- `understand-the-craving`: what "sweet", "something with chai" or "not feeling well" could mean, and when it is clear enough to act.
+- `ask-a-follow-up`: one short question with 2 to 4 truly different choices. The model writes the question and the choices with the `ask_user` tool. "Sweet" might get chilled and creamy, soft and syrupy, dry and crunchy.
+- `make-it-personal`: past orders and time of day.
+- `be-honest-about-the-menu`: say when nobody sells it or it isn't safe, then offer the closest.
+
+What stays in code, because a prompt can be talked out of a rule:
+
+- The model only sees dishes that are safe, open and nearby. Choices with any other dish are dropped, and prices and times on the cards come from the database.
+- A short answer ("dry", "the cold one") that fits exactly one choice picks that dish at once, without the model.
+- If the request already settles it (a budget, a time, a meal, an allergy, one exact dish) and the model still asks, its best choice goes on the bill and the others stay one tap away.
+- Only a yes to a bill places an order.
 
 ### Fast, and drawn with OpenUI
 
 - **Code answers what code can.** "Make it two", "something cheaper", tapping a dish, the bill, tracking, cancelling and refusing an unsafe dish never call the model.
-- **Fewer model calls for the rest.** Genie runs the first search itself from the limits it parsed, and writes the bill itself once the model has picked.
+- **Fewer model calls for the rest.** The model gets the matching part of the menu up front, so it rarely needs to search, and code writes the bill once it has picked.
 - **Cards are [OpenUI](https://www.openui.com/docs) programs.** The server writes OpenUI Lang from tool results (`src/lib/genie/ui.ts`), saves it with the message, and the browser renders it with Twiggy's own component library (`src/components/genie/library.tsx`). The model never writes cards, so it can't invent a price or a button. If its text states a price or time that isn't in the results, or claims an order that wasn't placed, code replaces it.
 
 ## Get a test token (for the automated tests)
@@ -104,14 +111,14 @@ npx tsx scripts/eval.ts --provider nemotron --pause 5   # real model (needs NVID
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 4 ms / 14 ms | $0 |
-| Offline planner | 20 held-out intents | **20/20** | 0 | 3.2 | 7 ms / 20 ms | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 3.7 | 1.4 s / 8.0 s | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 3.6 | 1.1 s / 8.0 s | $0 |
+| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 4 ms / 11 ms | $0 |
+| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 5 ms / 13 ms | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.9 | 1.4 s / 7.9 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 3.1 | 2.2 s / 8.0 s | $0 |
 
 Honest notes:
-- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 21 of the 40 dataset tasks and 7 of the 20 held-out tasks never called the model. It timed out in 7 and 2 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 1 to 3 s at the median, up to 7 s when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 25 Dec.
-- **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave 38/40 and 18/20. Giving Genie its own food knowledge, and turning the model's list of options into a bill when the request was already clear, gave the numbers above.
+- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 22 of the 40 dataset tasks and 8 of the 20 held-out tasks never called the model. It failed or timed out in 3 and 4 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes 4.4 s and 4.6 s at the median on the two sets, longer when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 26 Dec.
+- **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave 38/40 and 18/20. A hardcoded table of what every dish is like gave 40/40 and 20/20, but it only knew what I had typed in. Replacing it with skills and `ask_user` first dropped the score to 19/40 and 11/20, because the model asked about everything. Acting when the request already settles it, and explaining instead of swapping when a food isn't safe, gave the numbers above.
 - **Read 40/40 with care.** It is one run, and I fixed failures from earlier runs of both sets, so the held-out set is no longer unseen. New phrasing will still find gaps. Along the way the model once recommended a chicken roll to a vegetarian in a manual test; the evals never caught that, a check in code and a test now do.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
 - "Under ₹300" is checked on the food subtotal. Genie first tries to keep the whole bill (fees and tax) under the limit and says so when it can't.
@@ -120,7 +127,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 43 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, telling kinds of food apart, putting past orders first, and cards that OpenUI parses back without errors.
+`npm test` runs 44 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
@@ -165,18 +172,20 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 - 25 Dec, Claude Code: ran the evals on the real model, read the failed conversations, and wrote the offline fallback, its tests and the eval notes above. The first rerun looked like 37/40, but 29 of those tasks had been rate limited and finished by the offline planner, so it was discarded and rerun slowly.
 - 25 Dec, Claude Code: tested the app as a customer in a browser, rebuilt the chat, orders and profile screens around that, added OpenUI cards, and moved clear requests from the model into code. Browser checks caught problems the evals missed: an invented price, a false "Order confirmed!", "biryani" matching a restaurant called Biryani Express, and "within 30 minutes" read as ₹30.
 - 25 Dec, Claude Code: taught Genie the kinds of food and past orders. Trying it on the real model showed that a dish list in the prompt made the model suggest food without searching, including a chicken roll to a vegetarian. The list now holds only safe dishes, and code checks every dish a reply names.
+- 26 Dec, Claude Code: replaced the food table with skill files and a follow-up question tool. A small model stretches (it offered a dosa as a sweet), so it now has to say whether each choice honestly fits, and code drops the ones that don't.
 
 ## Walkthrough answers
 
 - **Why the confirmation id lives in code**: a prompt can be talked out of a rule; a database row can't. The id is bound to the user, the exact cart hash, 10 minutes and one use, and `place_order` refuses anything else. Genie goes further: the model never gets `place_order`; code places the order only when a preview was shown earlier and the latest message is a yes.
-- **Ask versus act**: Genie acts when the request has something to act on (a dish, cuisine, budget, spice, time, allergen, restaurant, meal or "my usual"). With none of these ("something nice"), or an edit with an empty cart ("make it two"), it asks one question with suggestions. When the request breaks the diet or an allergy, it refuses and offers safe alternatives instead of adding anything.
+- **Ask versus act**: Genie acts when the request has something to act on (a dish, cuisine, budget, spice, time, allergen, restaurant, meal or "my usual"). When only a taste is known ("sweet"), the model asks one question with choices from the menu. With nothing at all ("something nice"), or an edit with an empty cart ("make it two"), it asks one question with suggestions. When the request breaks the diet or an allergy, it refuses and offers safe alternatives instead of adding anything.
 - **One eval failure and what changed**: "10 paneer biryanis for the office" in Pune failed: nobody in Pune serves biryani, so Genie gave up. Now it says so, offers popular safe dishes for 10, and after a pick the ₹2,000 double check kicks in. Also, "egg fried rice" with an egg allergy in Hyderabad slipped past the refusal because no restaurant there serves it; Genie now refuses any request whose dish itself is the allergen, whether or not it's on a menu nearby.
 
 ## Structure
 
 ```
+skills/          what Genie knows about understanding, asking and personalising (markdown the model reads)
 src/lib/         db (Postgres/PGlite + seed), users (auth, tokens), commerce (search, cart, preview, place, simulator),
-                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, quick, rules, taste, llm, nlu, ui)
+                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, quick, rules, skills, taste, llm, nlu, ui)
 src/app/api/     mcp, eval/token, auth/*, me, tokens, v1/[...path] (REST), genie/chat (NDJSON stream), orders/[id]/stream (SSE)
 src/app/         /app (Genie), /login, /signup, /profile, /orders;  (landing)/ is the landing page at /
 src/components/genie/     chat cards (OpenUI library), cart, voice, order progress

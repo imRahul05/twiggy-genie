@@ -2,7 +2,6 @@
 // Handles English and common Hinglish.
 import { normaliseAllergen } from '../safety';
 import { normaliseCuisine } from '../commerce';
-import { Craving, readCraving } from './taste';
 
 const clean = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}₹'\s.,?!-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
@@ -38,7 +37,7 @@ export function wordNum(w?: string): number | undefined {
 export const HINGLISH = /\b(kuch|kya|hai|karo|kar do|chahiye|jaldi|teekha|tikha|mein|ke under|se kam|wala|wali|bhai|yaar|haan|nahi|aur|bhi|khana|meetha|phir se|dobara|ruko|accha|achha|thoda|bahut|kam)\b/;
 export const isHinglish = (s: string) => HINGLISH.test(clean(s));
 
-export interface Parsed extends Craving {
+export interface Parsed {
   raw: string;
   dishWords: string[];
   /** Foods they don't want: "not custard", "bored of dal and paneer". */
@@ -114,12 +113,6 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
     const word = dishVocab.has(w) ? w : dishVocab.has(st) ? st : dishVocab.has(w.replace(/s$/, '')) ? w.replace(/s$/, '') : null;
     if (word && !negated.has(w) && !p.dishWords.includes(word)) p.dishWords.push(word);
   }
-  Object.assign(p, readCraving(s, p.cuisine === 'Desserts'));
-  // "Dry and crunchy" and other kind buttons say everything themselves. "Paneer curry" means a paneer gravy and "chaat" a kind of snack: neither is a dish name.
-  if (p.kinds && !p.missing) { p.cuisine = undefined; if (!p.dishWords.every((w) => w === 'chocolate')) p.dishWords = []; }
-  else if (p.dishWords.includes('curry') && !p.dishWords.includes('prawn')) { p.dishWords = p.dishWords.filter((w) => w !== 'curry'); p.kinds ??= ['gravy']; }
-  else if (/\b(gravy|sabzi)\b/.test(s)) p.kinds ??= ['gravy'];
-  else if (p.dishWords.includes('chaat') && !p.dishWords.includes('sprouts')) { p.dishWords = p.dishWords.filter((w) => w !== 'chaat'); p.cuisine = undefined; p.kinds ??= ['tangy']; }
   // quantity
   const q = /\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|ek|do|teen|char|chaar|paanch|das|a couple of|couple of)\s+(?:x\s+)?(?:plates? of\s+|portions? of\s+)?([a-z]+)/.exec(s);
   if (q) {
@@ -147,5 +140,5 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
 }
 
 export function hasFoodSignal(p: Parsed) {
-  return !!(p.dishWords.length || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.allergens.length || p.restaurant || p.usual || p.light || p.jain || p.meal || p.vegOnly || p.kinds || p.mood || p.surprise);
+  return !!(p.dishWords.length || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.allergens.length || p.restaurant || p.usual || p.light || p.jain || p.meal || p.vegOnly);
 }
