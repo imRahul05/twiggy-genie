@@ -17,7 +17,7 @@ const RestaurantInfo = z.object({
 const CartLine = z.object({ dish_id: z.string(), name: z.string(), quantity: z.number(), unit_price: z.number(), line_total: z.number(), veg_type: z.string(), spice_level: z.number(), allergens: z.array(z.string()), prep_minutes: z.number(), safe_for_you: z.boolean() });
 const Cart = z.object({
   restaurant: z.object({ id: z.string(), name: z.string(), cuisine: z.string(), is_open: z.boolean(), distance_km: z.number() }).nullable(),
-  items: z.array(CartLine), item_count: z.number(), subtotal: z.number(), eta_minutes: z.number().optional(), budget: z.number(), within_budget: z.boolean(), cart_hash: z.string(),
+  items: z.array(CartLine), item_count: z.number(), subtotal: z.number(), delivery_fee: z.number(), platform_fee: z.number(), taxes: z.number(), total: z.number(), eta_minutes: z.number().optional(), budget: z.number(), within_budget: z.boolean(), cart_hash: z.string(),
 });
 const Order = z.object({
   order_id: z.string(), code: z.string(), status: z.enum(['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']),
@@ -56,6 +56,7 @@ export function registerTwiggyTools(server: McpServer, resolve: UserResolver) {
       min_rating: z.number().min(0).max(5).optional(), max_eta_minutes: z.number().positive().optional(),
       min_spice: z.number().min(1).max(5).optional(), max_spice: z.number().min(1).max(5).optional(),
       exclude_allergens: AllergenList, open_only: z.boolean().optional().describe('Default true: closed restaurants are left out'),
+      dishes: z.array(z.string().max(60)).max(20).optional().describe('Only these dishes, by name, e.g. ["Gulab Jamun", "Rasmalai"]. Use it to compare several dishes in one search'),
       limit: z.number().int().min(1).max(20).optional(),
     }),
     outputSchema: z.object({
@@ -86,7 +87,7 @@ export function registerTwiggyTools(server: McpServer, resolve: UserResolver) {
 
   server.registerTool('view_cart', {
     title: 'View the cart',
-    description: "The user's current cart: items, subtotal, ETA and whether it is within their budget.",
+    description: "The user's current cart: items, subtotal, fees, total, ETA and whether it is within their budget.",
     inputSchema: z.object({}),
     outputSchema: Cart,
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -100,7 +101,7 @@ export function registerTwiggyTools(server: McpServer, resolve: UserResolver) {
       confirmation_id: z.string(), expires_at: z.string(), expires_in_seconds: z.number(), restaurant: z.object({ id: z.string(), name: z.string() }),
       items: z.array(z.object({ dish_id: z.string(), name: z.string(), quantity: z.number(), line_total: z.number() })),
       subtotal: z.number(), delivery_fee: z.number(), platform_fee: z.number(), taxes: z.number(), total: z.number(), eta_minutes: z.number(),
-      deliver_to: z.string(), city: z.string(), budget: z.number(), over_budget: z.boolean(), needs_second_ok: z.boolean(), must_ask_user: z.string(),
+      deliver_to: z.string(), city: z.string(), budget: z.number(), over_budget: z.boolean(), needs_second_ok: z.boolean(), cart_hash: z.string(), must_ask_user: z.string(),
     }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   }, wrap(resolve, (u) => C.previewOrder(u)));

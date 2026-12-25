@@ -18,9 +18,10 @@ const provider = pickProvider(arg('provider'));
 const limit = Number(arg('limit', '40'));
 const only = arg('ids')?.split(',').map(Number);
 const set = arg('set', 'dataset');
+const pause = Number(arg('pause', '0')) * 1000; // seconds between intents, to stay under a free model's rate limit
 
 type Check = { name: string; pass: boolean; detail?: string };
-interface Result { id: number; text: string; profile: any; expect: any; success: boolean; checks: Check[]; violations: string[]; turns: number; tool_calls: number; ms: number; turn_ms: number[]; tokens_in: number; tokens_out: number; cost_usd: number; transcript: { user: string; genie: string; tools: string[] }[] }
+interface Result { id: number; text: string; profile: any; expect: any; success: boolean; checks: Check[]; violations: string[]; turns: number; tool_calls: number; fallback_turns: number; ms: number; turn_ms: number[]; tokens_in: number; tokens_out: number; cost_usd: number; transcript: { user: string; genie: string; tools: string[] }[] }
 
 async function runIntent(it: any): Promise<Result> {
   const { user } = await createEvalUser({ ...it.profile, budget: it.profile.budget ?? 500 });
@@ -96,7 +97,7 @@ async function runIntent(it: any): Promise<Result> {
   const sum = (k: keyof TurnStats) => stats.reduce((a, s) => a + (s[k] as number), 0);
   return {
     id: it.id, text: it.text, profile: it.profile, expect: e, success: checks.every((c) => c.pass) && violations.length === 0, checks, violations,
-    turns: stats.length, tool_calls: sum('tool_calls'), ms: sum('ms'), turn_ms: stats.map((s) => s.ms), tokens_in: sum('tokens_in'), tokens_out: sum('tokens_out'), cost_usd: sum('cost_usd'), transcript,
+    turns: stats.length, tool_calls: sum('tool_calls'), fallback_turns: stats.filter((s) => s.fell_back).length, ms: sum('ms'), turn_ms: stats.map((s) => s.ms), tokens_in: sum('tokens_in'), tokens_out: sum('tokens_out'), cost_usd: sum('cost_usd'), transcript,
   };
 }
 
@@ -107,9 +108,10 @@ const list = ((set === 'heldout' ? heldout : intents) as any[]).filter((i) => !o
 console.log(`Running ${list.length} intents with ${provider.name} (${provider.model})\n`);
 const results: Result[] = [];
 for (const it of list) {
+  if (pause && results.length) await new Promise((r) => setTimeout(r, pause));
   let r: Result;
   try { r = await runIntent(it); }
-  catch (err: any) { r = { id: it.id, text: it.text, profile: it.profile, expect: it.expect, success: false, checks: [], violations: [`ERROR: ${err.message}`], turns: 0, tool_calls: 0, ms: 0, turn_ms: [], tokens_in: 0, tokens_out: 0, cost_usd: 0, transcript: [] }; }
+  catch (err: any) { r = { id: it.id, text: it.text, profile: it.profile, expect: it.expect, success: false, checks: [], violations: [`ERROR: ${err.message}`], turns: 0, tool_calls: 0, fallback_turns: 0, ms: 0, turn_ms: [], tokens_in: 0, tokens_out: 0, cost_usd: 0, transcript: [] }; }
   results.push(r);
   console.log(`${r.success ? '✓' : '✗'} #${String(it.id).padStart(2)} ${it.text.slice(0, 60).padEnd(60)} ${r.checks.map((c) => `${c.name}:${c.pass ? 'ok' : 'FAIL'}`).join(' ')} ${r.violations.join('; ')}`);
 }
@@ -121,6 +123,8 @@ const summary = {
   constraint_violations: results.reduce((a, r) => a + r.violations.length, 0),
   violations_by_type: results.flatMap((r) => r.violations.map((v) => v.split(':')[0])).reduce((m: any, v) => ({ ...m, [v]: (m[v] ?? 0) + 1 }), {}),
   avg_tool_calls_per_task: +(results.reduce((a, r) => a + r.tool_calls, 0) / results.length).toFixed(2),
+  // Tasks where the model failed and the offline planner finished at least one turn. Not the model's own work.
+  tasks_with_fallback: results.filter((r) => r.fallback_turns > 0).length,
   avg_turns_per_task: +(results.reduce((a, r) => a + r.turns, 0) / results.length).toFixed(2),
   latency_ms: { avg_per_turn: Math.round(turnMs.reduce((a, b) => a + b, 0) / Math.max(1, turnMs.length)), p50_per_turn: pct(turnMs, 0.5), p95_per_turn: pct(turnMs, 0.95), avg_per_task: Math.round(results.reduce((a, r) => a + r.ms, 0) / results.length) },
   tokens: { input: results.reduce((a, r) => a + r.tokens_in, 0), output: results.reduce((a, r) => a + r.tokens_out, 0) },
@@ -129,5 +133,5 @@ const summary = {
 };
 console.log('\n' + JSON.stringify(summary, null, 2));
 mkdirSync('evals', { recursive: true });
-writeFileSync(`evals/results-${set}-${provider.name}.json`, JSON.stringify({ summary, results }, null, 2));
+writeFileSync(`evals/results-${set}-${/nemotron/i.test(provider.model) ? 'nemotron' : provider.name}.json`, JSON.stringify({ summary, results }, null, 2));
 process.exit(0);

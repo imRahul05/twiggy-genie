@@ -1,12 +1,17 @@
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { resetDbForTests } from '../src/lib/db';
-import { createEvalUser, User } from '../src/lib/users';
+import { createEvalUser, findOrCreateOAuthUser, getUser, updateProfile, User } from '../src/lib/users';
 import * as C from '../src/lib/commerce';
 import { checkDish, sanitizeText, normaliseAllergens } from '../src/lib/safety';
-import { etaMinutes, travelMinutes } from '../src/lib/geo';
+import { CITY_CENTRES, etaMinutes, travelMinutes } from '../src/lib/geo';
 import { isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
-import { runTurn } from '../src/lib/genie/engine';
+import { answerTo, runTurn } from '../src/lib/genie/engine';
+import { baseName } from '../src/lib/genie/taste';
+import { dishFacts, loadSkills, parseSkill } from '../src/lib/genie/skills';
+import { composeUi } from '../src/lib/genie/ui';
+import { createParser } from '@openuidev/react-lang';
+import { twiggyLibrary } from '../src/components/genie/library';
 
 const err = async (p: Promise<unknown>) => { try { await p; return null; } catch (e: any) { return e.code as string; } };
 let veg: User;
@@ -116,6 +121,8 @@ describe('Genie language and code guards', () => {
     const p = parse('order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian', await dishVocab());
     expect(p).toMatchObject({ maxTotal: 300, maxEta: 30, minSpice: 3, vegOnly: true, allergens: ['peanut'] });
     expect(parse('kuch teekha 250 ke under, jaldi', await dishVocab())).toMatchObject({ maxTotal: 250, minSpice: 3, maxEta: 35, hinglish: true });
+    const quick = parse('something tasty within 30 minutes', await dishVocab());
+    expect(quick.maxEta).toBe(30); expect(quick.maxTotal).toBeUndefined();
     expect(parse('order 10 paneer biryanis for the office', await dishVocab())).toMatchObject({ quantity: 10, dishWords: ['paneer', 'biryani'] });
   });
   it('never orders in the same turn as the preview, and needs a yes', async () => {
@@ -131,5 +138,373 @@ describe('Genie language and code guards', () => {
     await runTurn(u, 'yes', (e) => ev3.push(e), { provider: 'rules' });
     // the earlier unrelated message did not clear the preview, and the yes places it
     expect(ev3.some((e) => e.t === 'order' && e.order.status === 'PLACED')).toBe(true);
+  });
+});
+
+describe('Genie when the model fails', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+  const reply = (message: object) => new Response(JSON.stringify({ choices: [{ message }] }), { status: 200 });
+  const call = (name: string, args: object) => reply({ content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name, arguments: JSON.stringify(args) } }] });
+  const ask = async (diet: string, text: string, model: ReturnType<typeof vi.fn>, city = 'Mumbai') => {
+    vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', model); vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user } = await createEvalUser({ diet, allergens: [], city });
+    const ev: any[] = [];
+    const stats = await runTurn(user, text, (e) => ev.push(e), { provider: 'nvidia' });
+    return { user, ev, stats, text: ev.filter((e) => e.t === 'text').map((e) => e.delta).join('') };
+  };
+
+  it('a rate limit is finished by the offline planner, still without ordering', async () => {
+    const r = await ask('nonveg', 'chicken biryani for two', vi.fn(async () => new Response('slow down', { status: 429 })));
+    expect(r.stats.fell_back).toBe(true);
+    expect(r.ev.some((e) => e.t === 'preview')).toBe(true);
+    expect(r.ev.some((e) => e.t === 'order' || e.t === 'error')).toBe(false);
+  });
+  it('an empty answer and a timeout fall back too', async () => {
+    expect((await ask('nonveg', 'chicken biryani for two', vi.fn(async () => reply({ content: '' })))).stats.fell_back).toBe(true);
+    vi.stubEnv('LLM_TURN_MS', '30');
+    const hang = vi.fn((_: string, o: RequestInit) => new Promise<Response>((_ok, no) => o.signal!.addEventListener('abort', () => no(o.signal!.reason))));
+    expect((await ask('nonveg', 'chicken biryani for two', hang)).ev.some((e) => e.t === 'preview')).toBe(true);
+  });
+  it('does not apply a cart change twice when the model fails after making it', async () => {
+    const cat = await C.catalogue();
+    const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.veg_type === 'veg' && x.price < 300; })!;
+    const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 2 })).mockImplementation(async () => new Response('', { status: 503 }));
+    const r = await ask('nonveg', 'chicken biryani for two', model);
+    const cart = await C.viewCart(r.user);
+    expect(cart.items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
+    expect(r.text).toMatch(/place the order/i);
+  });
+  it('shows the bill when the model adds a dish but runs out of steps', async () => {
+    const cat = await C.catalogue();
+    const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.veg_type === 'veg' && x.price < 300; })!;
+    const model = vi.fn(async () => reply({ content: 'Let me look.', tool_calls: [{ id: 'c1', type: 'function', function: { name: 'view_cart', arguments: '{}' } }] })).mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 }));
+    const r = await ask('nonveg', 'something tasty and a side', model);
+    expect(r.stats.fell_back).toBe(true);
+    expect(r.ev.some((e) => e.t === 'preview')).toBe(true);
+  });
+  it('confirms a cancellation once when the model cancels and then goes quiet', async () => {
+    const { user } = await createEvalUser({ diet: 'nonveg', allergens: [], city: 'Mumbai' });
+    await runTurn(user, 'chicken biryani', () => {}, { provider: 'rules' });
+    await runTurn(user, 'yes', () => {}, { provider: 'rules' });
+    vi.stubEnv('LLM_API_KEY', 'test'); vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => reply({ content: '' })).mockImplementationOnce(async () => call('cancel_order', {})));
+    let text = ''; const tools: string[] = [];
+    await runTurn(user, 'please cancel that food order I made earlier, I have changed my mind', (e) => { if (e.t === 'text') text += e.delta; if (e.t === 'tool_call') tools.push(e.name); }, { provider: 'nvidia' });
+    expect(tools).toEqual(['cancel_order']);
+    expect(text).toMatch(/^Cancelled TG-/);
+  });
+  it('an allergen said in the chat is enforced even if the model ignores it', async () => {
+    const cat = await C.catalogue();
+    const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.allergens.includes('peanut'); })!;
+    const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 })).mockImplementation(async () => reply({ content: 'That has peanut, so I left it out.' }));
+    const r = await ask('nonveg', 'something spicy, no peanuts', model);
+    expect(r.ev.find((e) => e.t === 'tool_result' && e.name === 'add_to_cart')).toMatchObject({ ok: false, summary: expect.stringContaining('ALLERGEN_CONFLICT') });
+  });
+});
+
+describe('Genie answers fast and shows exactly what it means', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+  const noModel = () => { const f = vi.fn(async () => { throw new Error('the model must not be called'); }); vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f); return f; };
+  const answer = (content: string) => new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+  const turn = async (user: User, text: string, dishId?: string) => {
+    const ev: any[] = [];
+    await runTurn(user, text, (e) => ev.push(e), { provider: 'nvidia', dishId });
+    return { ev, text: ev.filter((e) => e.t === 'text').map((e) => e.delta).join(''), ui: ev.findLast((e) => e.t === 'ui')?.ui ?? '' };
+  };
+  const mumbai = async (budget = 500) => (await createEvalUser({ diet: 'veg', allergens: [], city: 'Mumbai', budget })).user;
+  const twoDishes = async (u: User) => {
+    const s = await C.searchRestaurants(u, { query: 'biryani', limit: 20 });
+    const [a, b] = s.restaurants; return [a.top_dishes[0], b.top_dishes[0]];
+  };
+
+  it('tapping a card adds that exact dish, and small edits, billing, ordering and cancelling need no model', async () => {
+    const f = noModel(); const u = await mumbai();
+    const [, d] = await twoDishes(u);
+    await turn(u, `Add ${d.name}`, d.id);
+    expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 1]]);
+    await turn(u, 'make it two');
+    expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
+    expect((await turn(u, 'Review my order')).ev.some((e) => e.t === 'preview')).toBe(true);
+    let r = await turn(u, 'yes');
+    if (!r.ev.some((e) => e.t === 'order')) r = await turn(u, 'yes');
+    expect(r.ui).toContain('OrderCard(');
+    expect((await turn(u, 'Cancel my order')).text).toMatch(/^Cancelled TG-/);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('"cancel it" drops a waiting bill, and never an older order', async () => {
+    noModel(); const u = await mumbai();
+    const [d] = await twoDishes(u);
+    await turn(u, 'Add', d.id); await turn(u, 'yes');
+    await turn(u, 'Add', d.id);
+    const r = await turn(u, 'cancel it');
+    expect(r.ev.at(-1)).toMatchObject({ t: 'done', pending: null });
+    expect((await C.trackOrder(u)).status).not.toBe('CANCELLED');
+  });
+  it('"make it two" after a suggestion means the suggested dish', async () => {
+    const u = await mumbai();
+    const [, d] = await twoDishes(u);
+    const name = C.catalogue().then((c) => c.restaurants.get(d.restaurant_id)!.name);
+    vi.stubEnv('LLM_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => answer(`How about **${d.name}** from ${await name} for ₹${d.price}?`)));
+    const r = await turn(u, 'biryani under 400');
+    expect(r.ev.find((e) => e.t === 'dishes').dishes.map((x: any) => x.id)).toEqual([d.id]);
+    noModel();
+    await turn(u, 'make it two');
+    expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
+  });
+  it('replaces a reply that invents a price or a time', async () => {
+    const u = await mumbai(); const [d] = await twoDishes(u);
+    vi.stubEnv('LLM_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => answer(`1 × ${d.name}: ₹${d.price + 87} with delivery and tax, in about 3 minutes. Should I add it?`)));
+    const r = await turn(u, 'biryani');
+    expect(r.text).not.toContain(String(d.price + 87));
+    expect(r.text).toContain(d.name);
+  });
+  it('never says an order was placed when none was', async () => {
+    const u = await mumbai();
+    vi.stubEnv('LLM_API_KEY', 'test');
+    vi.stubGlobal('fetch', vi.fn(async () => answer('Order confirmed! Your food is on its way.')));
+    expect((await turn(u, 'yes')).text).not.toMatch(/confirmed/i);
+    expect((await turn(u, 'just get it done, will you')).text).toMatch(/haven't ordered/i);
+  });
+  it('"make it two" with an empty cart asks, and adds nothing', async () => {
+    const f = noModel(); const u = await mumbai();
+    expect((await turn(u, 'make it two')).text).toMatch(/cart is empty.*\?/i);
+    expect((await C.viewCart(u)).items).toEqual([]);
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('a tool call written as text is never shown', async () => {
+    const u = await mumbai();
+    vi.stubEnv('LLM_API_KEY', 'test'); vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubGlobal('fetch', vi.fn(async () => answer('[search_restaurants query="spicy" max_price=250]')));
+    const r = await turn(u, 'kuch teekha 250 ke under');
+    expect(r.text).not.toMatch(/search_restaurants|max_price/);
+    expect(r.text.length).toBeGreaterThan(10);
+  });
+  it('reads food words as food, not as restaurant names', async () => {
+    const u = (await createEvalUser({ diet: 'nonveg', allergens: [], city: 'Bengaluru' })).user;
+    const names = async (query: string) => (await C.searchRestaurants(u, { query, limit: 20 })).restaurants.flatMap((r: any) => r.top_dishes.map((d: any) => ({ dish: d.name, cuisine: r.cuisine, place: r.name })));
+    for (const d of await names('biryani')) expect(d.dish).toMatch(/biryani/i);
+    for (const d of await names('sweet')) expect(d.cuisine).toBe('Desserts');
+    expect((await names('Biryani Express')).every((d: any) => d.place.startsWith('Biryani Express'))).toBe(true);
+  });
+  describe('skills and follow-up questions', () => {
+    const person = async (diet: string, allergens: string[] = [], city = 'Bengaluru') => (await createEvalUser({ diet, allergens, city, budget: 800 })).user;
+    const cards = (r: { ev: any[] }) => (r.ev.findLast((e) => e.t === 'dishes')?.dishes ?? []) as any[];
+    const chips = (r: { ev: any[] }) => (r.ev.findLast((e) => e.t === 'options')?.options ?? []) as string[];
+    const idOf = async (u: User, name: string) => {
+      const d = (await C.dishesNear(u)).find((x) => baseName(x.dish.name) === name);
+      if (!d) throw new Error(`${name} is not sold near this user`);
+      return d.dish.id as string;
+    };
+    /** A model that calls these tools, one per request. */
+    const calls = (...list: [string, any][]) => {
+      const f = vi.fn(async () => {
+        const [name, args] = list[Math.min(f.mock.calls.length, list.length) - 1];
+        return new Response(JSON.stringify({ choices: [{ message: { content: '', tool_calls: [{ id: 'c1', type: 'function', function: { name, arguments: JSON.stringify(args) } }] } }] }), { status: 200 });
+      }) as any;
+      vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f); return f;
+    };
+    const promptOf = (f: any, i = 0) => JSON.parse(f.mock.calls[i][1].body);
+
+    it('every skill file loads, and a broken one is refused', async () => {
+      const skills = await loadSkills();
+      expect(skills.length).toBeGreaterThanOrEqual(4);
+      for (const s of skills) expect(s.name).toMatch(/^[a-z0-9-]+$/);
+      expect(() => parseSkill('no header here')).toThrow();
+      expect(() => parseSkill('---\nname: x\n---\nbody')).toThrow();
+    });
+    it('the model reads the skills and only the dishes this user can have', async () => {
+      const u = await person('veg', ['peanut']);
+      const f = calls(['ask_user', { missing: '', question: 'What are you in the mood for?', choices: [] }]);
+      await turn(u, 'I am bored of dal, what else would be good for a long and slow dinner tonight?');
+      const body = promptOf(f); const system: string = body.messages[0].content;
+      for (const s of await loadSkills()) if (s.name !== 'know-the-dishes') expect(system).toContain(s.body);
+      expect(system).toMatch(/Masala Dosa[^\n]*Crisp dosa with a soft potato filling/);
+      const menu = system.slice(system.indexOf('# Menu'), system.indexOf('Sold nearby but NOT safe'));
+      expect(menu).toMatch(/Masala Dosa/); expect(menu).not.toMatch(/Bhel Puri|Chicken|Dal Makhani/);
+      expect(system).toMatch(/NOT safe for this user[^\n]*Bhel Puri/);
+      expect(body.tool_choice).toBe('required');
+      expect(body.tools.map((t: any) => t.function.name)).not.toContain('place_order');
+    });
+    it("shows the model's own question with real prices, and a short answer picks that dish without the model", async () => {
+      const u = await person('nonveg');
+      const [a, b] = [await idOf(u, 'Gulab Jamun'), await idOf(u, 'Peanut Chikki')];
+      calls(['ask_user', { missing: '', question: 'Soft or crunchy?', choices: [{ dish_id: a, why: 'soaked in syrup', fits: true, label: 'Soft and syrupy' }, { dish_id: b, why: 'costs ₹5', fits: true, label: 'Dry and crunchy' }] }]);
+      const r = await turn(u, 'sweet');
+      expect(r.text).toContain('Soft or crunchy?');
+      expect(chips(r)).toEqual(['Soft and syrupy', 'Dry and crunchy', 'Something else']);
+      expect(cards(r)[0].note).toBe('Soft, warm and soaked in syrup'); expect(cards(r)[1].note).toMatch(/^Dry and crunchy/);
+      expect(cards(r)[1].price).toBe((await C.catalogue()).dishes.get(b)!.price);
+      expect((await C.viewCart(u)).items).toEqual([]);
+      const f = noModel(); const done = await turn(u, 'the dry one');
+      expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([b]);
+      expect(done.ev.some((e) => e.t === 'preview')).toBe(true); expect(done.ev.some((e) => e.t === 'order')).toBe(false);
+      expect(f).not.toHaveBeenCalled();
+    });
+    it('acts when the request already settles it, even if the model asks, and still only shows a bill', async () => {
+      const u = await person('nonveg');
+      const [a, b] = [await idOf(u, 'Gulab Jamun'), await idOf(u, 'Peanut Chikki')];
+      const ask: [string, any] = ['ask_user', { missing: '', question: 'What kind?', choices: [{ dish_id: a, fits: true, label: 'Soft and syrupy' }, { dish_id: b, fits: true, label: 'Dry and crunchy' }] }];
+      calls(ask); const r = await turn(u, 'a dessert under 250');
+      expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([a]);
+      expect(cards(r).map((d) => d.id)).toEqual([b]);
+      expect(r.ev.some((e) => e.t === 'preview')).toBe(true); expect(r.ev.some((e) => e.t === 'order')).toBe(false);
+      noModel(); await turn(u, 'the crunchy one');
+      expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([b]);
+      const v = await person('nonveg'); calls(ask);
+      await turn(v, 'can you suggest some dessert ideas under 250?');
+      expect((await C.viewCart(v)).items).toEqual([]);
+    });
+    it('does not ask again when one of its new choices is the answer', async () => {
+      const u = await person('nonveg'); const [a, b] = [await idOf(u, 'Gulab Jamun'), await idOf(u, 'Peanut Chikki')];
+      const ask = (label: string): [string, any] => ['ask_user', { missing: '', question: 'Which kind?', choices: [{ dish_id: a, fits: true, label: 'Soft and syrupy' }, { dish_id: b, fits: true, label }] }];
+      calls(ask('Crunchy')); await turn(u, 'sweet');
+      calls(ask('Dry and crunchy')); await turn(u, 'dry');
+      expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([b]);
+    });
+    it('explains instead of swapping when the named food is not safe for them', async () => {
+      const f = noModel(); const u = await person('veg', ['soy']);
+      const r = await turn(u, 'chinese food, I am allergic to soy');
+      expect(r.text).toMatch(/Every Chinese dish near you breaks/); expect((await C.viewCart(u)).items).toEqual([]);
+      const v = await person('nonveg', ['peanut', 'soy']);
+      await turn(v, 'kung pao chicken'); expect((await C.viewCart(v)).items).toEqual([]);
+      expect(f).not.toHaveBeenCalled();
+    });
+    it('a short answer only counts when exactly one choice fits', () => {
+      const asked = { question: 'Which?', choices: [{ label: 'Dry and crunchy', dish_id: 'A' }, { label: 'Soft and syrupy', dish_id: 'B' }, { label: 'Soft and milky', dish_id: 'C' }] };
+      expect(answerTo(asked, 'dry')).toBe('A'); expect(answerTo(asked, 'the milky one')).toBe('C'); expect(answerTo(asked, 'Soft and syrupy')).toBe('B');
+      for (const m of ['soft', 'not dry', 'yes', 'pizza', 'the one']) expect(answerTo(asked, m)).toBeUndefined();
+      expect(answerTo(undefined, 'dry')).toBeUndefined();
+      expect(answerTo({ question: '', choices: [{ label: 'Sweet and cold', dish_id: 'A' }] }, 'sweet', true)).toBeUndefined();
+    });
+    it('drops choices that are unsafe, made up or marked as not fitting', async () => {
+      const u = await person('veg', ['peanut']); const all = await C.dishesNear(u);
+      const unsafe = all.filter((x) => !x.dish.safe_for_you).slice(0, 2).map((x) => ({ dish_id: x.dish.id, fits: true, label: 'Tasty pick' }));
+      expect(unsafe).toHaveLength(2);
+      calls(['ask_user', { missing: '', question: 'Chicken Biryani for ₹10?', choices: [...unsafe, { dish_id: 'D99999', fits: true, label: 'Not real' }, { dish_id: await idOf(u, 'Masala Dosa'), fits: false, label: 'A stretch' }, { dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
+      const r = await turn(u, 'surprise me with a nice thing for this long and rainy evening at home');
+      expect(cards(r).map((d) => baseName(d.name))).toEqual(['Gulab Jamun']);
+      expect(chips(r)).toEqual(['Soft and syrupy', 'Something else']);
+      expect(r.text).not.toMatch(/chicken|₹10/i);
+    });
+    it('never lets the model bend what a dish is like', async () => {
+      const facts = dishFacts(await loadSkills());
+      const names = new Set([...(await C.catalogue()).dishes.values()].map((d) => baseName(d.name)));
+      expect([...facts.keys()].filter((n) => !names.has(n))).toEqual([]);
+      const u = await person('nonveg');
+      calls(['ask_user', { missing: 'soan papdi', question: 'Is this close?', choices: [
+        { dish_id: await idOf(u, 'Fruit Custard'), why: 'dry and flaky', fits: true, label: 'Dry and flaky' },
+        { dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Sweet and crunchy' },
+        { dish_id: await idOf(u, 'Peanut Chikki'), why: 'x', fits: true, label: 'Dry and crunchy' }] }]);
+      const r = await turn(u, 'something dry like soan papdi');
+      expect(cards(r).map((d) => d.note)).toEqual([facts.get('Fruit Custard'), facts.get('Gulab Jamun'), facts.get('Peanut Chikki')]);
+      expect(chips(r).slice(0, 3)).toEqual(['Cold and creamy', 'Soft', 'Dry and crunchy']);
+    });
+    it('says when nobody sells a dish, but never about one that is on the menu', async () => {
+      const u = await person('nonveg'); const id = await idOf(u, 'Peanut Chikki');
+      const ask = (missing: string) => calls(['ask_user', { missing, question: 'Is this close enough?', choices: [{ dish_id: id, fits: true, label: 'Dry and crunchy' }] }]);
+      ask('soan papdi'); const r = await turn(u, 'soan papdi');
+      expect(r.text).toMatch(/Nobody near you makes soan papdi/); expect((await C.viewCart(u)).items).toEqual([]);
+      ask('chikki'); expect((await turn(u, 'do you have some chikki for my long train ride tomorrow')).text).not.toMatch(/Nobody/);
+    });
+    it('"something else" leaves out what was already shown', async () => {
+      const u = await person('nonveg');
+      calls(['ask_user', { missing: '', question: 'This one?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
+      await turn(u, 'sweet');
+      const f = calls(['ask_user', { missing: '', question: 'Or this?', choices: [] }]); await turn(u, 'something else');
+      const system: string = promptOf(f).messages[0].content; const menu = system.slice(system.indexOf('# Menu'), system.indexOf('# Right now'));
+      expect(menu).toMatch(/Rasmalai|Chikki|Brownie/); expect(menu).not.toMatch(/Gulab Jamun|Dosa/);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timeout'); }));
+      const late = cards(await turn(u, 'something else'));
+      expect(late.length).toBeGreaterThan(0); expect(late.some((d) => d.cuisine !== 'Desserts' || /Gulab/.test(d.name))).toBe(false);
+    });
+    it('marks what they ordered before, for them only', async () => {
+      const u = await person('nonveg'); const other = await person('nonveg'); const id = await idOf(u, 'Peanut Chikki');
+      noModel(); await turn(u, 'Add Peanut Chikki', id); await turn(u, 'yes');
+      const ask: [string, any] = ['ask_user', { missing: '', question: 'Again?', choices: [{ dish_id: id, why: 'crunchy', fits: true, label: 'Dry and crunchy' }] }];
+      const f = calls(ask);
+      expect(cards(await turn(u, 'sweet'))[0].note).toEqual(expect.stringMatching(/^You've had this before\. Dry and crunchy/));
+      expect(promptOf(f).messages[0].content).toMatch(/has ordered Peanut Chikki \(1x\)/);
+      calls(ask); expect(cards(await turn(other, 'sweet'))[0].note).toMatch(/^Dry and crunchy/);
+    });
+    it('never repeats a model reply that suggests unsafe or made up food', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.stubEnv('LLM_API_KEY', 'test');
+      vi.stubGlobal('fetch', vi.fn(async () => answer('Try the Chicken Kathi Roll at ₹210, or Bhel Puri at ₹120. Any of these?')));
+      const u = await person('veg', ['peanut']);
+      const r = await turn(u, 'I am bored of dal, what else would be good for a long and slow dinner tonight?');
+      expect(r.text).not.toMatch(/chicken|bhel/i);
+      expect(cards(r).some((d) => /chicken|bhel|^dal/i.test(d.name))).toBe(false);
+    });
+    it('works without a model: different sweets to choose from, and dinner is never a dessert', async () => {
+      const u = await person('nonveg'); vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); })); vi.stubEnv('LLM_API_KEY', 'test');
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      const r = await turn(u, 'something sweet');
+      expect(new Set(cards(r).map((d) => baseName(d.name))).size).toBe(3);
+      expect(cards(await turn(u, 'dinner')).some((d) => d.cuisine === 'Desserts')).toBe(false);
+    });
+    it('hears what people do not want', async () => {
+      const v = await dishVocab();
+      expect(parse('my parents do not eat spicy food at all', v)).toHaveProperty('maxSpice', 2);
+      expect(parse('something sweet but not custard', v)).toMatchObject({ avoid: ['custard'], dishWords: [] });
+      expect(parse('bored of dal and paneer', v)).toMatchObject({ avoid: ['dal', 'paneer'], dishWords: [] });
+      expect(parse('something spicy, no peanuts', v)).toMatchObject({ minSpice: 3 });
+    });
+  });
+  describe('profile and location', () => {
+    const near = { lat: 12.9352, lng: 77.6245 };
+    it('an exact location decides the city, survives other edits, and can be removed', async () => {
+      const u = await mumbai();
+      const a = await updateProfile(u.id, { ...near, address: 'Flat 2, Koramangala' });
+      expect(a).toMatchObject({ city: 'Bengaluru', ...near });
+      expect(await updateProfile(u.id, { city: 'Bengaluru', budget: 700 })).toMatchObject({ ...near, budget: 700, address: 'Flat 2, Koramangala' });
+      expect(await updateProfile(u.id, { lat: null, lng: null })).toMatchObject({ lat: CITY_CENTRES.Bengaluru.lat, address: 'Flat 2, Koramangala' });
+      expect(await updateProfile(u.id, { city: 'Pune' })).toMatchObject({ city: 'Pune', lat: CITY_CENTRES.Pune.lat });
+    });
+    it('refuses places outside the cities and impossible positions', async () => {
+      const u = await mumbai();
+      await expect(updateProfile(u.id, { lat: 15.4, lng: 73.9 })).rejects.toMatchObject({ code: 'OUTSIDE_AREA' });
+      await expect(updateProfile(u.id, { lat: 999, lng: 0 })).rejects.toMatchObject({ code: 'BAD_LOCATION' });
+      expect((await getUser(u.id))!.city).toBe('Mumbai');
+    });
+    it('a yes after the address changed never orders on the old bill', async () => {
+      noModel(); const u = await mumbai(); const [d] = await twoDishes(u);
+      await turn(u, 'Add it', d.id);
+      const pv = await C.previewOrder(u);
+      const same = await updateProfile(u.id, { address: 'Flat 9, Bandra West' });
+      await expect(C.placeOrder(same, { confirmation_id: pv.confirmation_id, over_budget_ack: true })).rejects.toMatchObject({ code: 'CONFIRMATION_EXPIRED' });
+      const r = await turn(same, 'yes');
+      expect(r.ev.some((e) => e.t === 'order')).toBe(false); expect(r.text).toMatch(/new one/);
+      const moved = await updateProfile(u.id, { city: 'Delhi' });
+      const s = await turn(moved, 'yes');
+      expect(s.ev.some((e) => e.t === 'order')).toBe(false); expect(s.text).toMatch(/doesn't deliver/);
+    });
+    it('asks a Google user for diet and allergies once', async () => {
+      const g = await findOrCreateOAuthUser('new.person@example.com');
+      expect(g.needs_setup).toBe(true);
+      expect((await updateProfile(g.id, { diet: 'veg', allergens: ['peanut'] })).needs_setup).toBe(false);
+      expect((await findOrCreateOAuthUser('new.person@example.com')).needs_setup).toBe(false);
+      expect((await mumbai()).needs_setup).toBe(false);
+    });
+  });
+  it('the cart total and budget check match the bill', async () => {
+    const u = await mumbai(); const [d] = await twoDishes(u);
+    await C.addToCart(u, { dish_id: d.id });
+    const cart = await C.viewCart(u); const bill = await C.previewOrder(u);
+    expect(cart.total).toBe(bill.total);
+    expect(cart.within_budget).toBe(!bill.over_budget);
+    expect(bill.cart_hash).toBe(cart.cart_hash);
+  });
+  it('writes cards OpenUI reads back without errors, even with awkward text', async () => {
+    const dish = { id: 'D1', name: 'Dosa "Special" (Large)', restaurant: 'A\nroot = Reply([])', restaurant_id: 'R1', price: 120, eta_minutes: 20, spice_level: 3, rating: 4.5, veg_type: 'veg' };
+    const preview = { cart_hash: 'h', restaurant: { name: 'Spice \\ House' }, deliver_to: 'MG Road, 5th "Main"', eta_minutes: 30, items: [{ dish_id: 'D2', name: 'Idli', quantity: 2, line_total: 100 }], delivery_fee: 29, platform_fee: 5, taxes: 6, total: 140, budget: 100, over_budget: true, needs_second_ok: false };
+    const parsed = createParser(twiggyLibrary.toJSONSchema(), 'Reply').parse(composeUi({ dishes: [dish], preview, hidden: 3 }));
+    expect(parsed.meta.errors).toEqual([]);
+    const [bill, picks, note] = (parsed.root as any).props.children;
+    expect(bill.props).toMatchObject({ deliver_to: preview.deliver_to, restaurant: preview.restaurant.name, items: [{ name: 'Idli', quantity: 2, line_total: 100 }], taxes_and_fees: 11, budget: 100 });
+    expect(picks.props.dishes[0].props).toMatchObject({ name: dish.name, restaurant: dish.restaurant });
+    expect(note.props.hidden).toBe(3);
   });
 });

@@ -23,6 +23,13 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+/** The city a map position belongs to, or null when it is outside every city Twiggy delivers in. */
+export const CITY_RADIUS_KM = 25;
+export function cityAt(p: { lat: number; lng: number }): string | null {
+  const [city, km] = CITIES.map((c) => [c, haversineKm(p, CITY_CENTRES[c])] as const).sort((a, b) => a[1] - b[1])[0];
+  return km <= CITY_RADIUS_KM ? city : null;
+}
+
 /** Riders average 25 km/h in city traffic (2.4 min per km) plus 4 minutes for pickup and handover. */
 export const DELIVERY_RADIUS_KM = 15;
 export function travelMinutes(km: number) {

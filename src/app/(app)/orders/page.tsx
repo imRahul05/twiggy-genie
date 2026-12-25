@@ -1,67 +1,50 @@
+import type { Viewport } from 'next';
 import Link from 'next/link';
 import Top from '@/components/Top';
+import OrderProgress from '@/components/genie/OrderProgress';
+import { isLive, statusWords } from '@/components/genie/words';
 import { requirePageUser } from '@/lib/session';
 import { listOrders } from '@/lib/commerce';
 import { inr } from '@/lib/ui';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Orders · Twiggy' };
+export const viewport: Viewport = { themeColor: '#FFFFFF', viewportFit: 'cover' };
 
-function formatStatus(status: string) {
-  const s = status.replace(/_/g, ' ').toLowerCase();
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
+const when = (d: string) => new Date(d).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export default async function Page() {
-  const u = await requirePageUser();
-  const orders = await listOrders(u, 50);
-
+  const orders = await listOrders(await requirePageUser(), 50);
+  const live = orders.filter((o) => isLive(o.status));
+  const past = orders.filter((o) => !isLive(o.status));
   return (
     <>
       <Top active="orders" />
       <main className="page">
-        <div className="page-head">
-          <div>
-            <h1 className="d">Orders</h1>
-            <p>
-              {orders.length > 0
-                ? `${orders.length} order${orders.length === 1 ? '' : 's'} placed with Twiggy Genie`
-                : 'Your order history will appear here'}
-            </p>
+        <h1>Your orders</h1>
+        {orders.length === 0 && (
+          <div className="panel none">
+            <b>No orders yet</b>
+            <p>Tell Genie what you feel like and it will find something that suits you.</p>
+            <Link href="/app" className="btn">Find something to eat</Link>
           </div>
-          <Link href="/app" className="btn">
-            Order with Genie
-          </Link>
-        </div>
-
-        {orders.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: '48px 24px', display: 'grid', gap: 12, justifyItems: 'center' }}>
-            <b style={{ fontSize: 16, fontWeight: 600 }}>No orders yet</b>
-            <p className="muted" style={{ margin: 0, maxWidth: 380 }}>
-              Tell Genie what you&apos;re craving and it will find safe, delicious dishes within your budget.
-            </p>
-            <Link href="/app" className="btn" style={{ marginTop: 4 }}>
-              Ask Genie
-            </Link>
-          </div>
-        ) : (
-          <div className="olist">
-            {orders.map((o) => (
-              <div className="card orow" key={o.order_id}>
-                <span className={`badge ${o.status}`}>{formatStatus(o.status)}</span>
+        )}
+        {live.map((o) => (
+          <Link href="/app" key={o.order_id} className="live"><OrderProgress code={o.code} restaurant={o.restaurant.name} total={o.total} status={o.status} minutes={o.minutes_left} /></Link>
+        ))}
+        {past.length > 0 && (
+          <ul className="past">
+            {past.map((o) => (
+              <li key={o.order_id}>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 15 }}>
-                    {o.code} · {o.restaurant.name}
-                  </div>
-                  <div className="muted" style={{ fontSize: 13.5, marginTop: 3 }}>
-                    {o.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ')} ·{' '}
-                    {new Date(o.placed_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-                  </div>
+                  <b>{o.restaurant.name}</b>
+                  <p>{o.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ')}</p>
+                  <small>{when(o.placed_at)} · {o.code}</small>
                 </div>
-                <span className="order-total">{inr(o.total)}</span>
-              </div>
+                <div className="r"><b>{inr(o.total)}</b><span className={o.status === 'CANCELLED' ? 'off' : ''}>{statusWords(o.status).short}</span></div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </main>
     </>

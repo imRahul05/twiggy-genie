@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 export const metadata: Metadata = {
   title: 'Twiggy Genie',
   description: 'Order food by voice or chat. Genie respects your diet, allergens and budget, and never orders without your yes.',
+  icons: '/icon.svg',
   manifest: '/manifest.webmanifest',
 };
 export const viewport: Viewport = { themeColor: '#FAF8F5', width: 'device-width', initialScale: 1 };

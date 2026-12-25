@@ -2,7 +2,8 @@
 import type { TurnCtx } from './engine';
 import { catalogue } from '../commerce';
 import { checkDish } from '../safety';
-import { hasFoodSignal, parse, Parsed, wordNum, isYes as isYesMsg } from './nlu';
+import { hasFoodSignal, parse, Parsed, wordNum, WANTS_BILL, isYes as isYesMsg } from './nlu';
+import { avoids, baseName, likes, tasteOf } from './taste';
 import { DishCard } from './types';
 
 let vocabCache: Set<string> | null = null;
@@ -38,6 +39,15 @@ function candidates(search: any): Cand[] {
   return out;
 }
 
+/** "Something else" when the model didn't answer in time: dishes of the same sort that weren't shown yet. */
+export function offerMore(ctx: TurnCtx): boolean {
+  const near = ctx.topic?.more ? [...(ctx.near ?? [])].sort((a, b) => b.rating - a.rating) : [];
+  const next = near.filter((d, i) => near.findIndex((x) => baseName(x.name) === baseName(d.name)) === i).slice(0, 3);
+  if (!next.length) return false;
+  ctx.say(hi(ctx) ? 'Yeh dekhiye:' : 'How about these?');
+  offer(ctx, next);
+  return true;
+}
 function offer(ctx: TurnCtx, opts: DishCard[], qty = 1) {
   ctx.state.offered = opts; ctx.state.offeredQty = qty;
   ctx.dishes(opts);
@@ -45,31 +55,40 @@ function offer(ctx: TurnCtx, opts: DishCard[], qty = 1) {
   ctx.say('Want one of these?');
   ctx.options(opts.map((d) => `Add ${d.name}`));
 }
+/** For "nobody makes that" answers: a meal, not a dessert, when there is one. */
+const mains = (c: Cand[]) => { const m = c.filter((d) => d.cuisine !== 'Desserts'); return m.length ? m : c; };
 function dedupe(c: Cand[]) { const seen = new Set<string>(); return c.sort((a, b) => b.rating - a.rating).filter((d) => { const k = d.name.replace(/\s*\(.*\)$/, ''); if (seen.has(k)) return false; seen.add(k); return true; }); }
+const hi = (ctx: TurnCtx) => !!ctx.state.hinglish;
 const fmtPrice = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
-async function addAndPreview(ctx: TurnCtx, dish: DishCard, qty: number, why = '') {
+export async function addAndPreview(ctx: TurnCtx, dish: DishCard, qty: number, why = '') {
   const a = await ctx.call('add_to_cart', { dish_id: dish.id, quantity: qty, set_quantity: true, replace_cart: true });
   if (!a.ok) { ctx.say(`I couldn't add ${dish.name}: ${a.error!.message}`); return false; }
   return showPreview(ctx, why);
 }
 
-async function showPreview(ctx: TurnCtx, why = '') {
-  const hi = ctx.state.hinglish;
+export async function showPreview(ctx: TurnCtx, why = '') {
   const pv = await ctx.call('preview_order');
   if (!pv.ok) { ctx.say(`I couldn't price the cart: ${pv.error!.message}`); return false; }
-  const p = pv.data;
+  sayBill(ctx, pv.data, why);
+  return true;
+}
+
+/** The bill in words. Always written here from the priced order, so the numbers can't be wrong. */
+export function sayBill(ctx: TurnCtx, p: any, why = '') {
+  const hi = ctx.state.hinglish;
   const items = p.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ');
-  const fees = p.total - p.subtotal;
   const lines = [
-    `${why ? why + ' ' : ''}${items} from ${p.restaurant.name}: ${fmtPrice(p.subtotal)} plus ${fmtPrice(fees)} in fees and tax, ${fmtPrice(p.total)} in all, in about ${p.eta_minutes} minutes.`,
+    `${why ? why + ' ' : ''}${items} from ${p.restaurant.name}: ${fmtPrice(p.total)} with delivery and tax, in about ${p.eta_minutes} minutes.`,
   ];
+  const asked = ctx.parsed.maxTotal;
+  if (asked && p.total > asked && p.subtotal <= asked) lines.push(`The food is under ${fmtPrice(asked)}; delivery and tax take it a little over.`);
   if (p.over_budget) lines.push(`That's above your ${fmtPrice(p.budget)} budget.`);
   if (p.needs_second_ok) lines.push(`It's above ${fmtPrice(2000)}, so I'll ask you twice.`);
   lines.push(hi ? 'Haan bolein to place kar dunga. Order karoon?' : 'Should I place the order?');
   ctx.say(lines.join(' '));
-  ctx.options([hi ? 'Haan, order karo' : 'Yes, order it', 'Make it less spicy', 'Something cheaper']);
-  return true;
+  const hot = p.items.some((i: any) => i.spice_level >= 2);
+  ctx.options([hi ? 'Haan, order karo' : 'Yes, order it', hot ? 'Make it less spicy' : 'Something else', 'Something cheaper']);
 }
 
 function askClarify(ctx: TurnCtx, q: string, opts: string[]) {
@@ -84,7 +103,7 @@ async function getCart(ctx: TurnCtx) {
   return c.ok ? c.data : null;
 }
 
-function pickOffered(msg: string, offered: DishCard[]): number | null {
+export function pickOffered(msg: string, offered: DishCard[]): number | null {
   const s = msg.toLowerCase();
   if (/^(yes|yeah|ok|okay|sure|haan|ha|han|haanji|first|the first|1|pehla|pehli|first one|add it|that one)\b/.test(s)) return 0;
   if (/\b(second|2nd|doosra|dusra|number 2|^2\b)/.test(s)) return offered.length > 1 ? 1 : null;
@@ -101,6 +120,21 @@ export async function rulesPlanner(ctx: TurnCtx) {
   const p = parse(msg, vocab);
   if (p.allergens.length) state.constraints.allergens = [...new Set([...state.constraints.allergens, ...p.allergens])];
   if (p.maxTotal) state.constraints.maxTotal = p.maxTotal;
+
+  if (WANTS_BILL.test(msg) && !p.track) {
+    const cart = await getCart(ctx);
+    if (cart?.items.length) { await showPreview(ctx); return; }
+  }
+
+  // "Make it two" right after Genie suggested a dish means that dish, whatever else is in the cart.
+  if (state.offered?.length && p.makeIt) {
+    const [d, ...more] = state.offered;
+    if (!more.length) { state.offered = undefined; await addAndPreview(ctx, d, p.makeIt, 'Done.'); return; }
+    state.offeredQty = p.makeIt;
+    ctx.dishes(state.offered);
+    askClarify(ctx, `Which one would you like ${p.makeIt} of?`, state.offered.map((x) => `Add ${x.name}`));
+    return;
+  }
 
   // A pick from dishes offered last turn ("yes", "the second one", "add Fish Fry")
   if (state.offered?.length && !hasFoodSignal({ ...p, dishWords: [] } as Parsed)) {
@@ -132,7 +166,7 @@ export async function rulesPlanner(ctx: TurnCtx) {
     return;
   }
 
-  const lessSpicyEdit = /\b(less spicy|kam spicy|kam teekha|milder|not so spicy|less hot)\b/i.test(msg) && !p.dishWords.length;
+  const lessSpicyEdit = isLessSpicyEdit(msg, p);
   const isEdit = !!(p.makeIt || p.addMore || p.swapFrom || p.remove || p.cheaper || lessSpicyEdit);
   if (isEdit) { await editCart(ctx, p, lessSpicyEdit); return; }
 
@@ -155,6 +189,15 @@ export async function rulesPlanner(ctx: TurnCtx) {
     return;
   }
   await newRequest(ctx, p);
+}
+
+export const isLessSpicyEdit = (msg: string, p: Parsed) => /\b(less spicy|kam spicy|kam teekha|milder|not so spicy|less hot)\b/i.test(msg) && !p.dishWords.length;
+
+/** The user named a food that is itself one of their allergens or breaks their diet. */
+export function blockedAsk(user: { diet: string; allergens: string[] }, extra: string[], p: Parsed) {
+  const hitAllergen = [...user.allergens, ...extra].find((a) => (TRIGGER_WORDS[a] ?? []).some((w) => p.dishWords.includes(w)));
+  const hitDiet = user.diet !== 'nonveg' && p.dishWords.find((w) => NONVEG_WORDS.includes(w) && !(user.diet === 'eggetarian' && w === 'egg'));
+  return hitAllergen || hitDiet ? { hitAllergen } : null;
 }
 
 async function newRequest(ctx: TurnCtx, p: Parsed) {
@@ -196,10 +239,9 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
 
   // Asking for a dish that is itself an allergen or breaks the diet ("egg fried rice" with an egg allergy): refuse and offer safe options,
   // even when no restaurant nearby serves it.
-  const userAllergens = [...user.allergens, ...exclude];
-  const hitAllergen = userAllergens.find((a) => (TRIGGER_WORDS[a] ?? []).some((w) => p.dishWords.includes(w)));
-  const hitDiet = user.diet !== 'nonveg' && p.dishWords.find((w) => NONVEG_WORDS.includes(w) && !(user.diet === 'eggetarian' && w === 'egg'));
-  if (hitAllergen || hitDiet) {
+  const blocked = blockedAsk(user, exclude, p);
+  if (blocked) {
+    const { hitAllergen } = blocked;
     const label = query;
     const reason = hitAllergen ? `it has ${hitAllergen.replace('_', ' ')}, and you're allergic to it` : `it isn't ${user.diet === 'jain' ? 'Jain' : user.diet === 'eggetarian' ? 'eggetarian' : 'vegetarian'}, and your profile says ${user.diet}`;
     const alt = await alternatives(ctx, p, base, query, 'Chinese');
@@ -240,8 +282,8 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
   if (s.data.count === 0 && cuisine && !query) {
     const cat = await catalogue();
     const inCity = [...cat.restaurants.values()].filter((r) => r.city === user.city && r.cuisine === cuisine);
-    const alt = await ctx.call('search_restaurants', { ...base, cuisine: undefined, limit: 10 });
-    const opts = alt.ok ? dedupe(candidates(alt.data)).slice(0, 3) : [];
+    const alt = await ctx.call('search_restaurants', { ...base, cuisine: undefined, limit: 20 });
+    const opts = alt.ok ? dedupe(mains(candidates(alt.data))).slice(0, 3) : [];
     const why = !inCity.length ? `No ${cuisine} restaurants deliver in ${user.city} right now.`
       : `Every ${cuisine} dish near you breaks your ${[...user.allergens, ...exclude].length ? 'allergy list' : 'diet'} or the other limits you gave.`;
     if (opts.length) { ctx.say(why + ' Safe picks instead:'); offer(ctx, opts, qty); return; }
@@ -261,8 +303,8 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
     return;
   }
   if (s.data.count === 0) {
-    const alt = await ctx.call('search_restaurants', { ...base, query: undefined, cuisine: undefined, limit: 10 });
-    const opts = alt.ok ? dedupe(candidates(alt.data)).slice(0, 3) : [];
+    const alt = await ctx.call('search_restaurants', { ...base, query: undefined, cuisine: undefined, limit: 20 });
+    const opts = alt.ok ? dedupe(mains(candidates(alt.data))).slice(0, 3) : [];
     if (!opts.length) { askClarify(ctx, `I couldn't find ${query || 'anything like that'} open near you right now. Want to try another dish or cuisine?`, timeSuggestions()); return; }
     state.offered = opts; state.offeredQty = qty;
     ctx.say(`Nobody delivering to you in ${user.city} makes ${query || 'that'} right now. Popular picks that fit you${qty > 1 ? `, for ${qty}` : ''}:`);
@@ -274,7 +316,7 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
   }
 
   const est = (c: Cand) => Math.round(c.price * qty * 1.05) + Math.min(60, 20 + Math.round(((s.data.restaurants.find((r: any) => r.id === c.restaurant_id)?.distance_km) ?? 5) * 4)) + 5;
-  let cands = candidates(s.data).filter((c) => !p.maxTotal || c.price * qty <= p.maxTotal);
+  let cands = candidates(s.data).filter((c) => !avoids(c.name, p.avoid)).filter((c) => !p.maxTotal || c.price * qty <= p.maxTotal);
   // A dish request should land on that dish, not just on a restaurant of that cuisine ("biryani" ≠ a kathi roll at a biryani place).
   const nameWords = (relaxedQuery ?? query).split(' ').filter(Boolean);
   if (nameWords.length) {
@@ -283,24 +325,30 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
     else if (relaxedQuery) { const any = cands.filter((c) => nameWords.some((w) => c.name.toLowerCase().includes(w))); if (any.length) cands = any; }
   }
   // "under ₹300" means the whole bill when we can manage it; otherwise the food subtotal, and we say so.
-  let feesNote = '';
   if (p.maxTotal) {
     const all = cands.filter((c) => est(c) <= p.maxTotal!);
-    if (all.length) cands = all; else if (cands.length) feesNote = ` The food is under ₹${p.maxTotal}; with delivery and tax it comes a little over.`;
+    if (all.length) cands = all;
   }
+  const taste = await tasteOf(user);
+  if (p.meal && !cuisine) cands = mains(cands);
   for (const c of cands) {
     c.score = c.rating * 2 + c.restaurant_rating - c.eta_minutes / 30 - (p.maxTotal ? 0 : c.price / 400);
     if (query && c.name.toLowerCase().startsWith(query.split(' ')[0])) c.score += 0.5;
     if (/\(Regular\)$/.test(c.name)) c.score += 0.1;
     if (p.light) c.score -= c.spice_level * 0.3;
     if (p.minSpice) c.score += c.spice_level * 0.2;
+    c.score += likes(taste, c);
   }
   cands.sort((a, b) => b.score - a.score);
   const best = cands[0];
   if (!best) { askClarify(ctx, 'I found places but no single dish that fits. Want me to relax a filter?', ['Remove the time limit', 'Something else']); return; }
-  const why = (relaxed ? relaxed + ' ' : '') + `It's ${best.rating}★ and spice ${best.spice_level}/5${describeFilters(p, user) ? ', and fits' + describeFilters(p, user).slice(1) : ''}.` + feesNote;
+  // Several different dishes fit and nothing narrows it down: let them choose instead of guessing.
+  const distinct = cands.filter((c, i) => cands.findIndex((x) => baseName(x.name) === baseName(c.name)) === i);
+  const settled = p.maxTotal || p.maxEta || p.light || p.meal || p.allergens.length || qty > 1 || relaxed || /\b(best|top)\b/i.test(p.raw);
+  if (distinct.length > 2 && !settled) { ctx.say(hi(ctx) ? 'Yeh alag-alag options hain:' : 'A few different ones that suit you:'); offer(ctx, distinct.slice(0, 3), qty); return; }
+  const why = (relaxed ? relaxed + ' ' : '') + `It's ${best.rating}★ and spice ${best.spice_level}/5${describeFilters(p, user) ? ', and fits' + describeFilters(p, user).slice(1) : ''}.`;
   await addAndPreview(ctx, best, qty, why);
-  const others = cands.filter((c) => c.id !== best.id && c.restaurant_id !== best.restaurant_id).slice(0, 2);
+  const others = [...new Set([...distinct, ...cands.filter((c) => c.restaurant_id !== best.restaurant_id)])].filter((c) => c.id !== best.id).slice(0, 2);
   if (others.length) ctx.dishes([best, ...others]);
 }
 
@@ -349,7 +397,7 @@ async function alternatives(ctx: TurnCtx, p: Parsed, base: Record<string, unknow
   const s2 = await ctx.call('search_restaurants', { ...base, cuisine });
   if (s2.ok && s2.data.count) return dedupe(candidates(s2.data)).slice(0, 3);
   const s3 = await ctx.call('search_restaurants', { ...base, cuisine: undefined, limit: 10 });
-  return s3.ok ? dedupe(candidates(s3.data)).slice(0, 3) : [];
+  return s3.ok ? dedupe(mains(candidates(s3.data))).slice(0, 3) : [];
 }
 
 async function editCart(ctx: TurnCtx, p: Parsed, lessSpicy: boolean) {
@@ -373,7 +421,7 @@ async function editCart(ctx: TurnCtx, p: Parsed, lessSpicy: boolean) {
     const n = p.makeIt ?? item.quantity + 1;
     const a = await ctx.call('add_to_cart', { dish_id: item.dish_id, quantity: n, set_quantity: true });
     if (!a.ok) { ctx.say(`I couldn't change that: ${a.error!.message}`); return; }
-    await showPreview(ctx, `Done, ${n} × ${item.name}.`);
+    await showPreview(ctx, 'Done.');
     return;
   }
   if (p.remove) {

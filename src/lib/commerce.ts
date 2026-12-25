@@ -78,18 +78,33 @@ export function normaliseCuisine(c?: string | null) {
 export interface SearchInput {
   query?: string; cuisine?: string; city?: string; veg_only?: boolean; max_price?: number; min_rating?: number;
   max_eta_minutes?: number; min_spice?: number; max_spice?: number; exclude_allergens?: string[]; open_only?: boolean; limit?: number;
+  /** Only these dishes, by name without the size. */
+  dishes?: string[];
 }
 const tokens = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 1);
 const STOP = new Set(['food', 'something', 'dish', 'dishes', 'order', 'me', 'get', 'want', 'some', 'the', 'and', 'for', 'with', 'please', 'a', 'an', 'of', 'to', 'curry'.slice(0, 0)]);
 function stem(w: string) { return w.replace(/(ies)$/, 'y').replace(/(s)$/, ''); }
 
+let foodWordsOf: { cat: Cat; words: Set<string> } | null = null;
+/** Every word used in a dish name. "Biryani" is a food, even though a restaurant is called Biryani Express. */
+function foodWords(cat: Cat) {
+  if (foodWordsOf?.cat !== cat) foodWordsOf = { cat, words: new Set([...cat.dishes.values()].flatMap((d) => tokens(d.name).map(stem))) };
+  return foodWordsOf!.words;
+}
+
 export async function searchRestaurants(user: User, input: SearchInput) {
   const cat = await catalogue();
   const city = normaliseCity(input.city) ?? user.city;
-  const cuisine = normaliseCuisine(input.cuisine);
+  let cuisine = normaliseCuisine(input.cuisine);
   const extra = normaliseAllergens(input.exclude_allergens ?? []);
-  const q = tokens(input.query ?? '').filter((w) => !STOP.has(w)).map(stem);
+  let q = tokens(input.query ?? '').filter((w) => !STOP.has(w)).map(stem);
+  const food = foodWords(cat);
+  // "sweet" or "punjabi" names a kind of food, not a dish or the restaurant Sweet Corner.
+  const kind = q.length && !q.some((w) => food.has(w)) ? normaliseCuisine(q.join(' ')) : null;
+  if (kind) { cuisine ??= kind; q = []; }
   const limit = Math.min(Math.max(input.limit ?? 8, 1), 20);
+  const plain = (n: string) => n.replace(/\s*\(.*\)$/, '').toLowerCase();
+  const only = input.dishes?.length ? new Set(input.dishes.map(plain)) : null;
   let hiddenUnsafe = 0;
   const results: any[] = [];
   for (const r of cat.restaurants.values()) {
@@ -99,8 +114,9 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     if (input.open_only !== false && !isOpenNow(r)) continue;
     const pr = publicRestaurant(r, user);
     if (!pr.deliverable) continue;
-    const nameHit = q.length > 0 && q.every((w) => tokens(r.name).map(stem).includes(w));
+    const nameHit = q.some((w) => !food.has(w)) && q.every((w) => tokens(r.name).map(stem).includes(w));
     const dishes = (cat.byRestaurant.get(r.id) ?? []).map((d) => publicDish(d, r, user, extra)).filter((d) => {
+      if (only && !only.has(plain(d.name))) return false;
       if (input.veg_only && d.veg_type !== 'veg') return false;
       if (input.max_price && d.price > input.max_price) return false;
       if (input.max_eta_minutes && d.eta_minutes > input.max_eta_minutes) return false;
@@ -118,7 +134,9 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     hiddenUnsafe += dishes.length - safe.length;
     if (!safe.length) continue;
     safe.sort((a, b) => b.rating - a.rating || a.price - b.price);
-    results.push({ ...pr, matching_dishes: safe.length, top_dishes: safe.slice(0, 4), fastest_eta_minutes: Math.min(...safe.map((d) => d.eta_minutes)), lowest_price: Math.min(...safe.map((d) => d.price)) });
+    // Best first, but different dishes before a second size of the same one.
+    const varied = (l: typeof safe) => { const seen = new Set<string>(); const first = l.filter((d) => !seen.has(plain(d.name)) && seen.add(plain(d.name))); return [...first, ...l.filter((d) => !first.includes(d))]; };
+    results.push({ ...pr, matching_dishes: safe.length, top_dishes: varied(safe).slice(0, 4), fastest_eta_minutes: Math.min(...safe.map((d) => d.eta_minutes)), lowest_price: Math.min(...safe.map((d) => d.price)) });
   }
   results.sort((a, b) => b.rating - a.rating || a.fastest_eta_minutes - b.fastest_eta_minutes);
   return {
@@ -129,6 +147,13 @@ export async function searchRestaurants(user: User, input: SearchInput) {
     hidden_unsafe_dishes: hiddenUnsafe,
     note: hiddenUnsafe ? `${hiddenUnsafe} matching dishes were hidden because they break the user's diet or contain their allergens.` : undefined,
   };
+}
+
+/** Every dish from open restaurants that deliver to this user. `safe_for_you` says whether they can have it. */
+export async function dishesNear(user: User, extraAllergens: string[] = []) {
+  const cat = await catalogue();
+  return [...cat.restaurants.values()].filter((r) => r.city === user.city && isOpenNow(r) && haversineKm(user, r) <= DELIVERY_RADIUS_KM)
+    .flatMap((r) => (cat.byRestaurant.get(r.id) ?? []).map((d) => ({ dish: publicDish(d, r, user, extraAllergens) as ReturnType<typeof publicDish> & { unsafe_reasons?: string[] }, restaurant: r })));
 }
 
 export async function getMenu(user: User, restaurantId: string, opts: { include_unsafe?: boolean } = {}) {
@@ -157,7 +182,7 @@ export async function viewCart(user: User, db?: Db) {
   const q = db ?? (await getDb());
   const cat = await catalogue();
   const { head, items } = await cartRows(q, user.id);
-  if (!items.length) return { restaurant: null, items: [], item_count: 0, subtotal: 0, budget: user.budget, within_budget: true, cart_hash: sha256(user.id + ':empty') };
+  if (!items.length) return { restaurant: null, items: [], item_count: 0, subtotal: 0, delivery_fee: 0, platform_fee: 0, taxes: 0, total: 0, budget: user.budget, within_budget: true, cart_hash: sha256(user.id + ':empty') };
   const r = cat.restaurants.get(head.restaurant_id)!;
   const km = haversineKm(user, r);
   const lines = items.map((it: any) => {
@@ -165,12 +190,12 @@ export async function viewCart(user: User, db?: Db) {
     const v = checkDish(d, user.diet, user.allergens);
     return { dish_id: d.id, name: d.name, quantity: it.quantity, unit_price: d.price, line_total: d.price * it.quantity, veg_type: d.veg_type, spice_level: d.spice_level, allergens: d.allergens, prep_minutes: d.prep_minutes, safe_for_you: v.safe };
   });
-  const subtotal = lines.reduce((s: number, l: any) => s + l.line_total, 0);
+  const price = pricing(lines.reduce((s: number, l: any) => s + l.line_total, 0), km);
   const prep = Math.max(...lines.map((l: any) => l.prep_minutes));
   return {
     restaurant: { id: r.id, name: r.name, cuisine: r.cuisine, is_open: isOpenNow(r), distance_km: +km.toFixed(1) },
-    items: lines, item_count: lines.reduce((s: number, l: any) => s + l.quantity, 0), subtotal,
-    eta_minutes: etaMinutes(prep, km), budget: user.budget, within_budget: subtotal <= user.budget,
+    items: lines, item_count: lines.reduce((s: number, l: any) => s + l.quantity, 0), ...price,
+    eta_minutes: etaMinutes(prep, km), budget: user.budget, within_budget: price.total <= user.budget,
     cart_hash: sha256(JSON.stringify([user.id, r.id, lines.map((l: any) => [l.dish_id, l.quantity])])),
   };
 }
@@ -189,7 +214,7 @@ export async function addToCart(user: User, input: AddInput) {
     const v = checkDish(d, user.diet, [...user.allergens, ...normaliseAllergens(input.exclude_allergens ?? [])]);
     if (!v.safe) throw new AppError(v.codes[0], `${d.name} can't be added: it is ${v.reasons.join(' and ')}.`, 409, { dish_id: d.id, reasons: v.reasons });
     if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409, { restaurant_id: r.id });
-    if (r.city !== user.city || haversineKm(user, r) > DELIVERY_RADIUS_KM) throw new AppError('NOT_DELIVERABLE', `${r.name} doesn't deliver to the user's address in ${user.city}.`, 409);
+    assertDelivers(user, r);
   }
   const db = await getDb();
   await db.tx(async (q) => {
@@ -208,13 +233,17 @@ export async function addToCart(user: User, input: AddInput) {
     // Any cart change makes earlier previews useless: the cart hash no longer matches.
   });
   const cart = await viewCart(user);
-  return { ok: true, added: { dish_id: d.id, name: d.name, quantity: qty }, cart, ...(cart.within_budget ? {} : { budget_warning: `Cart subtotal ₹${cart.subtotal} is above the user's budget of ₹${user.budget}.` }) };
+  return { ok: true, added: { dish_id: d.id, name: d.name, quantity: qty }, cart, ...(cart.within_budget ? {} : { budget_warning: `The total with fees, ₹${cart.total}, is above the user's budget of ₹${user.budget}.` }) };
 }
 
 export async function clearCart(user: User) {
   const db = await getDb();
   await db.query('delete from cart_items where user_id = $1', [user.id]);
   return viewCart(user);
+}
+
+function assertDelivers(user: User, r: Restaurant) {
+  if (r.city !== user.city || haversineKm(user, r) > DELIVERY_RADIUS_KM) throw new AppError('NOT_DELIVERABLE', `${r.name} doesn't deliver to the user's address in ${user.city}.`, 409);
 }
 
 // ---------- preview and place ----------
@@ -235,6 +264,7 @@ export async function previewOrder(user: User) {
   if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409);
   const unsafe = cart.items.filter((i: any) => !i.safe_for_you);
   if (unsafe.length) throw new AppError('UNSAFE_ITEMS', `Remove ${unsafe.map((i: any) => i.name).join(', ')}: they break the user's diet or allergens.`, 409);
+  assertDelivers(user, r);
   const km = haversineKm(user, r);
   const price = pricing(cart.subtotal, km);
   const needs_second_ok = price.total > HIGH_VALUE_LIMIT;
@@ -249,7 +279,7 @@ export async function previewOrder(user: User) {
     confirmation_id: id, expires_at: expires.toISOString(), expires_in_seconds: CONFIRMATION_TTL_MS / 1000,
     restaurant: { id: r.id, name: r.name }, items: cart.items.map((i: any) => ({ dish_id: i.dish_id, name: i.name, quantity: i.quantity, line_total: i.line_total })),
     ...price, eta_minutes: etaMinutes(prep, km), deliver_to: user.address, city: user.city,
-    budget: user.budget, over_budget, needs_second_ok,
+    budget: user.budget, over_budget, needs_second_ok, cart_hash: cart.cart_hash,
     must_ask_user: needs_second_ok
       ? `Show this preview. The total is above ₹${HIGH_VALUE_LIMIT}, so the user must say yes twice; then call place_order with high_value_ack: true.`
       : 'Show this preview and wait for the user to say yes before calling place_order.',
@@ -274,6 +304,7 @@ export async function placeOrder(user: User, input: PlaceInput) {
     const r = cat.restaurants.get(cart.restaurant!.id)!;
     if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409);
     if (cart.items.some((i: any) => !i.safe_for_you)) throw new AppError('UNSAFE_ITEMS', 'The cart has dishes that break the diet or allergens.', 409);
+    assertDelivers(user, r);
     const used = await q.query('update confirmations set used_at = now() where id = $1 and used_at is null returning id', [c.id]);
     if (!used.length) throw new AppError('CONFIRMATION_USED', 'That confirmation id was already used.', 409);
     const km = haversineKm(user, r);
