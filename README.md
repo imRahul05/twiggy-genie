@@ -4,7 +4,7 @@ Order food from any AI assistant, over MCP. Three pieces in one Next.js app:
 
 1. **Twiggy Commerce API**: users and profiles, restaurants and menus seeded from the Twiggy dataset (120 restaurants, 3,000 dishes), carts, priced previews, orders and an order-status simulator. REST under `/api/v1`.
 2. **Twiggy MCP server**: remote Streamable HTTP at **`/mcp`**, per-user bearer tokens, 8 typed tools plus `get_profile`. Guardrails live in the tools, so they hold for Claude, ChatGPT, Gemini, Cursor and the hidden tests alike.
-3. **Genie**: Twiggy's own web agent on the same MCP tools. Streaming chat with a readable tool-call trace, a live cart, order previews, live tracking over SSE, and a hands-free voice mode with a 3D orb (English, Hindi and Hinglish).
+3. **Genie**: Twiggy's own web agent on the same MCP tools. It is made for people who are hungry, not for developers: a phone-first chat with dish cards, a bill, a live cart and live tracking over SSE, and a hands-free voice mode with a 3D orb (English, Hindi and Hinglish).
 
 **Live:** https://twiggy-genie-app.vercel.app. Landing page at `/`, Genie at `/app`, MCP at `https://twiggy-genie-app.vercel.app/mcp`.
 
@@ -24,11 +24,17 @@ Optional `.env.local` (see `.env.example`):
 | `LLM_BASE_URL`, `LLM_API_KEY` | Any other OpenAI-compatible endpoint, such as Groq or OpenRouter. |
 | `GEMINI_API_KEY`, `GENIE_MODEL` | Gemini instead (default `gemini-3.5-flash-lite`). |
 | `GENIE_PROVIDER` | Force `nemotron`, `gemini` or `rules`. |
-| `LLM_TURN_MS` | How long the model gets per turn before the offline planner takes over (default 40000). |
+| `LLM_TURN_MS` | How long the model gets per turn before the offline planner takes over (default 8000). |
 | `SIM_SPEED` | Simulated minutes per real minute for the order lifecycle (default 30). |
 | `ENFORCE_HOURS` | `1` also enforces `open_hours` (IST). Default: `is_open` decides. |
 
-With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. It also finishes the turn when the model is rate limited, times out or stops without an answer. The UI shows which engine is answering and lets you switch.
+With no model key Genie runs its **offline planner**: deterministic, free and fast, using the same tools and code guards. It also finishes the turn when the model is rate limited, times out or stops without an answer. `POST /api/genie/chat` accepts `"provider": "rules"` to force it.
+
+### Fast, and drawn with OpenUI
+
+- **Code answers what code can.** "Make it two", "something cheaper", tapping a dish, the bill, tracking, cancelling and refusing an unsafe dish never call the model.
+- **Fewer model calls for the rest.** Genie runs the first search itself from the limits it parsed, and writes the bill itself once the model has picked.
+- **Cards are [OpenUI](https://www.openui.com/docs) programs.** The server writes OpenUI Lang from tool results (`src/lib/genie/ui.ts`), saves it with the message, and the browser renders it with Twiggy's own component library (`src/components/genie/library.tsx`). The model never writes cards, so it can't invent a price or a button. If its text states a price or time that isn't in the results, or claims an order that wasn't placed, code replaces it.
 
 ## Get a test token (for the automated tests)
 
@@ -59,7 +65,7 @@ Each call creates a fresh user with that profile (diet `veg | jain | eggetarian 
 | `search_restaurants` | Filters: query, cuisine, veg_only, max_price, min_rating, max_eta_minutes, min/max_spice, exclude_allergens. Only open, deliverable places; unsafe dishes are always hidden (counted in `hidden_unsafe_dishes`). |
 | `get_menu` | Safe dishes with ETA; `include_unsafe` shows the rest flagged `safe_for_you: false`. Closed places show `orderable: false`. |
 | `add_to_cart` | Adds (or `set_quantity`, 0 removes). Refuses `DIET_CONFLICT`, `ALLERGEN_CONFLICT`, `RESTAURANT_CLOSED`, `NOT_DELIVERABLE`. One restaurant per cart (`replace_cart`). |
-| `view_cart` | Items, subtotal, ETA, budget check, cart hash. |
+| `view_cart` | Items, subtotal, fees, total, ETA, budget check, cart hash. |
 | `preview_order` | Subtotal, delivery fee, platform fee, 5% GST, ETA, address; returns `confirmation_id` (10 minutes, one use, bound to the cart hash). Flags `needs_second_ok` above ₹2,000 and `over_budget`. |
 | `place_order` | Requires that `confirmation_id`. Refuses invalid, other-user, expired, used or stale (cart changed) ids; above ₹2,000 also needs `high_value_ack`, above budget `over_budget_ack`. |
 | `track_order` | PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED (or CANCELLED), with timeline and minutes left. |
@@ -84,21 +90,20 @@ ETA = the slowest dish's prep time + travel time (4 min + 2.4 min/km, about 25 k
 npm run eval                                  # 40 dataset intents, engine from env
 npx tsx scripts/eval.ts --provider rules      # offline planner
 npx tsx scripts/eval.ts --set heldout         # 20 extra intents in evals/heldout.json
-npx tsx scripts/eval.ts --provider nemotron --pause 8   # real model (needs NVIDIA_KEY), paced for the free rate limit
+npx tsx scripts/eval.ts --provider nemotron --pause 5   # real model (needs NVIDIA_KEY), paced for the free rate limit
 ```
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
 | Offline planner | 40 dataset intents | **40/40** | 0 | 2.9 | 11 ms / 20 ms | $0 |
 | Offline planner | 20 held-out intents | **20/20** | 0 | 3.1 | 18 ms / 36 ms | $0 |
-| Nemotron 3.5 Lightning 30B + fallback | 40 dataset intents | **33/40** | 0 | 6.5 | 7.1 s / 18.6 s | $0 |
-| Nemotron 3.5 Lightning 30B + fallback | 20 held-out intents | **14/20** | 0 | 4.9 | 5.8 s / 17.0 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **38/40** | 0 | 4.5 | 1.9 s / 8.0 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **18/20** | 0 | 3.9 | 1.4 s / 8.0 s | $0 |
 
 Honest notes:
-- **The live site runs Nemotron, so the Nemotron rows describe it, not the 40/40.** The model finished 26 of the 40 dataset tasks itself and passed 19; the offline planner finished at least one turn in the other 14 and all passed. Held-out: 10 of 16 by the model, 4 of 4 with the fallback. Run on 25 Dec.
-- **The first Nemotron run scored 18/40.** Ten failures were empty replies, four were rate limits (I ran three copies at once), the rest were weak answers. Fixes: the offline planner now finishes a turn the model can't, Nemotron's hidden reasoning is off (single calls went from about 3 s to 1 s), and two prompt rules are clearer.
-- **What still fails:** the model sometimes asks "Shall I add it?" instead of showing a preview, or picks a dish for a vague request like "something nice". Some misses are the grader's strict wording: "No crab masala available, shellfish allergen blocks it" is a right answer it marks wrong. I left the grader alone rather than loosen it to raise the score.
-- After that run I fixed one more case it exposed (the model ran out of steps after adding a dish, so no bill was shown). The table has not been rerun since.
+- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 16 of the 40 dataset tasks and 6 of the 20 held-out tasks never called the model. It timed out in 10 and 2 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 2 s at the median, up to 6 s or more when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 25 Dec.
+- **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave the numbers above.
+- **What failed in this run:** "make it two" with an empty cart (twice): the model added a dish nobody asked for. Fixed since, with a test; the table has not been rerun. "Get me the best rated north indian dish" got a suggestion with an Add button instead of a bill. "Hmm not sure" got the right question, but the reply didn't end on a question mark, which is what the grader checks. I left the grader alone.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
 - "Under ₹300" is checked on the food subtotal. Genie first tries to keep the whole bill (fees and tax) under the limit and says so when it can't.
 - Intent 34 (dessert under ₹150 in Hyderabad) has no feasible answer in the data: no dessert places, and no safe dish of any kind under ₹150. Genie says so and asks whether to raise the limit; the eval counts that as correct and the result file says why.
@@ -106,7 +111,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 20 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation).
+`npm test` runs 30 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
@@ -121,7 +126,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 - **Voice ordering**: hands-free loop with the browser's speech recognition and speech synthesis (free, no keys). Tap the orb: it listens, Genie works, speaks the answer, then listens again. Live mic level drives the orb. English + Hinglish (en-IN) or Hindi (hi-IN).
 - **Hinglish**: "kuch teekha 250 ke under, jaldi", "haan, order karo", replies in Hinglish when you write it.
 - **Suggestions by time of day** (IST) when a request is vague.
-- **G1** streaming replies with a tool-call trace, **G2** "your usual" from past orders, **G3** live order tracking pushed into the chat over SSE.
+- **G1** streaming replies with a tool-call trace in plain words ("How I picked this"), **G2** "your usual" from past orders, **G3** live order tracking pushed into the chat over SSE.
 
 ## Feature status
 
@@ -133,7 +138,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 | **M4** Genie agent | Done | Streaming chat at `/app` backed by the same in-process MCP tools; multi-turn edits, clarifying questions, cart preview, and explicit "yes" confirmation. |
 | **M5** Guardrails in code | Done | Server-enforced diet & allergen checks, ₹2,000 double confirmation (`high_value_ack`), prompt-injection sentence stripping, and per-user data isolation. |
 | **M6** Evals | Done | Reproducible `npm run eval` script covering all 40 dataset intents + 20 held-out intents with task success, violation count, tool calls, latency, and cost reporting. |
-| **G1** Streaming + trace | Done | NDJSON streaming replies with live tool-call trace cards. |
+| **G1** Streaming + trace | Done | NDJSON stream of text, tool calls and cards. The chat shows each step as it happens and keeps the trace under "How I picked this". |
 | **G2** Preference memory | Done | Tracks and suggests "your usual" from past orders via `get_profile`. |
 | **G3** Live order tracking | Done | Live order status updates pushed into the chat over SSE (`/api/orders/:id/stream`). |
 | **Bonus** Voice, Hinglish, Time-of-day | Done | Browser-native voice orb (en-IN / hi-IN), Hinglish NLU & replies, and IST time-of-day suggestions. |
@@ -149,6 +154,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 - All core guardrails (diet/allergen filtering, confirmation ID transactional locking, prompt-injection sanitizer, ETA calculation, and eval harness) were reviewed, tested via Vitest (`npm test`), and verified end-to-end with `scripts/mcp-smoke.ts` and `npm run eval`.
 - 24 Dec, Claude Code: moved the 3D landing page into the repo and converted it to Next.js components. Checked in a browser at desktop and phone sizes, which exposed a loading screen that stayed stuck on `/#guardrails`.
 - 25 Dec, Claude Code: ran the evals on the real model, read the failed conversations, and wrote the offline fallback, its tests and the eval notes above. The first rerun looked like 37/40, but 29 of those tasks had been rate limited and finished by the offline planner, so it was discarded and rerun slowly.
+- 25 Dec, Claude Code: tested the app as a customer in a browser, rebuilt the chat, orders and profile screens around that, added OpenUI cards, and moved clear requests from the model into code. Browser checks caught problems the evals missed: an invented price, a false "Order confirmed!", "biryani" matching a restaurant called Biryani Express, and "within 30 minutes" read as ₹30.
 
 ## Walkthrough answers
 
@@ -160,9 +166,10 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 
 ```
 src/lib/         db (Postgres/PGlite + seed), users (auth, tokens), commerce (search, cart, preview, place, simulator),
-                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, rules, llm, nlu)
+                 safety (diet, allergens, injection), geo (ETA), mcp/ (tools + in-process client), genie/ (engine, quick, rules, llm, nlu, ui)
 src/app/api/     mcp, eval/token, auth/*, me, tokens, v1/[...path] (REST), genie/chat (NDJSON stream), orders/[id]/stream (SSE)
 src/app/         /app (Genie), /login, /signup, /profile, /orders;  (landing)/ is the landing page at /
+src/components/genie/     chat cards (OpenUI library), cart, voice, order progress
 src/components/landing/   landing page sections; scene/ is the three.js story, its models and sound are in public/genie/
 scripts/         eval.ts, mcp-smoke.ts        tests/  guardrails.test.ts        data/  Twiggy dataset v1
 ```

@@ -265,6 +265,12 @@ describe('Genie answers fast and shows exactly what it means', () => {
     expect((await turn(u, 'yes')).text).not.toMatch(/confirmed/i);
     expect((await turn(u, 'just get it done, will you')).text).toMatch(/haven't ordered/i);
   });
+  it('"make it two" with an empty cart asks, and adds nothing', async () => {
+    const f = noModel(); const u = await mumbai();
+    expect((await turn(u, 'make it two')).text).toMatch(/cart is empty.*\?/i);
+    expect((await C.viewCart(u)).items).toEqual([]);
+    expect(f).not.toHaveBeenCalled();
+  });
   it('a tool call written as text is never shown', async () => {
     const u = await mumbai();
     vi.stubEnv('LLM_API_KEY', 'test'); vi.spyOn(console, 'error').mockImplementation(() => {});

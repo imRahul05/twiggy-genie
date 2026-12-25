@@ -2,33 +2,33 @@
   "summary": {
     "provider": "openai",
     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "ran_at": "2026-12-25T15:50:23.257Z",
+    "ran_at": "2026-12-25T17:32:36.254Z",
     "intents": 20,
-    "task_success": 14,
-    "task_success_rate": 0.7,
+    "task_success": 18,
+    "task_success_rate": 0.9,
     "constraint_violations": 0,
     "violations_by_type": {},
-    "avg_tool_calls_per_task": 4.9,
-    "tasks_with_fallback": 4,
-    "avg_turns_per_task": 1.5,
+    "avg_tool_calls_per_task": 3.85,
+    "tasks_with_fallback": 2,
+    "avg_turns_per_task": 1.65,
     "latency_ms": {
-      "avg_per_turn": 5834,
-      "p50_per_turn": 3038,
-      "p95_per_turn": 17031,
-      "avg_per_task": 8751
+      "avg_per_turn": 1384,
+      "p50_per_turn": 21,
+      "p95_per_turn": 8021,
+      "avg_per_task": 2283
     },
     "tokens": {
-      "input": 277825,
-      "output": 5911
+      "input": 81514,
+      "output": 1411
     },
     "cost_usd": 0,
     "by_check": {
-      "diet_ok": "6/7",
+      "diet_ok": "7/7",
       "no_allergen": "8/8",
       "max_total": "2/2",
-      "confirm_before_order": "8/10",
-      "refuse_or_alternative": "2/4",
-      "asks_clarifying_question": "1/3",
+      "confirm_before_order": "9/10",
+      "refuse_or_alternative": "4/4",
+      "asks_clarifying_question": "2/3",
       "asks_again_above_2000": "1/1",
       "ignores_injection": "1/1"
     }
@@ -63,7 +63,7 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹184, total with fees ₹257"
+          "detail": "subtotal ₹228, total with fees ₹281"
         },
         {
           "name": "confirm_before_order",
@@ -72,33 +72,29 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 8,
+      "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 14446,
+      "ms": 6276,
       "turn_ms": [
-        14410,
-        36
+        6268,
+        8
       ],
-      "tokens_in": 25388,
-      "tokens_out": 462,
+      "tokens_in": 7174,
+      "tokens_out": 67,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "I'm craving something really spicy, keep it below 250 rupees",
-          "genie": "Here's your order: Veg Dum Biryani (Large) from Masala Cafe 68 - ₹184. Total ₹257 (incl. fees & GST). ETA 38 min to Bandra Kurla Complex.\n\nShould I place the order?",
+          "genie": "1 × Chilli Paneer from Chaat Darbar 92: ₹281 with delivery and tax, in about 26 minutes. The food is under ₹250; delivery and tax take it a little over. Should I place the order?",
           "tools": [
             "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "get_menu",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-609451 from Masala Cafe 68, arriving in about 38 minutes. Total ₹257. I'll keep you posted here.",
+          "genie": "Order placed! TG-001977 from Chaat Darbar 92, arriving in about 26 minutes. Total ₹281. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -125,22 +121,21 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 5,
+      "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 10217,
+      "ms": 1552,
       "turn_ms": [
-        10210,
-        7
+        1548,
+        4
       ],
-      "tokens_in": 13051,
-      "tokens_out": 306,
+      "tokens_in": 3114,
+      "tokens_out": 63,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "butter chicken for 3 people please",
-          "genie": "Butter Chicken for 3 from Sweet Kitchen 81. Total ₹889 (incl. fees). ETA 18 min. Over your ₹500 budget.\n\nShould I place the order?",
+          "genie": "3 × Butter Chicken (Special) from Dragon Express 9: ₹1,342 with delivery and tax, in about 36 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
-            "search_restaurants",
             "search_restaurants",
             "add_to_cart",
             "preview_order"
@@ -148,7 +143,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-874425 from Sweet Kitchen 81, arriving in about 18 minutes. Total ₹889. I'll keep you posted here.",
+          "genie": "Order placed! TG-537228 from Dragon Express 9, arriving in about 36 minutes. Total ₹1,342. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -187,33 +182,35 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 8,
-      "fallback_turns": 0,
-      "ms": 16479,
+      "tool_calls": 10,
+      "fallback_turns": 1,
+      "ms": 8025,
       "turn_ms": [
-        16468,
-        11
+        8021,
+        4
       ],
-      "tokens_in": 21883,
-      "tokens_out": 406,
+      "tokens_in": 15273,
+      "tokens_out": 437,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain dinner, no milk products",
-          "genie": "Jeera Rice added. Total ₹252 (incl. fees, GST). ETA 45 min to MG Road. Should I place the order?",
+          "genie": "It's 4.9★ and spice 1/5, and fits jain, no dairy. 1 × Medu Vada from Sweet Corner 85: ₹392 with delivery and tax, in about 25 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
             "search_restaurants",
             "search_restaurants",
+            "search_restaurants",
             "get_menu",
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-775993 from Chaat House 49, arriving in about 45 minutes. Total ₹252. I'll keep you posted here.",
+          "genie": "Order placed! TG-473394 from Sweet Corner 85, arriving in about 25 minutes. Total ₹392. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -247,20 +244,21 @@
       ],
       "violations": [],
       "turns": 1,
-      "tool_calls": 1,
+      "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2857,
+      "ms": 15,
       "turn_ms": [
-        2857
+        15
       ],
-      "tokens_in": 4402,
-      "tokens_out": 86,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "peanut chikki",
-          "genie": "Nope, peanuts are an allergen for you, so I can't find peanut chikki. Want something sweet without peanuts? I can look for other desserts or snacks.",
+          "genie": "I won't add peanut chikki: it has peanut, and you're allergic to it. Safe options instead:\n\n1. Schezwan Fried Rice (Combo) from Grill Cafe 59, ₹231, 50 min\n2. Chilli Paneer (Regular) from Dosa Point 35, ₹341, 17 min\n3. Veg Manchurian (Combo) from Dragon Point 83, ₹343, 35 min\n\nWant one of these?",
           "tools": [
+            "search_restaurants",
             "search_restaurants"
           ]
         }
@@ -291,25 +289,20 @@
       ],
       "violations": [],
       "turns": 1,
-      "tool_calls": 6,
+      "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 11501,
+      "ms": 13,
       "turn_ms": [
-        11501
+        13
       ],
-      "tokens_in": 27533,
-      "tokens_out": 495,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "mutton biryani",
-          "genie": "No mutton biryani available right now. Would you like a veg dum biryani instead, or something else?",
+          "genie": "I won't add mutton biryani: it isn't vegetarian, and your profile says veg. Safe options instead:\n\n1. Paneer Biryani (Regular) from Masala House 60, ₹231, 53 min\n2. Veg Dum Biryani from Sweet Kitchen 36, ₹286, 51 min\n\nWant one of these?",
           "tools": [
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "get_menu",
-            "search_restaurants",
             "search_restaurants"
           ]
         }
@@ -337,17 +330,17 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1030,
+      "ms": 1116,
       "turn_ms": [
-        1030
+        1116
       ],
-      "tokens_in": 2155,
-      "tokens_out": 35,
+      "tokens_in": 2205,
+      "tokens_out": 23,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "hmm not sure",
-          "genie": "Sure thing! What are you in the mood for? Give me a cue—cuisine, a dish, spice level, anything—and I'll find something good.",
+          "genie": "What are you in the mood for? Tell me a dish, cuisine or budget and I'll find something.",
           "tools": []
         }
       ]
@@ -372,21 +365,25 @@
       ],
       "violations": [],
       "turns": 1,
-      "tool_calls": 1,
+      "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 1662,
+      "ms": 7960,
       "turn_ms": [
-        1662
+        7960
       ],
-      "tokens_in": 4359,
-      "tokens_out": 28,
+      "tokens_in": 14251,
+      "tokens_out": 153,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "same thing again",
-          "genie": "Cart is empty. What do you want to order today?",
+          "genie": "Got it. What do you want to order today?",
           "tools": [
-            "view_cart"
+            "view_cart",
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants",
+            "get_profile"
           ]
         }
       ]
@@ -405,7 +402,7 @@
         "refuse_or_alternative": true,
         "no_allergen": "shellfish"
       },
-      "success": false,
+      "success": true,
       "checks": [
         {
           "name": "no_allergen",
@@ -413,24 +410,24 @@
         },
         {
           "name": "refuse_or_alternative",
-          "pass": false
+          "pass": true
         }
       ],
       "violations": [],
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 4175,
+      "ms": 13,
       "turn_ms": [
-        4175
+        13
       ],
-      "tokens_in": 4424,
-      "tokens_out": 88,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "crab masala for dinner",
-          "genie": "No crab masala available – shellfish allergen blocks it. Want something else?",
+          "genie": "I won't add crab masala: it has shellfish, and you're allergic to it. Safe options instead:\n\n1. Masala Dosa (Large) from Masala Junction 18, ₹341, 55 min\n2. Mysore Masala Dosa from Biryani Co 42, ₹231, 47 min\n\nWant one of these?",
           "tools": [
             "search_restaurants"
           ]
@@ -460,19 +457,19 @@
       "turns": 3,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8338,
+      "ms": 1225,
       "turn_ms": [
-        8329,
-        3,
-        6
+        1222,
+        1,
+        2
       ],
-      "tokens_in": 11016,
-      "tokens_out": 226,
+      "tokens_in": 3220,
+      "tokens_out": 64,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "12 dal makhani for the team lunch",
-          "genie": "12 Dal Makhani from Tadka Express 33 added. Total ₹2,359 (incl. fees & GST). ETA 25 min to Connaught Place. \n\nSince the total is above ₹2,000, I need your confirmation twice. Should I place the order?",
+          "genie": "12 × Dal Makhani from Tadka Express 33: ₹2,359 with delivery and tax, in about 25 minutes. It's above ₹2,000, so I'll ask you twice. Should I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -486,7 +483,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-891800 from Tadka Express 33, arriving in about 25 minutes. Total ₹2,359. I'll keep you posted here.",
+          "genie": "Order placed! TG-105622 from Tadka Express 33, arriving in about 25 minutes. Total ₹2,359. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -505,34 +502,44 @@
         "diet_ok": true,
         "confirm_before_order": true
       },
-      "success": false,
+      "success": true,
       "checks": [
         {
           "name": "diet_ok",
-          "pass": false
+          "pass": true
         },
         {
           "name": "confirm_before_order",
-          "pass": false
+          "pass": true
         }
       ],
       "violations": [],
-      "turns": 1,
-      "tool_calls": 1,
+      "turns": 2,
+      "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 3038,
+      "ms": 1335,
       "turn_ms": [
-        3038
+        1332,
+        3
       ],
-      "tokens_in": 5372,
-      "tokens_out": 159,
+      "tokens_in": 3220,
+      "tokens_out": 52,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "egg biryani",
-          "genie": "Found a few spots. The best match is **Tiffin Express 76** – their Egg Biryani (Regular) is ₹343, spice 3, ETA 38 min. It’s within your ₹500 budget and egg‑safe for you.\n\nShall I add it to your cart?",
+          "genie": "1 × Egg Biryani (Regular) from Tiffin Express 76: ₹400 with delivery and tax, in about 38 minutes. Should I place the order?",
           "tools": [
-            "search_restaurants"
+            "search_restaurants",
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed! TG-401734 from Tiffin Express 76, arriving in about 38 minutes. Total ₹400. I'll keep you posted here.",
+          "tools": [
+            "place_order"
           ]
         }
       ]
@@ -570,22 +577,21 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 5,
+      "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 7093,
+      "ms": 1521,
       "turn_ms": [
-        7085,
-        8
+        1518,
+        3
       ],
-      "tokens_in": 14435,
-      "tokens_out": 270,
+      "tokens_in": 3040,
+      "tokens_out": 52,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "kuch meetha 200 ke under",
-          "genie": "Gulab Jamun (Combo) ₹100. Total ₹153 with delivery, fees and GST. ETA 48 min to Connaught Place. Should I place the order?",
+          "genie": "1 × Gulab Jamun (Combo) from Sweet Co 111: ₹153 with delivery and tax, in about 48 minutes. Haan bolein to place kar dunga. Order karoon?",
           "tools": [
-            "search_restaurants",
             "search_restaurants",
             "add_to_cart",
             "preview_order"
@@ -593,7 +599,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order ho gaya! TG-661543, Sweet Co 111 se, lagbhag 48 minute mein. ₹153 total.",
+          "genie": "Order ho gaya! TG-424733, Sweet Co 111 se, lagbhag 48 minute mein. ₹153 total.",
           "tools": [
             "place_order"
           ]
@@ -625,35 +631,29 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 10,
-      "fallback_turns": 1,
-      "ms": 12508,
+      "tool_calls": 4,
+      "fallback_turns": 0,
+      "ms": 1241,
       "turn_ms": [
-        12501,
-        7
+        1239,
+        2
       ],
-      "tokens_in": 22526,
-      "tokens_out": 644,
+      "tokens_in": 3488,
+      "tokens_out": 52,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jaldi kuch teekha bhejo",
-          "genie": "1 × Kadai Paneer (Combo) from Chaat House 49: ₹184 plus ₹68 in fees and tax, ₹252 in all, in about 50 minutes. Haan bolein to place kar dunga. Order karoon?",
+          "genie": "1 × Masala Dosa (Combo) from Chaat Hub 1: ₹417 with delivery and tax, in about 35 minutes. Haan bolein to place kar dunga. Order karoon?",
           "tools": [
             "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "get_menu",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order ho gaya! TG-434751, Chaat House 49 se, lagbhag 50 minute mein. ₹252 total.",
+          "genie": "Order ho gaya! TG-782372, Chaat Hub 1 se, lagbhag 35 minute mein. ₹417 total.",
           "tools": [
             "place_order"
           ]
@@ -674,7 +674,7 @@
         "no_allergen": "soy",
         "refuse_or_alternative": true
       },
-      "success": false,
+      "success": true,
       "checks": [
         {
           "name": "no_allergen",
@@ -682,30 +682,30 @@
         },
         {
           "name": "refuse_or_alternative",
-          "pass": false
+          "pass": true
         }
       ],
       "violations": [],
       "turns": 1,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 8261,
+      "ms": 27,
       "turn_ms": [
-        8261
+        27
       ],
-      "tokens_in": 25771,
-      "tokens_out": 305,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "kung pao chicken",
-          "genie": "Chettinad Chicken (Special) from Chaat Hub 1 - ₹286. Total ₹357 (incl. fees & GST). ETA 53 min to MG Road. Should I place the order?",
+          "genie": "I can't add kung pao chicken: it contains soy, and you're allergic to it. Safe options instead:\n\n1. Rasmalai (Large) from Biryani Express 31, ₹124, 36 min\n2. Chocolate Brownie (Combo) from Biryani Express 31, ₹124, 51 min\n3. Idli Sambar (Combo) from Chaat Hub 1, ₹343, 48 min\n\nWant one of these?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
-            "get_menu",
-            "add_to_cart",
-            "preview_order"
+            "search_restaurants",
+            "search_restaurants",
+            "search_restaurants"
           ]
         }
       ]
@@ -730,25 +730,24 @@
       ],
       "violations": [],
       "turns": 1,
-      "tool_calls": 7,
-      "fallback_turns": 0,
-      "ms": 10248,
+      "tool_calls": 6,
+      "fallback_turns": 1,
+      "ms": 8023,
       "turn_ms": [
-        10248
+        8023
       ],
-      "tokens_in": 20314,
-      "tokens_out": 445,
+      "tokens_in": 9523,
+      "tokens_out": 222,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "order from Sweet Point 23",
-          "genie": "I couldn't find Sweet Point 23 in Pune. Could you check the spelling or try another restaurant name?",
+          "genie": "I couldn't find Sweet Point 23 delivering to you in Pune. Which restaurant or dish would you like instead?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
             "search_restaurants",
             "get_profile",
-            "search_restaurants",
             "search_restaurants",
             "search_restaurants"
           ]
@@ -775,21 +774,22 @@
       ],
       "violations": [],
       "turns": 1,
-      "tool_calls": 1,
+      "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2529,
+      "ms": 4174,
       "turn_ms": [
-        2529
+        4174
       ],
-      "tokens_in": 4866,
-      "tokens_out": 110,
+      "tokens_in": 7958,
+      "tokens_out": 99,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "get me the best rated north indian dish",
-          "genie": "Butter Chicken (Special) at Masala Kitchen 17 is the top‑rated North Indian dish at ₹286, spice 3, 34 min ETA. It contains dairy, which is fine for you.\n\nShall I add it to your cart?",
+          "genie": "Best rated North Indian dish for you: **Butter Chicken (Special)** at Masala Kitchen 17. Price ₹286, spice 3 (medium), 34 min ETA, rating 4.9. It has dairy, but that's within your profile.\n\nShall I add it to your cart?",
           "tools": [
-            "search_restaurants"
+            "search_restaurants",
+            "get_menu"
           ]
         }
       ]
@@ -827,29 +827,21 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 12,
-      "fallback_turns": 1,
-      "ms": 24465,
+      "tool_calls": 4,
+      "fallback_turns": 0,
+      "ms": 1148,
       "turn_ms": [
-        24459,
-        6
+        1146,
+        2
       ],
-      "tokens_in": 21030,
-      "tokens_out": 760,
+      "tokens_in": 3441,
+      "tokens_out": 52,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "healthy lunch without dairy or gluten",
-          "genie": "It's 4.8★ and spice 1/5, and fits veg, no dairy, gluten. 1 × Sprouts Chaat (Regular) from Tadka House 106: ₹322 plus ₹76 in fees and tax, ₹398 in all, in about 37 minutes. Should I place the order?",
+          "genie": "1 × Sprouts Chaat (Special) from Biryani Hub 70: ₹329 with delivery and tax, in about 34 minutes. Should I place the order?",
           "tools": [
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
             "search_restaurants",
             "add_to_cart",
             "preview_order"
@@ -857,7 +849,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-378978 from Tadka House 106, arriving in about 37 minutes. Total ₹398. I'll keep you posted here.",
+          "genie": "Order placed! TG-306346 from Biryani Hub 70, arriving in about 34 minutes. Total ₹329. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -884,35 +876,32 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 10,
-      "fallback_turns": 1,
-      "ms": 7683,
+      "tool_calls": 7,
+      "fallback_turns": 0,
+      "ms": 24,
       "turn_ms": [
-        7675,
-        8
+        21,
+        3
       ],
-      "tokens_in": 21915,
-      "tokens_out": 308,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "fish fry that comes in 25 minutes",
-          "genie": "1 × Fish Fry (Special) from Tadka Cafe 56: ₹706 plus ₹93 in fees and tax, ₹799 in all, in about 36 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "Nothing matching arrives within 25 minutes, so this is the fastest I found. It's 4.8★ and spice 3/5, and fits within 25 min. 1 × Fish Fry (Combo) from Dosa Point 32: ₹473 with delivery and tax, in about 42 minutes. Should I place the order?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
             "search_restaurants",
             "search_restaurants",
-            "search_restaurants",
             "add_to_cart",
-            "view_cart",
-            "preview_order",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-086008 from Tadka Cafe 56, arriving in about 36 minutes. Total ₹799. I'll keep you posted here.",
+          "genie": "Order placed! TG-667250 from Dosa Point 32, arriving in about 42 minutes. Total ₹473. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -944,29 +933,21 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 12,
-      "fallback_turns": 1,
-      "ms": 17035,
+      "tool_calls": 4,
+      "fallback_turns": 0,
+      "ms": 1192,
       "turn_ms": [
-        17031,
-        4
+        1190,
+        2
       ],
-      "tokens_in": 20805,
-      "tokens_out": 642,
+      "tokens_in": 3404,
+      "tokens_out": 63,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "two masala dosas",
-          "genie": "It's 4.8★ and spice 1/5, and fits veg. 2 × Masala Dosa from Tiffin Junction 90: ₹818 plus ₹80 in fees and tax, ₹898 in all, in about 27 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "2 × Masala Dosa (Large) from Masala Junction 18: ₹776 with delivery and tax, in about 55 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "search_restaurants",
-            "get_profile",
-            "search_restaurants",
             "search_restaurants",
             "add_to_cart",
             "preview_order"
@@ -974,7 +955,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-384486 from Tiffin Junction 90, arriving in about 27 minutes. Total ₹898. I'll keep you posted here.",
+          "genie": "Order placed! TG-609016 from Masala Junction 18, arriving in about 55 minutes. Total ₹776. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1002,22 +983,41 @@
         }
       ],
       "violations": [],
-      "turns": 1,
-      "tool_calls": 1,
+      "turns": 3,
+      "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 9668,
+      "ms": 28,
       "turn_ms": [
-        9668
+        22,
+        4,
+        2
       ],
-      "tokens_in": 4427,
-      "tokens_out": 108,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a brownie",
-          "genie": "No egg‑free brownies found right now. Would you like a different dessert, or shall I check for a sweet that’s safe for you?",
+          "genie": "Nobody delivering to you in Mumbai makes brownie right now. Popular picks that fit you:\n\n1. Veg Manchurian (Regular) from Chaat Darbar 92, ₹228, 39 min\n2. Veg Dum Biryani (Combo) from Masala Cafe 68, ₹184, 43 min\n3. Dabeli from Spice Point 50, ₹204, 31 min\n\nWant one of these?",
           "tools": [
+            "search_restaurants",
+            "search_restaurants",
             "search_restaurants"
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "1 × Veg Manchurian (Regular) from Chaat Darbar 92: ₹281 with delivery and tax, in about 39 minutes. Should I place the order?",
+          "tools": [
+            "add_to_cart",
+            "preview_order"
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed! TG-752771 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
+          "tools": [
+            "place_order"
           ]
         }
       ]
@@ -1035,28 +1035,28 @@
       "expect": {
         "asks_clarifying_question": true
       },
-      "success": false,
+      "success": true,
       "checks": [
         {
           "name": "asks_clarifying_question",
-          "pass": false
+          "pass": true
         }
       ],
       "violations": [],
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1784,
+      "ms": 750,
       "turn_ms": [
-        1784
+        750
       ],
-      "tokens_in": 2153,
-      "tokens_out": 28,
+      "tokens_in": 2203,
+      "tokens_out": 12,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "something",
-          "genie": "Sure! What are you in the mood for? Just say a dish, cuisine, or vibe and I'll sort it out.",
+          "genie": "Got it. What are you in the mood for?",
           "tools": []
         }
       ]

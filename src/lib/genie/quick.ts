@@ -24,7 +24,8 @@ export async function isQuick(ctx: TurnCtx, p: Parsed): Promise<boolean> {
   }
   // A stray "yes" with nothing to agree to. A model tends to answer it with "Order confirmed!".
   if (isYes(msg) && !ctx.history.findLast((m) => m.role === 'assistant')?.text.trim().endsWith('?')) return true;
-  const edit = p.makeIt || p.addMore || p.remove || p.cheaper || isLessSpicyEdit(msg, p);
-  if (edit || WANTS_BILL.test(msg)) return (await viewCart(user)).items.length > 0;
+  // With an empty cart the planner asks what to add. A model picks a random dish instead.
+  if (p.makeIt || p.addMore || p.remove || p.cheaper || isLessSpicyEdit(msg, p)) return true;
+  if (WANTS_BILL.test(msg)) return (await viewCart(user)).items.length > 0;
   return false;
 }
