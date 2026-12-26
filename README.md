@@ -6,7 +6,7 @@ Order food from any AI assistant, over MCP. Three pieces in one Next.js app:
 2. **Twiggy MCP server**: remote Streamable HTTP at **`/mcp`**, per-user bearer tokens, 8 typed tools plus `get_profile`. Guardrails live in the tools, so they hold for Claude, ChatGPT, Gemini, Cursor and the hidden tests alike.
 3. **Genie**: Twiggy's own web agent on the same MCP tools. It is made for people who are hungry, not for developers: a phone-first chat with dish cards, a bill, a live cart and live tracking over SSE, and a hands-free voice mode with a 3D orb (English, Hindi and Hinglish).
 
-**Live:** https://twiggy-genie-app.vercel.app. Landing page at `/`, Genie at `/app`, MCP at `https://twiggy-genie-app.vercel.app/mcp`.
+**Live:** https://twiggy-genie-app.vercel.app. Landing page at `/`, Genie at `/app`, docs at `/docs` (for agents: `/llms.txt`), MCP at `https://twiggy-genie-app.vercel.app/mcp`.
 
 ## Run it
 
@@ -70,6 +70,10 @@ curl -X POST http://localhost:3000/api/eval/token \
 ```
 
 Each call creates a fresh user with that profile (diet `veg | jain | eggetarian | nonveg`). Use the token as `Authorization: Bearer <token>` on `/mcp`. Signed-in users can also make personal keys on the Profile page.
+
+## Docs
+
+`/docs` explains how to connect and order. Each page is one file in `docs/*.md`. The same file gives the web page, `/docs/<page>.md` and its part of `/llms.txt` and `/llms-full.txt`. The tool list and `/openapi.json` are made from the MCP tool definitions. Asking `/` or a docs page for `Accept: text/markdown` also returns Markdown.
 
 ## Connect an MCP client
 

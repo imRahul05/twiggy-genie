@@ -17,3 +17,9 @@ export async function connectInProcess(user: User) {
   await client.connect(ct);
   return { client, close: async () => { await client.close().catch(() => {}); await server.close().catch(() => {}); } };
 }
+
+/** Names, descriptions and schemas of all tools, as a client sees them. For the docs: no user is involved, because nothing is called. */
+export async function listToolDefinitions() {
+  const { client, close } = await connectInProcess({} as User);
+  try { return (await client.listTools()).tools; } finally { await close(); }
+}
