@@ -6,11 +6,12 @@ import { haversineKm } from '../geo';
 import { catalogue, dishesNear, viewCart, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
+import { answerNotFood, topicOf } from './care';
 import { z } from 'zod';
 import { dishFacts, heavyDishes, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
-import { isHinglish, isYes, likeUnsold, parse } from './nlu';
-import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions, wholeBill } from './rules';
+import { hasFoodSignal, isHinglish, isYes, likeUnsold, parse, UNWELL } from './nlu';
+import { dishVocab, easyFood, offerClosest, rulesPlanner, sayBill, seenAll, showPreview, timeSuggestions, wholeBill } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
 
@@ -117,8 +118,12 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   // Light food, or food for someone unwell: the heavy dishes aren't on the menu the model gets, so it can't suggest one. "Something else" keeps the wish.
   const more = MORE.test(ctx.msg);
   const wish = more ? historyLines(ctx).findLast((m) => m.role === 'user' && !MORE.test(m.text))?.text ?? '' : ctx.msg;
-  const light = q.light || UNWELL.test(wish) || (more && !!parse(wish, await dishVocab()).light);
-  if (light && !q.dishWords.length) {
+  const wanted = more ? parse(wish, await dishVocab()) : q;
+  const light = q.light || UNWELL.test(wish) || (more && !!wanted.light);
+  const easy = await easyFood(ctx, wanted);
+  if (easy?.all.length && (!easy.fits.length || (more && seenAll(ctx, easy)))) return offerClosest(ctx, wanted, easy);
+  if (easy?.fits.length) ctx.near = easy.fits.map((x) => x.dish);
+  else if (light && !q.dishWords.length) {
     const heavy = heavyDishes(skills);
     const easy = ctx.near.filter((d) => !heavy.has(baseName(d.name)) && d.spice_level <= 2);
     if (easy.length) ctx.near = easy;
@@ -162,7 +167,15 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   const parts = ctx.msg.split(/,|\b(?:and|aur|with|plus|also|but|then)\b/i);
   const vocab = await dishVocab();
   const several = isCompound(ctx.msg) && (/\b(also|plus|side|too|both|then|bhi)\b/i.test(ctx.msg) || parts.filter((x) => parse(x, vocab).dishWords.length).length > 1);
-  if (!editing && !several && !isYes(ctx.msg) && (await fastReply(ctx, p, signal, system))) return;
+  // No food word at all: ask what the message is about while the dishes are being chosen, so nobody waits longer. Nothing is shown before that is known.
+  const picksOne = ctx.topic.open && /\b(one|wala|wali)\b/i.test(ctx.msg) && ctx.msg.split(/\s+/).length <= 4; // "the crunchy one"
+  if (!editing && !hasFoodSignal(q) && !more && !picksOne && !isYes(ctx.msg)) ctx.notFood = topicOf(p, ctx.history.at(-1)?.text ?? ctx.msg, before?.question);
+  const offTopic = async () => { const why = await ctx.notFood; if (why) answerNotFood(ctx, why); return !!why; };
+  if (!editing && !several && !isYes(ctx.msg)) {
+    const done = await fastReply(ctx, p, signal, system).catch(async (e) => { if (await offTopic()) return true; throw e; });
+    if (done) return;
+  }
+  if (await offTopic()) return;
   return openaiLoop(ctx, p, tools, signal, system);
 }
 
@@ -231,6 +244,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
     ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
   let reply: Awaited<ReturnType<typeof streamText>>;
   try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(3000)]), early); } catch (e) {
+    if (await ctx.notFood) throw e;
     if (!(await ctx.asked)) {
       // The model is stuck, but a loose wish only needs a question and a few good dishes, and code has both.
       if (mode !== 'ask' || !(await askUser(ctx, { question: ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?', choices: differentKinds(ctx) }))) throw e;
@@ -244,6 +258,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   ctx.stats.tokens_in += usage?.prompt_tokens ?? 0; ctx.stats.tokens_out += usage?.completion_tokens ?? 0;
   ctx.stats.cost_usd += ((usage?.prompt_tokens ?? 0) * p.priceIn + (usage?.completion_tokens ?? 0) * p.priceOut) / 1e6;
   const got = readLines(text, idOf);
+  if (await ctx.notFood) return false; // answered by the caller
   const asked = await ctx.asked;
   // MORE is for changing something. For a clear food request with an empty cart it is a mistake, and the planner below does better.
   const orderInstead = settled(ctx) && !ctx.parsed.track && !ctx.parsed.cancelOrder && !(await viewCart(ctx.user)).items.length;
@@ -301,7 +316,7 @@ function earlyQuestion(ctx: TurnCtx) {
     done = true;
     ctx.asked = (async () => {
       const question = inTheirWords(ctx, cleanReply(asQuestion(m[1])));
-      if (settled(ctx) || (ctx.topic?.answering && !ctx.parsed.cuisine) || likeUnsold(ctx.msg, await dishVocab())) return false;
+      if (settled(ctx) || (ctx.topic?.answering && !ctx.parsed.cuisine) || likeUnsold(ctx.msg, await dishVocab()) || (await ctx.notFood)) return false;
       if (!/\?$/.test(question) || question.length > 160 || /[\d₹]/.test(question) || claimsOrder(question) || invents(ctx, question, []) || (await offLimits(ctx, question))) return false;
       ctx.say(question);
       return true;
@@ -361,13 +376,14 @@ async function streamText(p: Provider, body: object, signal: AbortSignal, onText
 function settled(ctx: TurnCtx) {
   const q = ctx.parsed;
   if (/\?|\b(suggest|ideas?|options?|recommend|show|choices|not sure|confused|which|what)\b/i.test(ctx.msg)) return false;
+  // Someone unwell chooses for themselves, and so does someone who only said "light" and a price.
+  if (UNWELL.test(ctx.msg) && !q.dishWords.length) return false;
   const exact = q.dishWords.length > 1 && new Set((ctx.near ?? []).filter((d) => q.dishWords.every((w) => d.name.toLowerCase().includes(w))).map((d) => baseName(d.name))).size === 1;
   // "Something light" or "lunch" alone still leaves everything open. Together, or with a diet, they say enough.
   const hints = [q.light, q.meal, q.jain || q.vegOnly, q.cuisine].filter(Boolean).length;
-  return exact || hints > 1 || !!(q.maxTotal || q.maxEta || q.servesTwo || q.allergens.length || (q.quantity ?? 1) > 1) || /\b(best|top|quick|fast|asap|hurry|urgent|jaldi)\b/i.test(ctx.msg);
+  return exact || hints > 1 || !!((q.maxTotal && (!q.light || q.meal)) || q.maxEta || q.servesTwo || q.allergens.length || (q.quantity ?? 1) > 1) || /\b(best|top|quick|fast|asap|hurry|urgent|jaldi)\b/i.test(ctx.msg);
 }
 
-const UNWELL = /\b(unwell|sick|ill|fever|stomach|tummy|acidity|tabiyat|not (feeling )?(so )?(well|good))\b/i;
 const MORE = /\b(something else|anything else|other options?|more options?|show more|what else|kuch aur|aur dikhao)\b/i;
 /** After this many questions in a row Genie is told to pick something: nobody wants an interview before dinner. */
 const MAX_ASKS = 2;

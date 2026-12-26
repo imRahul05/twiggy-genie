@@ -1,6 +1,6 @@
 ---
 name: know-the-dishes
-description: What each dish is really like. One line per dish, shown on its card and next to it in the menu. The last line lists rich, fried or filling dishes, which are never offered as light food.
+description: What each dish is really like. One line per dish, shown on its card and next to it in the menu. The Heavy line lists rich, fried or filling dishes and chaat, which are never offered as light food. The Gentle line lists the only dishes offered to someone unwell.
 ---
 - Gulab Jamun: Soft, warm and soaked in syrup
 - Rasmalai: Chilled and milky, soft paneer discs
@@ -49,4 +49,6 @@ description: What each dish is really like. One line per dish, shown on its card
 - Hyderabadi Chicken Biryani: Spicy layered rice with chicken
 - Mutton Biryani: Rich, spicy rice with mutton
 
-Heavy: Paneer Butter Masala, Kadai Paneer, Dal Makhani, Butter Chicken, Rogan Josh, Chettinad Chicken, Prawn Curry, Crab Masala, Chilli Paneer, Veg Manchurian, Kung Pao Chicken, Fish Fry, Schezwan Fried Rice, Egg Fried Rice, Veg Hakka Noodles, Medu Vada, Aloo Paratha, Chole Bhature, Pav Bhaji, Vada Pav, Chicken Kathi Roll, Veg Thali, Veg Dum Biryani, Paneer Biryani, Egg Biryani, Hyderabadi Chicken Biryani, Mutton Biryani, Gulab Jamun, Chocolate Brownie
+Heavy: Paneer Butter Masala, Kadai Paneer, Dal Makhani, Butter Chicken, Rogan Josh, Chettinad Chicken, Prawn Curry, Crab Masala, Chilli Paneer, Veg Manchurian, Kung Pao Chicken, Fish Fry, Schezwan Fried Rice, Egg Fried Rice, Veg Hakka Noodles, Medu Vada, Aloo Paratha, Chole Bhature, Pav Bhaji, Vada Pav, Chicken Kathi Roll, Veg Thali, Veg Dum Biryani, Paneer Biryani, Egg Biryani, Hyderabadi Chicken Biryani, Mutton Biryani, Pani Puri, Bhel Puri, Dabeli, Gulab Jamun, Chocolate Brownie
+
+Gentle: Idli Sambar, Rava Upma, Jeera Rice, Millet Khichdi

@@ -27,6 +27,9 @@ export function isNo(msg: string) {
   return !/\b(make|swap|change|add|remove|instead|less|more|cheaper|spicy)\b/.test(rest);
 }
 
+/** Unwell, or asking for plain food: only gentle dishes will do. */
+export const UNWELL = /\b(unwell|sick(?! of)|ill|fever|bukhar|stomach|tummy|acidity|nausea|nauseous|vomit\w*|loose motions?|upset|digest|tabiyat|pet (?:kharab|dard|theek|thik|mein|me)|plain|bland|not (feeling )?(so |too |very )?(well|good))\b/i;
+
 /** "Review my order", "show the bill", and the "Keep it" button after a failed swap. */
 export const WANTS_BILL = /^(preview|review|show|see|what'?s)\b.{0,20}\b(order|bill|total|cart)\b|^(checkout|keep it)$/i;
 
@@ -154,5 +157,5 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
 }
 
 export function hasFoodSignal(p: Parsed) {
-  return !!(p.dishWords.length || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.allergens.length || p.restaurant || p.usual || p.light || p.jain || p.meal || p.vegOnly);
+  return !!(p.dishWords.length || p.cuisine || p.minSpice || p.maxSpice || p.maxTotal || p.maxEta || p.allergens.length || p.restaurant || p.usual || p.light || p.jain || p.meal || p.vegOnly || UNWELL.test(p.raw));
 }
