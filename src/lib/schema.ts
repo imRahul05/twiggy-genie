@@ -16,6 +16,7 @@ create table if not exists users (
   created_at timestamptz not null default now()
 );
 alter table users add column if not exists needs_setup boolean not null default false;
+alter table users add column if not exists needs_location boolean not null default false;
 alter table users add column if not exists email_verified boolean not null default false;
 create table if not exists rate_limits (
   key text primary key,

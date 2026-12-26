@@ -1,11 +1,11 @@
 // One test person per browser tab, shared by the live demo and the "fill in a test key" button.
 const STORE = 'twiggy-docs-test-key';
 export function savedKey(): string | null { try { return sessionStorage.getItem(STORE); } catch { return null; } }
-export async function makeTestKey(): Promise<string> {
-  const r = await fetch('/api/eval/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diet: 'veg', allergens: ['peanut'], city: 'Bengaluru', budget: 500 }) });
+export async function makeTestKey(city = 'Bengaluru'): Promise<string> {
+  const r = await fetch('/api/eval/token', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diet: 'veg', allergens: ['peanut'], city, budget: 500 }) });
   const j = await r.json();
   if (!r.ok || typeof j.token !== 'string') throw new Error(j.error?.message ?? 'no key');
-  try { sessionStorage.setItem(STORE, j.token); } catch { /* private mode: the key lives until the page closes */ }
+  if (city === 'Bengaluru') try { sessionStorage.setItem(STORE, j.token); } catch { /* private mode: the key lives until the page closes */ }
   return j.token;
 }
 

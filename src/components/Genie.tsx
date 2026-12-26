@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Boot } from '@/lib/genie/boot';
 import { inr } from '@/lib/ui';
+import { placeChip } from '@/lib/genie/place';
 import { cutsIn, Ears, MicBlocked, openEars } from './ears';
 import { Lang, makeRecognizer, micLevel, prime, say, speechSupported } from './speech';
 import { readVoicePrefs, saveVoicePrefs } from './voicePrefs';
@@ -13,6 +14,7 @@ import Cards from './genie/Cards';
 import Cart from './genie/Cart';
 import { Icon } from './genie/icons';
 import { LiveContext } from './genie/live';
+import Place from './genie/Place';
 import RichText from './genie/RichText';
 import { allergenWord, dietWord, isLive, statusWords, Step, stepWords, workingWords } from './genie/words';
 
@@ -49,6 +51,8 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
   const [input, setInput] = useState('');
   const [order, setOrder] = useState<any>(boot.active_order);
   const [cartOpen, setCartOpen] = useState(false);
+  // Demo accounts are asked where they are before anything else.
+  const [place, setPlace] = useState<{ city?: string } | null>(boot.user.needs_location ? {} : null);
   const [voice, setVoice] = useState(false);
   const [vState, setVNow] = useState(0);
   const [heard, setHeard] = useState('');
@@ -122,6 +126,8 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
   const send = useCallback(async (text: string, dishId?: string) => {
     const msg = text.trim();
     if (!msg || busyRef.current) return;
+    const goTo = placeChip(msg);
+    if (goTo) { setPlace(goTo); return; }
     busyRef.current = true;
     setBusy(true); setOptions([]); setInput('');
     setTurns((ts) => [...ts, { role: 'user', text: msg }, { role: 'genie', text: '', ui: '', steps: [], done: false }]);
@@ -319,9 +325,9 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
       <section className="chat" aria-label="Chat with Genie">
         <header className="chat-h">
           <span className="logo-m"><Logo /></span>
-          <Link href="/profile" className="to" aria-label={`Delivering to ${u.address}. Change address`}>
-            {Icon.pin}<span><small>Deliver to</small><b>{u.address}</b></span>
-          </Link>
+          <button type="button" className="to" aria-label={u.needs_location ? 'Choose your location' : `Delivering to ${u.address}. Change location`} onClick={() => setPlace({})}>
+            {Icon.pin}<span><small>Deliver to</small><b>{u.needs_location ? 'Choose your location' : u.address}</b></span><em>{u.needs_location ? 'Set' : 'Change'}</em>
+          </button>
           {turns.length > 0 && <button type="button" className="new" onClick={reset} disabled={busy}>{Icon.fresh}New chat</button>}
         </header>
 
@@ -364,6 +370,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
 
       <Cart cart={cart} order={order} pending={!!pending} busy={busy} open={cartOpen} onClose={() => setCartOpen(false)} onCart={setCart} onSay={send} />
       <TabBar active="app" />
+      {place && <Place current={u.city} start={place.city} first={u.needs_location} losesCart={count > 0 || turns.length > 0} onClose={() => setPlace(null)} />}
 
       {voice && (
         <Voice state={vState} levelRef={levelRef} hindi={lang === 'hi-IN'} heard={heard} error={vErr} said={(lastG ? shownText(lastG) : '').replace(/\*\*/g, '')} ui={lastG?.ui ?? ''} onDish={send} asked={lastU?.text ?? ''}

@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { getDb } from '@/lib/db';
 import { createUser, issueToken } from '@/lib/users';
 import { clientIp, errorResponse, json, rateLimitShared, sessionCookie } from '@/lib/http';
 
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
       allergens: ['peanut'],
       budget: 500,
     });
+    await (await getDb()).query('update users set needs_location = true where id = $1', [user.id]);
     const token = await issueToken(user.id, 'session', 'demo', 7);
     return json({ ok: true, user }, 201, { 'set-cookie': sessionCookie(token) });
   } catch (e) {

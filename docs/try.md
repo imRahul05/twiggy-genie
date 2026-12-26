@@ -2,11 +2,11 @@
 title: Try it live
 section: Get started
 order: 2
-description: Order a dosa through the real MCP server, one call at a time. No sign-in and no setup.
+description: Order a meal through the real MCP server, one call at a time. No sign-in and no setup.
 ---
 ## What you are seeing
 
-The demo above makes a new test person who is vegetarian, allergic to peanuts, lives in Bengaluru and has a ₹500 budget. Each button makes one real call to `{{BASE}}/mcp`, the same call an assistant would make. Two of the calls are mistakes on purpose, so you can see them refused.
+The demo above makes a new test person who is vegetarian, allergic to peanuts and has a ₹500 budget, in the city you choose. Each button makes one real call to `{{BASE}}/mcp`, the same call an assistant would make. Two of the calls are mistakes on purpose, so you can see them refused.
 
 No real food is sent and no money is taken.
 
