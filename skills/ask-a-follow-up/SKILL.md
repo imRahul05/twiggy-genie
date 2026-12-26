@@ -2,7 +2,7 @@
 name: ask-a-follow-up
 description: When and how to ask one short question that makes the choice easy.
 ---
-Ask only when the answer would change what you pick. If they gave a budget, a time, a meal or a diet along with a taste, that is enough: act.
+Ask only when the answer would change what you pick. If they gave a budget, a time limit, a number of people or an exact dish, that is enough: act. A mood or one loose word ("something light", "lunch", "spicy") is not: ask what they have in mind first.
 
 Use the ask_user tool.
 - One question, under 15 words, in the user's own language and style. Make it about their craving, not a general "what would you like?".

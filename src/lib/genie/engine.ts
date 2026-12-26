@@ -21,6 +21,8 @@ export interface TurnCtx {
   seen: Map<string, DishCard>;
   /** Everything this user could order right now, set before a model runs. */
   near?: DishCard[];
+  /** Set when the model's question was shown while it was still writing the choices. */
+  asked?: Promise<boolean>;
   /** The food this turn is about, and what was already shown for it. */
   topic?: { words: string[]; cuisine?: string; shown: string[]; answering: boolean; more: boolean };
   stats: TurnStats;

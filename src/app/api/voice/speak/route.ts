@@ -14,12 +14,12 @@ export async function POST(req: Request) {
     const b = body.safeParse(await readJson(req, 4000));
     if (!b.success) throw new AppError('BAD_TEXT', 'Send 1 to 500 characters of text.');
     await rateLimitShared(`speak:${user.id}`, 400, 3600);
-    const q = new URLSearchParams({ model: process.env.DEEPGRAM_VOICE || 'aura-2-thalia-en', encoding: 'mp3', mip_opt_out: 'true' });
+    const q = new URLSearchParams({ model: process.env.DEEPGRAM_VOICE || 'aura-2-thalia-en', encoding: 'linear16', sample_rate: '24000', container: 'none', mip_opt_out: 'true' });
     const r = await fetch(`https://api.deepgram.com/v1/speak?${q}`, {
       method: 'POST', signal: AbortSignal.any([req.signal, AbortSignal.timeout(10_000)]),
       headers: { authorization: `Token ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ text: b.data.text }),
     });
     if (!r.ok || !r.body) { console.error('voice: speak', r.status); throw new AppError('VOICE_DOWN', 'The voice service did not answer.', 502); }
-    return new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } });
+    return new Response(r.body, { headers: { 'content-type': 'audio/l16; rate=24000; channels=1', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
   } catch (e) { return errorResponse(e); }
 }
