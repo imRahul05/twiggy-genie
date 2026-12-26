@@ -1,5 +1,7 @@
 'use client';
 // Browser speech: Web Speech API for speech-to-text and speechSynthesis for text-to-speech. Free, no keys.
+import { isHinglish } from '@/lib/genie/hinglish';
+
 export type Lang = 'en-IN' | 'hi-IN';
 export function speechSupported() {
   if (typeof window === 'undefined') return false;
@@ -55,6 +57,40 @@ export function speak(text: string, lang: Lang, onEnd: () => void) {
   };
   say(0);
   return () => { over = true; s.cancel(); };
+}
+const clips = new Map<string, Promise<AudioBuffer>>();
+function clip(ctx: AudioContext, text: string) {
+  let c = clips.get(text);
+  if (!c) {
+    c = fetch('/api/voice/speak', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }), signal: AbortSignal.timeout(6000) })
+      .then((r) => { if (!r.ok) throw new Error(`speak ${r.status}`); return r.arrayBuffer(); }).then((b) => ctx.decodeAudioData(b));
+    c.catch(() => clips.delete(text));
+    if (clips.size > 60) clips.delete(clips.keys().next().value!);
+    clips.set(text, c);
+  }
+  return c;
+}
+/** Deepgram has no Hindi or Indian voice, so Hindi and Hinglish stay with the browser's. */
+const natural = (text: string, lang: Lang) => lang === 'en-IN' && !/[\u0900-\u097F]/.test(text) && !isHinglish(text);
+/** Reads aloud in the natural voice when there is one, and finishes with the browser's voice if that fails. Same promise as speak(). */
+export function say(ctx: AudioContext | null, text: string, lang: Lang, onEnd: () => void) {
+  if (!ctx || !natural(text, lang)) return speak(text, lang, onEnd);
+  const parts = sentences(text).map((p) => p.slice(0, 500));
+  let over = false; let src: AudioBufferSourceNode | undefined; let stopSpeak = () => {};
+  const play = async (i: number) => {
+    if (over) return;
+    if (i >= parts.length) { over = true; onEnd(); return; }
+    for (const p of parts.slice(i + 1, i + 3)) clip(ctx, p).catch(() => {}); // the next two, so there is no gap
+    try {
+      const buffer = await clip(ctx, parts[i]);
+      if (over) return;
+      src = ctx.createBufferSource(); src.buffer = buffer; src.connect(ctx.destination);
+      src.onended = () => play(i + 1);
+      src.start();
+    } catch { if (!over) stopSpeak = speak(parts.slice(i).join(' '), lang, onEnd); }
+  };
+  play(0);
+  return () => { over = true; stopSpeak(); try { src?.stop(); } catch {} };
 }
 /** Live microphone level for the orb while listening. Not on phones: there the meter and the speech recogniser can compete for one microphone. */
 export async function micLevel(cb: (l: number) => void): Promise<() => void> {

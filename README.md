@@ -135,7 +135,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 56 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
+`npm test` runs 61 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
@@ -155,7 +155,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 
 ## Bonus features
 
-- **Voice ordering**: hands-free loop with the browser's speech recognition and speech synthesis (free, no keys). Tap the orb: it listens, Genie works, speaks the answer, then listens again. Live mic level drives the orb. English + Hinglish (en-IN) or Hindi (hi-IN). Lists are read as names and prices, bills are always read in full, slow answers get a "one moment", errors are spoken, and a tap interrupts Genie. The rules come from [LiveKit's agent skills](https://github.com/livekit/agent-skills).
+- **Voice ordering**: hands-free loop. With `DEEPGRAM_API_KEY` set, Deepgram Nova-3 listens live (it knows the dish names, in English and Hindi script) and Aura-2 speaks English answers; you can talk over Genie. Hindi and Hinglish answers use the browser's voice, because Deepgram has none. Without the key, or if the live line fails, the browser does both. Tap the orb: it listens, Genie works, speaks the answer, then listens again. Live mic level drives the orb. English + Hinglish (en-IN) or Hindi (hi-IN). Lists are read as names and prices, bills are always read in full, slow answers get a "one moment", errors are spoken, and a tap interrupts Genie. The rules come from [LiveKit's agent skills](https://github.com/livekit/agent-skills).
 - **Hinglish**: "kuch teekha 250 ke under, jaldi", "haan, order karo", replies in Hinglish when you write it.
 - **Suggestions by time of day** (IST) when a request is vague.
 - **G1** streaming replies with a tool-call trace in plain words ("How I picked this"), **G2** "your usual" from past orders, **G3** live order tracking pushed into the chat over SSE.

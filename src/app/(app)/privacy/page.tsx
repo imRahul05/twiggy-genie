@@ -19,7 +19,7 @@ export default function Page() {
         <h2>What leaves Twiggy</h2>
         <ul>
           <li>To answer you, Genie sends your message and recent chat, city, diet, allergies, budget and the dishes you often order to an AI model run by another company. Your profile name, email, saved address and exact location are not sent. If you type them in the chat, they are part of your message.</li>
-          <li>In voice chat, your browser turns speech into text. Some browsers, such as Chrome, use their own online service for this. Twiggy receives only the text.</li>
+          <li>In voice chat, your voice goes to Deepgram, a speech company, only while Genie is listening or talking. It turns speech into text and reads answers aloud. We ask Deepgram not to train on it, and Twiggy doesn&rsquo;t keep recordings. If Deepgram isn&rsquo;t available, your browser does this instead, sometimes with its own online service.</li>
         </ul>
       </section>
       <section className="panel">

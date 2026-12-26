@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Boot } from '@/lib/genie/boot';
 import { inr } from '@/lib/ui';
-import { Lang, makeRecognizer, micLevel, speak, speechSupported } from './speech';
+import { cutsIn, Ears, MicBlocked, openEars } from './ears';
+import { Lang, makeRecognizer, micLevel, say, speechSupported } from './speech';
 import { readVoicePrefs, saveVoicePrefs } from './voicePrefs';
 import { Logo, NavLinks, TabBar } from './Top';
 import LogoutButton from './LogoutButton';
@@ -44,7 +45,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
   const [order, setOrder] = useState<any>(boot.active_order);
   const [cartOpen, setCartOpen] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [vState, setVState] = useState(0);
+  const [vState, setVNow] = useState(0);
   const [heard, setHeard] = useState('');
   const [lang, setLang] = useState<Lang>('en-IN');
   const [vErr, setVErr] = useState('');
@@ -52,6 +53,14 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
   const recRef = useRef<any>(null);
   const stopMic = useRef<() => void>(() => {});
   const stopSpeak = useRef<() => void>(() => {});
+  const earsRef = useRef<Ears | null>(null);
+  const audioRef = useRef<AudioContext | null>(null);
+  const noEars = useRef(false); // live listening failed in this voice chat: use the browser's
+  const vNow = useRef(0);
+  const speaking = useRef('');
+  const langRef = useRef<Lang>('en-IN');
+  /** 0 idle, 1 listening, 2 thinking, 3 talking. The microphone line is only fed while listening or talking. */
+  const setVState = useCallback((n: number) => { vNow.current = n; setVNow(n); earsRef.current?.hear(n === 1 || n === 3); }, []);
   const listenSoon = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const voiceRef = useRef(false);
   const pausedRef = useRef(false);
@@ -75,7 +84,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
 
   useEffect(() => {
     if (boot.active_order) follow(boot.active_order.order_id);
-    return () => { esRef.current?.close(); clearTimeout(listenSoon.current); stopMic.current(); stopSpeak.current(); };
+    return () => { esRef.current?.close(); clearTimeout(listenSoon.current); stopMic.current(); stopSpeak.current(); earsRef.current?.close(); audioRef.current?.close(); };
   }, [boot, follow]);
 
   useEffect(() => {
@@ -94,12 +103,12 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
     return () => window.removeEventListener('keydown', esc);
   }, [cartOpen]);
 
-  useEffect(() => setLang(readVoicePrefs().lang), []);
+  useEffect(() => { langRef.current = readVoicePrefs().lang; setLang(langRef.current); }, []);
 
   // Silence sounds broken. When an answer takes a while, say so.
   useEffect(() => {
     if (!voice || vState !== 2 || !readVoicePrefs().aloud) return;
-    const t = setTimeout(() => { stopSpeak.current = speak(lang === 'hi-IN' ? 'एक मिनट।' : 'One moment, checking.', lang, () => {}); }, 2500);
+    const t = setTimeout(() => { stopSpeak.current = say(audioRef.current, lang === 'hi-IN' ? 'एक मिनट।' : 'One moment, checking.', lang, () => {}); }, 2500);
     return () => clearTimeout(t);
   }, [voice, vState, lang]);
 
@@ -159,25 +168,70 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
       setBusy(false);
       if (voiceRef.current) talkBackRef.current(failed ? `${full}\n${failed}`.trim() : full);
     }
-  }, [follow]);
+  }, [follow, setVState]);
 
   // ---------- voice ----------
-  const listen = useCallback(() => {
-    if (!speechSupported()) { setVErr("This browser can't listen yet. Try Chrome, Edge or Safari, or type instead."); return; }
-    clearTimeout(listenSoon.current); // a tap beats the planned start, so it never starts twice
-    stopSpeak.current();
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  const quietTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Opens the live line, or reuses it. False means the browser has to listen instead. */
+  const liveEars = useCallback(async (relisten: () => void): Promise<boolean> => {
+    if (earsRef.current?.alive) { earsRef.current.fresh(); return true; }
+    const ctx = audioRef.current;
+    if (!ctx || noEars.current) return false;
+    // Someone cut in while Genie was talking: stop and listen.
+    const mine = (t: string) => {
+      if (vNow.current === 1) return true;
+      if (vNow.current !== 3 || !cutsIn(t, speaking.current)) return false;
+      stopSpeak.current(); clearTimeout(listenSoon.current); setVState(1);
+      return true;
+    };
+    const asked = langRef.current;
+    try {
+      const ears = await openEars(ctx, asked, {
+        partial: (t) => { if (mine(t)) { clearTimeout(quietTimer.current); setHeard(t); } },
+        said: (t) => { if (mine(t)) { clearTimeout(quietTimer.current); setHeard(t); levelRef.current = null; sendRef.current(t); } },
+        level: (l) => { levelRef.current = l; },
+        lost: () => { earsRef.current = null; if (voiceRef.current && vNow.current === 1) relisten(); },
+      });
+      if (!voiceRef.current || asked !== langRef.current || earsRef.current?.alive) { ears.close(); return true; }
+      earsRef.current = ears; ears.hear(vNow.current === 1 || vNow.current === 3);
+      return true;
+    } catch (e) {
+      if (e instanceof MicBlocked) throw e;
+      noEars.current = true;
+      return false;
+    }
+  }, [setVState]);
+
+  const listen = useCallback(async () => {
+    clearTimeout(listenSoon.current); clearTimeout(quietTimer.current); // a tap beats the planned start, so it never starts twice
+    stopSpeak.current(); stopMic.current();
     setVErr(''); setHeard(''); setVState(1);
-    stopMic.current();
+    try {
+      if (await liveEars(() => listenRef.current())) {
+        // Nobody is talking: stop using the microphone until the next tap.
+        quietTimer.current = setTimeout(() => { if (vNow.current === 1) { levelRef.current = null; setVState(0); } }, 20_000);
+        return;
+      }
+    } catch { setVState(0); setVErr('Your microphone is blocked. Allow it in the browser to talk to Genie.'); return; }
+    if (voiceRef.current && vNow.current === 1) browserListen();
+  }, [liveEars, setVState]);
+  const listenRef = useRef(listen);
+  listenRef.current = listen;
+
+  const browserListen = () => {
+    if (!speechSupported()) { setVErr("This browser can't listen yet. Try Chrome, Edge or Safari, or type instead."); setVState(0); return; }
     // The meter is only decoration, so listening never waits for it: the first words were getting lost.
     let over = false;
     let stopLevel = () => {};
     const quiet = () => { over = true; stopLevel(); stopLevel = () => {}; levelRef.current = null; };
     stopMic.current = quiet;
     micLevel((l) => { if (!over) levelRef.current = l; }).then((stop) => { if (over) stop(); else stopLevel = stop; });
-    const rec = makeRecognizer(lang, {
+    const rec = makeRecognizer(langRef.current, {
       interim: setHeard,
       final: (t) => { setHeard(t); quiet(); send(t); },
-      end: () => { quiet(); setVState((s) => (s === 1 ? 0 : s)); },
+      end: () => { quiet(); if (vNow.current === 1) setVState(0); },
       error: (e) => {
         if (e === 'no-speech' || e === 'aborted') return;
         setVErr(e === 'not-allowed' ? 'Your microphone is blocked. Allow it in the browser to talk to Genie.' : "I couldn't hear that. Tap to try again.");
@@ -185,20 +239,27 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
     });
     recRef.current = rec;
     try { rec.start(); } catch {}
-  }, [lang, send]);
+  };
 
   talkBackRef.current = (text) => {
     if (!voiceRef.current || !text) { setVState(0); return; }
-    const next = (wait: number) => { setVState(0); listenSoon.current = setTimeout(() => { if (voiceRef.current && !pausedRef.current) listen(); }, wait); };
+    const next = (wait: number) => { setVState(0); listenSoon.current = setTimeout(() => { if (voiceRef.current && !pausedRef.current) listenRef.current(); }, wait); };
     // Reading aloud is off: leave time to read the answer before listening again.
     if (!readVoicePrefs().aloud) { next(3000); return; }
-    setVState(3);
-    stopSpeak.current = speak(text, lang, () => next(350));
+    stopSpeak.current(); // the "one moment", if it is still being said
+    speaking.current = text; setVState(3);
+    stopSpeak.current = say(audioRef.current, text, langRef.current, () => next(earsRef.current ? 150 : 350));
   };
-  const openVoice = () => { voiceRef.current = true; pausedRef.current = false; setVoice(true); listenSoon.current = setTimeout(listen, 250); };
+  const openVoice = () => {
+    noEars.current = false;
+    // Browsers only allow sound that starts from a tap, so the audio is set up here.
+    if (boot.voice && typeof AudioWorkletNode !== 'undefined') { audioRef.current ??= new AudioContext(); audioRef.current.resume().catch(() => {}); }
+    voiceRef.current = true; pausedRef.current = false; setVoice(true); listenSoon.current = setTimeout(() => listenRef.current(), 250);
+  };
   const closeVoice = () => {
     voiceRef.current = false; setVoice(false);
-    clearTimeout(listenSoon.current);
+    clearTimeout(listenSoon.current); clearTimeout(quietTimer.current);
+    earsRef.current?.close(); earsRef.current = null;
     try { recRef.current?.abort(); } catch {}
     stopMic.current(); stopSpeak.current(); setVState(0);
   };
@@ -206,7 +267,18 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
     pausedRef.current = vState === 1;
     if (busyRef.current) return; // still answering: anything said now would be lost
     if (vState !== 1) { listen(); return; }
+    if (earsRef.current) {
+      earsRef.current.done();
+      setTimeout(() => { if (pausedRef.current && vNow.current === 1) setVState(0); }, 900); // nothing was said
+      return;
+    }
     try { recRef.current?.stop(); } catch {}
+  };
+  const changeLang = () => {
+    const l: Lang = langRef.current === 'en-IN' ? 'hi-IN' : 'en-IN';
+    langRef.current = l; setLang(l); saveVoicePrefs({ ...readVoicePrefs(), lang: l });
+    earsRef.current?.close(); earsRef.current = null;
+    if (vNow.current === 1) { try { recRef.current?.abort(); } catch {} listenRef.current(); }
   };
 
   const reset = async () => {
@@ -291,7 +363,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
       {voice && (
         <Voice state={vState} levelRef={levelRef} hindi={lang === 'hi-IN'} heard={heard} error={vErr} said={(lastG?.text ?? '').replace(/\*\*/g, '')} asked={lastU?.text ?? ''}
           working={busy ? workingWords(lastG?.steps.at(-1)?.name) : null} cart={cart} options={options} busy={busy}
-          onLang={() => { const l: Lang = lang === 'en-IN' ? 'hi-IN' : 'en-IN'; setLang(l); saveVoicePrefs({ ...readVoicePrefs(), lang: l }); }} onMic={toggleMic} onClose={closeVoice} onSay={send} />
+          onLang={changeLang} onMic={toggleMic} onClose={closeVoice} onSay={send} />
       )}
     </div>
   );

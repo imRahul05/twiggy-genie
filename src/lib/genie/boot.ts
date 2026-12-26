@@ -10,6 +10,8 @@ export async function loadBoot(u: User) {
     pending: s.state.pending?.cart_hash ?? null, cart,
     active_order: orders[0] && !['DELIVERED', 'CANCELLED'].includes(orders[0].status) ? orders[0] : null,
     has_ordered: orders.length > 0,
+    /** Deepgram is set up: live listening and a natural voice. Otherwise the browser does both. */
+    voice: !!process.env.DEEPGRAM_API_KEY,
     user: { name: u.name, city: u.city, diet: u.diet, allergens: u.allergens, budget: u.budget, address: u.address },
   };
 }
