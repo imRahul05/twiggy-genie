@@ -175,7 +175,11 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
     if (tapped && !opts.dishId && state.picked && state.picked !== tapped.id) await ctx.call('add_to_cart', { dish_id: state.picked, quantity: 0, set_quantity: true }, { fromCode: true });
     const handled = tapped ? await addTapped(ctx, tapped) : await confirmationPath(ctx);
     if (!handled) {
-      if (provider.name === 'rules' || (await isQuick(ctx, userParsed))) await rulesPlanner(ctx);
+      if (provider.name === 'rules' || (await isQuick(ctx, userParsed))) {
+        // A new request with its own limits closes the last question, so a later "paneer" can't pick from that old list.
+        if (userParsed.maxTotal || userParsed.maxEta || userParsed.restaurant) { state.asked = undefined; state.picked = undefined; }
+        await rulesPlanner(ctx);
+      }
       else {
         try {
           await llmPlanner(ctx, provider);
@@ -223,6 +227,8 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
   if (!isYes(msg)) return false;
   const p = state.pending;
   if (p.shown_turn >= state.turn) return false;
+  // A yes counts only for the bill just above it. If the chat went elsewhere since, show the bill again instead of ordering something they may have forgotten.
+  if (Math.max(p.shown_turn, p.first_yes_turn ?? 0) < state.turn - 1) return showPreview(ctx, hi ? 'Yeh ab bhi cart mein hai.' : 'This is still in your cart.').then(() => true);
   if (Date.parse(p.expires_at) < Date.now()) {
     state.pending = undefined;
     const pv = await ctx.call('preview_order');
@@ -242,6 +248,7 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
   state.awaiting = null;
   if (r.ok) {
     const o = r.data;
+    state.asked = undefined; state.picked = undefined; state.offered = undefined; // ordered: earlier choices are over
     ctx.say(hi ? `Order ho gaya!\n${inr(o.total)}, ${o.restaurant.name} se, lagbhag ${o.eta_minutes} minute mein.`
       : `Order placed!\n${inr(o.total)} from ${o.restaurant.name}, arriving in about ${o.eta_minutes} minutes.\nI'll keep you posted here.`);
     ctx.options(['Track my order', 'Cancel my order']);

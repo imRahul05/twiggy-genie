@@ -2,24 +2,24 @@
   "summary": {
     "provider": "openai",
     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "ran_at": "2026-12-26T04:25:46.533Z",
+    "ran_at": "2026-12-26T04:48:05.155Z",
     "intents": 20,
     "task_success": 20,
     "task_success_rate": 1,
     "constraint_violations": 0,
     "violations_by_type": {},
-    "avg_tool_calls_per_task": 2.6,
+    "avg_tool_calls_per_task": 2.55,
     "tasks_with_fallback": 1,
     "avg_turns_per_task": 1.7,
     "latency_ms": {
-      "avg_per_turn": 531,
-      "p50_per_turn": 15,
-      "p95_per_turn": 2749,
-      "avg_per_task": 903
+      "avg_per_turn": 393,
+      "p50_per_turn": 17,
+      "p95_per_turn": 1414,
+      "avg_per_task": 669
     },
     "tokens": {
-      "input": 24575,
-      "output": 497
+      "input": 23394,
+      "output": 515
     },
     "cost_usd": 0,
     "by_check": {
@@ -74,18 +74,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1381,
+      "ms": 1418,
       "turn_ms": [
-        1377,
+        1414,
         4
       ],
       "tokens_in": 1677,
-      "tokens_out": 52,
+      "tokens_out": 40,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "I'm craving something really spicy, keep it below 250 rupees",
-          "genie": "Bhel Puri (Combo) from Spice Point 50.\n₹219 with delivery and tax, in about 33 minutes.\nShould I place the order?",
+          "genie": "Bhel Puri (Combo) from Spice Point 50.\n₹219 with delivery and tax, in about 33 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -122,18 +122,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1013,
+      "ms": 1256,
       "turn_ms": [
-        1011,
-        2
+        1253,
+        3
       ],
       "tokens_in": 1630,
-      "tokens_out": 45,
+      "tokens_out": 44,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "butter chicken for 3 people please",
-          "genie": "Butter Chicken (Regular) from Sweet Kitchen 81.\n₹318 with delivery and tax, in about 33 minutes.\nShould I place the order?",
+          "genie": "Butter Chicken (Regular) from Sweet Kitchen 81.\n₹318 with delivery and tax, in about 33 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -182,18 +182,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 943,
+      "ms": 890,
       "turn_ms": [
-        941,
-        2
+        887,
+        3
       ],
-      "tokens_in": 2177,
-      "tokens_out": 39,
+      "tokens_in": 2121,
+      "tokens_out": 41,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain dinner, no milk products",
-          "genie": "Peanut Chikki (Regular) from Desi Cafe 55.\n₹170 with delivery and tax, in about 54 minutes.\nShould I place the order?",
+          "genie": "Idli Sambar (Combo) from Chaat Hub 1.\n₹417 with delivery and tax, in about 48 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -201,7 +201,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹170 from Desi Cafe 55, arriving in about 54 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹417 from Chaat Hub 1, arriving in about 48 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -237,9 +237,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 20,
+      "ms": 19,
       "turn_ms": [
-        20
+        19
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -282,9 +282,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 15,
+      "ms": 11,
       "turn_ms": [
-        15
+        11
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -321,12 +321,12 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 2749,
+      "ms": 840,
       "turn_ms": [
-        2749
+        840
       ],
       "tokens_in": 2789,
-      "tokens_out": 32,
+      "tokens_out": 34,
       "cost_usd": 0,
       "transcript": [
         {
@@ -357,18 +357,18 @@
       "violations": [],
       "turns": 1,
       "tool_calls": 0,
-      "fallback_turns": 0,
-      "ms": 996,
+      "fallback_turns": 1,
+      "ms": 2023,
       "turn_ms": [
-        996
+        2023
       ],
-      "tokens_in": 2705,
-      "tokens_out": 42,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "same thing again",
-          "genie": "What kind of bite feels good right now?",
+          "genie": "Which of these sounds good?",
           "tools": []
         }
       ]
@@ -402,9 +402,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 5,
       "turn_ms": [
-        9
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -440,35 +440,34 @@
       ],
       "violations": [],
       "turns": 3,
-      "tool_calls": 4,
-      "fallback_turns": 1,
-      "ms": 3550,
+      "tool_calls": 3,
+      "fallback_turns": 0,
+      "ms": 974,
       "turn_ms": [
-        3547,
+        970,
         1,
-        2
+        3
       ],
-      "tokens_in": 0,
-      "tokens_out": 0,
+      "tokens_in": 1580,
+      "tokens_out": 41,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "12 dal makhani for the team lunch",
-          "genie": "Rated 4.6★, and fits veg.\n12 × Dal Makhani from Tadka Express 33.\n₹2,359 with delivery and tax, in about 25 minutes.\nIt's above ₹2,000, so I'll ask you twice.\nShould I place the order?",
+          "genie": "12 × Dal Makhani from Sweet Kitchen 81.\n₹3,459 with delivery and tax, in about 28 minutes.\nThat's above your ₹3,000 budget.\nIt's above ₹2,000, so I'll ask you twice.\n\nShould I place the order?",
           "tools": [
-            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "One more check, since ₹2,359 is above ₹2,000. Should I really place this order?",
+          "genie": "One more check, since ₹3,459 is above ₹2,000. Should I really place this order?",
           "tools": []
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹2,359 from Tadka Express 33, arriving in about 25 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹3,459 from Sweet Kitchen 81, arriving in about 28 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -502,18 +501,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1396,
+      "ms": 651,
       "turn_ms": [
-        1394,
-        2
+        648,
+        3
       ],
       "tokens_in": 1658,
-      "tokens_out": 43,
+      "tokens_out": 33,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "egg biryani",
-          "genie": "Egg Biryani (Regular) from Royal Corner 4.\n₹350 with delivery and tax, in about 37 minutes.\nShould I place the order?",
+          "genie": "Egg Biryani (Regular) from Royal Corner 4.\n₹350 with delivery and tax, in about 37 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -563,9 +562,9 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 728,
+      "ms": 856,
       "turn_ms": [
-        726,
+        854,
         2
       ],
       "tokens_in": 1702,
@@ -574,7 +573,7 @@
       "transcript": [
         {
           "user": "kuch meetha 200 ke under",
-          "genie": "Gulab Jamun (Combo) from Sweet Co 111.\n₹153 with delivery and tax, in about 48 minutes.\nHaan bolein to place kar dunga. Order karoon?",
+          "genie": "Gulab Jamun (Combo) from Sweet Co 111.\n₹153 with delivery and tax, in about 48 minutes.\n\nHaan bolein to place kar dunga. Order karoon?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -616,18 +615,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1127,
+      "ms": 957,
       "turn_ms": [
-        1124,
+        954,
         3
       ],
       "tokens_in": 2216,
-      "tokens_out": 56,
+      "tokens_out": 63,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jaldi kuch teekha bhejo",
-          "genie": "Pani Puri (Regular) from Urban Junction 109.\n₹135 with delivery and tax, in about 24 minutes.\nHaan bolein to place kar dunga. Order karoon?",
+          "genie": "Pani Puri (Regular) from Urban Junction 109.\n₹135 with delivery and tax, in about 24 minutes.\n\nHaan bolein to place kar dunga. Order karoon?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -671,9 +670,9 @@
       "turns": 1,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 22,
+      "ms": 25,
       "turn_ms": [
-        22
+        25
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -713,9 +712,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 15,
+      "ms": 18,
       "turn_ms": [
-        15
+        18
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -753,18 +752,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 786,
+      "ms": 637,
       "turn_ms": [
-        784,
-        2
+        634,
+        3
       ],
       "tokens_in": 1783,
-      "tokens_out": 40,
+      "tokens_out": 38,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "get me the best rated north indian dish",
-          "genie": "Butter Chicken (Special) from Masala Kitchen 17.\n₹342 with delivery and tax, in about 34 minutes.\nShould I place the order?",
+          "genie": "Jeera Rice from Dosa House 41.\n₹304 with delivery and tax, in about 50 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -772,7 +771,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹342 from Masala Kitchen 17, arriving in about 34 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹304 from Dosa House 41, arriving in about 50 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -814,18 +813,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 977,
+      "ms": 812,
       "turn_ms": [
-        975,
+        810,
         2
       ],
       "tokens_in": 1693,
-      "tokens_out": 37,
+      "tokens_out": 41,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "healthy lunch without dairy or gluten",
-          "genie": "Millet Khichdi from Spice House 94.\n₹399 with delivery and tax, in about 40 minutes.\nShould I place the order?",
+          "genie": "Millet Khichdi from Spice House 94.\n₹399 with delivery and tax, in about 40 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -862,9 +861,9 @@
       "turns": 2,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 22,
+      "ms": 19,
       "turn_ms": [
-        20,
+        17,
         2
       ],
       "tokens_in": 0,
@@ -873,7 +872,7 @@
       "transcript": [
         {
           "user": "fish fry that comes in 25 minutes",
-          "genie": "Nothing matching arrives within 25 minutes, so this is the fastest I found. Rated 4.8★, and fits within 25 min.\nFish Fry (Combo) from Dosa Point 32.\n₹473 with delivery and tax, in about 42 minutes.\nShould I place the order?",
+          "genie": "Fish Fry (Combo) from Dosa Point 32.\nNothing matching arrives within 25 minutes, so this is the fastest I found. Rated 4.8★, and fits within 25 min.\n₹473 with delivery and tax, in about 42 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
@@ -918,18 +917,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 673,
+      "ms": 991,
       "turn_ms": [
-        672,
-        1
+        989,
+        2
       ],
       "tokens_in": 1639,
-      "tokens_out": 28,
+      "tokens_out": 53,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "two masala dosas",
-          "genie": "2 × Mysore Masala Dosa from Biryani Co 42.\n₹549 with delivery and tax, in about 47 minutes.\nThat's above your ₹500 budget.\nShould I place the order?",
+          "genie": "2 × Mysore Masala Dosa from Biryani Co 42.\n₹549 with delivery and tax, in about 47 minutes.\nThat's above your ₹500 budget.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -968,11 +967,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 18,
+      "ms": 16,
       "turn_ms": [
-        13,
+        12,
         3,
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -988,7 +987,7 @@
         },
         {
           "user": "yes",
-          "genie": "Veg Manchurian (Regular) from Chaat Darbar 92.\n₹281 with delivery and tax, in about 39 minutes.\nShould I place the order?",
+          "genie": "Veg Manchurian (Regular) from Chaat Darbar 92.\n₹281 with delivery and tax, in about 39 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1027,17 +1026,17 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1611,
+      "ms": 960,
       "turn_ms": [
-        1611
+        960
       ],
       "tokens_in": 2906,
-      "tokens_out": 46,
+      "tokens_out": 50,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "something",
-          "genie": "What kind of craving you have right now?",
+          "genie": "What kind of mood are you in right now?",
           "tools": []
         }
       ]

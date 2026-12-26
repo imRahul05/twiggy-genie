@@ -14,6 +14,7 @@ import { likeUnsold, isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
 import { answerTo, loadSession, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
+import { onlyLimits } from '../src/lib/genie/quick';
 import { asQuestion } from '../src/lib/genie/llm';
 import { dishFacts, loadSkills, parseSkill } from '../src/lib/genie/skills';
 import { composeUi } from '../src/lib/genie/ui';
@@ -143,8 +144,11 @@ describe('Genie language and code guards', () => {
     expect(ev2.some((e) => e.t === 'order')).toBe(false);
     const ev3: any[] = [];
     await runTurn(u, 'yes', (e) => ev3.push(e), { provider: 'rules' });
-    // the earlier unrelated message did not clear the preview, and the yes places it
-    expect(ev3.some((e) => e.t === 'order' && e.order.status === 'PLACED')).toBe(true);
+    // the chat went elsewhere, so this yes brings the bill back, and only the next one orders
+    expect(ev3.some((e) => e.t === 'order')).toBe(false); expect(ev3.some((e) => e.t === 'preview')).toBe(true);
+    const ev4: any[] = [];
+    await runTurn(u, 'yes', (e) => ev4.push(e), { provider: 'rules' });
+    expect(ev4.some((e) => e.t === 'order' && e.order.status === 'PLACED')).toBe(true);
   });
 });
 
@@ -456,10 +460,10 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const u = await person('nonveg'); const a = await idOf(u, 'Gulab Jamun');
       const f = vi.fn(async (_u: string, init: any) => (isFast(init) ? streamed(`What kind of sweet do you want?\nyes | ${a} | Soft and syrupy\n`) : streamed('')));
       vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f);
-      await turn(u, 'lunch'); const r = await turn(u, 'actually something sweet');
+      await turn(u, 'something nice'); const r = await turn(u, 'actually something sweet');
       expect(f).toHaveBeenCalledTimes(2); expect(r.text).toBe('What kind of sweet do you want?'); expect(cards(r).map((d) => d.id)).toEqual([a]);
       const sent = promptOf(f, 1).messages; expect(sent.map((x: any) => x.role)).toEqual(['system', 'user']);
-      expect(sent[1].content).toMatch(/They said: lunch[\s\S]*New message: actually something sweet/);
+      expect(sent[1].content).toMatch(/They said: something nice[\s\S]*New message: actually something sweet/);
     });
     it('treats a new wish in a longer chat as new, and never doubles a dish', async () => {
       const u = await person('nonveg'); const [a, b] = [await idOf(u, 'Gulab Jamun'), await idOf(u, 'Masala Dosa')];
@@ -485,18 +489,45 @@ describe('Genie answers fast and shows exactly what it means', () => {
     it('keeps the whole bill under the price they gave when a dish allows it', async () => {
       const u = await person('veg');
       const f = vi.fn(async () => streamed('ADD 1\n1 | yes | Hot and tangy\n')); vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f);
-      const r = await turn(u, 'something spicy under 250');
+      const r = await turn(u, 'something comforting under 250');
       expect(f).toHaveBeenCalled(); expect(r.ev.find((e) => e.t === 'preview')!.preview.total).toBeLessThanOrEqual(250);
+    });
+    it('answers a request made only of limits in code, and leaves anything vaguer to the model', async () => {
+      const f = noModel();
+      const r = await turn(await person('veg'), 'i want something spicy under 2 50 rupees no peanuts');
+      expect(f).not.toHaveBeenCalled(); const bill = r.ev.find((e) => e.t === 'preview')!.preview;
+      expect(bill.total).toBeLessThanOrEqual(250); expect((await C.catalogue()).dishes.get(bill.items[0].dish_id)!.spice_level).toBeGreaterThanOrEqual(3); expect(r.ev.some((e) => e.t === 'order')).toBe(false);
+      const v = await dishVocab();
+      for (const m of ['something comforting under 250', 'something spicy', 'a light lunch under 300', 'something under 200', 'spicy but not oily under 300', 'surprise me with something spicy under 300']) expect(onlyLimits(m, parse(m, v)), m).toBe(false);
+    });
+    it('takes a yes only for the bill right above it', async () => {
+      noModel(); const u = await person('veg');
+      await turn(u, 'something spicy under 250'); await turn(u, 'biryani under 100');
+      const late = await turn(u, 'yes'); expect(late.ev.some((e) => e.t === 'order')).toBe(false); expect(late.ev.some((e) => e.t === 'preview')).toBe(true);
+      expect((await turn(u, 'yes')).ev.some((e) => e.t === 'order')).toBe(true);
+    });
+    it('forgets an old list of choices once something else was ordered', async () => {
+      const u = await person('veg'); const a = await idOf(u, 'Rasmalai'); vi.stubEnv('LLM_API_KEY', 'test');
+      vi.stubGlobal('fetch', vi.fn(async () => streamed(`ASK What kind?\n${a} | yes | Soft paneer discs\n`)));
+      await turn(u, 'sweet'); await turn(u, 'something spicy under 250'); expect((await turn(u, 'yes')).ev.some((e) => e.t === 'order')).toBe(true);
+      const r = await turn(u, 'paneer'); expect(r.ev.some((e) => e.t === 'preview')).toBe(false); expect((await C.viewCart(u)).items).toEqual([]);
+    });
+    it('still offers dishes when the model is stuck on a loose wish', async () => {
+      vi.stubEnv('LLM_API_KEY', 'test'); vi.stubEnv('LLM_HEDGE_MS', '20'); vi.stubEnv('LLM_SILENT_MS', '60'); vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+      const u = await person('veg'); const r = await turn(u, 'something nice for a rainy evening');
+      expect(r.text).toMatch(/\?$/); expect(cards(r).length).toBeGreaterThan(1); expect((await C.viewCart(u)).items).toEqual([]);
+      const ill = await turn(await person('veg'), 'not feeling well'); expect(cards(ill).length).toBeGreaterThan(0); expect(cards(ill).every((d) => d.spice_level <= 1)).toBe(true);
+      expect(cards(await turn(await person('veg'), 'something light')).every((d) => d.cuisine !== 'Desserts')).toBe(true);
     });
     it('stops waiting for a silent model and answers itself', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.stubEnv('LLM_API_KEY', 'test'); vi.stubEnv('LLM_HEDGE_MS', '20'); vi.stubEnv('LLM_SILENT_MS', '60');
       const f = vi.fn(() => new Promise<Response>(() => {})); vi.stubGlobal('fetch', f);
-      const t0 = Date.now(); const r = await turn(await person('nonveg'), 'something spicy under 250');
+      const t0 = Date.now(); const r = await turn(await person('nonveg'), 'something comforting under 250');
       expect(Date.now() - t0).toBeLessThan(1500); expect(f).toHaveBeenCalledTimes(2); expect(r.ev.some((e) => e.t === 'preview')).toBe(true);
     });
     it('asks about a loose wish instead of picking, even when the model wants to add', async () => {
-      const u = await person('nonveg'); const [a, b] = [await idOf(u, 'Masala Dosa'), await idOf(u, 'Gulab Jamun')];
+      const u = await person('nonveg'); const [a, b] = [await idOf(u, 'Masala Dosa'), await idOf(u, 'Idli Sambar')];
       const says = (first: string) => { vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', vi.fn(async () => streamed(`${first}\n${a} | yes | Crisp and filling\n${b} | yes | Soft and syrupy\n`))); };
       for (const m of ['something light', 'lunch', 'something nice']) { const v = await person('nonveg'); says(`ADD ${a}`); const r = await turn(v, m); expect((await C.viewCart(v)).items, m).toEqual([]); expect(cards(r), m).toHaveLength(2); }
       says(`ADD ${a}`); await turn(u, 'a light lunch under 700'); expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([a]);
