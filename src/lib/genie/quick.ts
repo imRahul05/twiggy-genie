@@ -13,6 +13,8 @@ export async function isQuick(ctx: TurnCtx, p: Parsed): Promise<boolean> {
   const { msg, state, user } = ctx;
   // A dish that breaks the diet or allergies is refused in code, never left to the model's judgment.
   if (!p.allergens.length && blockedAsk(user, state.constraints.allergens, p)) return true;
+  // "Order from Spice House 7, whatever they recommend": code finds the place and its best safe dish at once. A model needs three slow steps.
+  if (p.restaurant && !p.swapFrom && !p.remove) return true;
   if (msg.length > 60 || isCompound(msg)) return false;
   if (p.track || p.cancelOrder || p.greeting || p.usual) return true;
   if (state.offered?.length) {

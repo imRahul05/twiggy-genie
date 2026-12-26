@@ -2,13 +2,13 @@
 // (NVIDIA NIM Nemotron, Groq, OpenRouter) via LLM_BASE_URL + LLM_API_KEY + LLM_MODEL. Plain fetch, no SDK.
 import { answerTo, toCard, type TurnCtx } from './engine';
 import { sha256 } from '../ids';
-import { catalogue, dishesNear, HIGH_VALUE_LIMIT } from '../commerce';
+import { catalogue, dishesNear, viewCart, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
 import { z } from 'zod';
 import { dishFacts, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
-import { isYes, likeUnsold } from './nlu';
+import { isYes, likeUnsold, parse } from './nlu';
 import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
@@ -124,7 +124,7 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   }
   const shown = more ? [...(before?.shown ?? []), ...(ctx.state.offered ?? []).map((d) => baseName(d.name))] : [];
   if (ctx.near.some((d) => !shown.includes(baseName(d.name)))) ctx.near = ctx.near.filter((d) => !shown.includes(baseName(d.name)));
-  ctx.topic = { ...topic, shown, answering: !!before, more };
+  ctx.topic = { ...topic, shown, answering: !!before, open: ctx.state.awaiting === 'clarify', more };
   // Nothing fits the limits they gave: the offline planner explains which one and offers to relax it.
   if (!ctx.near.length) return rulesPlanner(ctx);
   const safe = new Set(all.filter((x) => x.dish.safe_for_you).map((x) => baseName(x.dish.name)));
@@ -138,7 +138,11 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   const tools = [ctx.near.every((d) => facts.has(baseName(d.name))) ? withoutWhy(ASK_TOOL) : ASK_TOOL, ...(await ctx.listTools()).filter((t: any) => t.name !== 'place_order')];
   if (p.name === 'gemini') return geminiLoop(ctx, p, tools, signal, system);
   // Changing the cart, several dishes or "yes to all of these" need tools. Everything else is answered in one quick streamed reply.
-  if (!editing && !isCompound(ctx.msg) && !isYes(ctx.msg) && (await fastReply(ctx, p, signal, system))) return;
+  // A comma alone is no reason for the slow way: "spicy, under 300, no peanuts" is still one dish.
+  const parts = ctx.msg.split(/,|\b(?:and|aur|with|plus|also|but|then)\b/i);
+  const vocab = await dishVocab();
+  const several = isCompound(ctx.msg) && (/\b(also|plus|side|too|both|then|bhi)\b/i.test(ctx.msg) || parts.filter((x) => parse(x, vocab).dishWords.length).length > 1);
+  if (!editing && !several && !isYes(ctx.msg) && (await fastReply(ctx, p, signal, system))) return;
   return openaiLoop(ctx, p, tools, signal, system);
 }
 
@@ -146,7 +150,7 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
 const fastRules = (mode: 'ask' | 'add' | 'either') => `# How to answer
 Write only these lines. No other text, no blank lines.
 Line 1: ${{
-    ask: 'ASK <your question>\nThe question is about this exact message, under 12 words, and helps them choose between the dishes you list next. No dish names, no prices.',
+    ask: 'ASK <your question>\nThe question is about the new message, in natural, correct language, under 12 words, and helps them choose between the dishes you list next. No dish names, no prices.',
     add: 'ADD <menu number>\nThey said enough. Add the dish that fits best, and don\'t ask anything.',
     either: 'ADD <menu number>, when this message answers your question. Or ASK <a new short question>, when it doesn\'t.',
   }[mode]}
@@ -173,9 +177,13 @@ export function readLines(text: string, idOf: (word: string) => string | undefin
       continue;
     }
     const part = l.split('|').map((x) => x.trim());
-    const dish_id = part.length === 3 ? idOf(part[0]) : undefined;
-    if (dish_id && part[2]) choices.push({ dish_id, fits: !/^no\b/i.test(part[1]), label: part[2].slice(0, 60) });
+    // Number, yes or no, then the words. The first two sometimes come swapped.
+    const [num, fit] = /^(yes|no)$/i.test(part[0]) ? [part[1], part[0]] : [part[0], part[1]];
+    const dish_id = part.length === 3 ? idOf(num) : undefined;
+    if (dish_id && part[2]) choices.push({ dish_id, fits: !/^no\b/i.test(fit), label: part[2].slice(0, 60) });
   }
+  // A bare question without its ASK is still a question.
+  if (!question && !add && !more) question = /(?:^|[.!\n]\s*)([^.!?\n\d₹|]{8,120}\?)/.exec(text)?.[1].trim() ?? '';
   if (/^(none|no|nothing)$/i.test(missing)) missing = '';
   // The dish to add leads the list.
   if (add) choices.sort((a, b) => Number(b.dish_id === add) - Number(a.dish_id === add));
@@ -189,11 +197,17 @@ export function readLines(text: string, idOf: (word: string) => string | undefin
  */
 async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system: string): Promise<boolean> {
   const ids: string[] = [];
-  const numbered = (system.slice(0, system.indexOf('# How the app works')) + fastRules(settled(ctx) ? 'add' : ctx.topic?.answering && !ctx.topic.more ? 'either' : 'ask')).replace(/\[(D\d+)\]/g, (_, id) => { let n = ids.indexOf(id) + 1; if (!n) n = ids.push(id); return `[${n}]`; });
+  // Only a short reply to a question that is still open is an answer. "Not feeling well" or "actually something sweet" starts over.
+  const isReply = !!ctx.topic?.answering && ctx.topic.open && !ctx.topic.more && !ctx.parsed.cuisine && ctx.msg.split(/\s+/).length <= 4 && !/\b(something|anything|actually|instead|feel|feeling|mood|want|craving|kuch|lunch|dinner|breakfast|snacks?)\b/i.test(ctx.msg);
+  const mode = settled(ctx) ? 'add' : isReply ? 'either' : 'ask';
+  const numbered = (system.slice(0, system.indexOf('# How the app works')) + fastRules(mode)).replace(/\[(D\d+)\]/g, (_, id) => { let n = ids.indexOf(id) + 1; if (!n) n = ids.push(id); return `[${n}]`; });
   // A dish code instead of a number is fine too: askUser checks it against this user's menu either way.
   const idOf = (w: string) => { if (/^D\d+$/i.test(w.trim())) return w.trim().toUpperCase(); const n = /\d+/.exec(w); return n ? ids[+n[0] - 1] : undefined; };
+  // Earlier chat goes in as notes. As real messages, the model copied its own old chatty replies instead of writing the lines.
+  const past = historyLines(ctx).slice(-6).map((m) => `${m.role === 'user' ? 'They said' : 'You said'}: ${m.text.replace(/\s+/g, ' ').slice(0, 200)}`);
+  const chat = `${past.length ? `Earlier in this chat, only for context:\n${past.join('\n')}\n\n` : ''}New message: ${ctx.msg}\n\nAnswer only with the lines described in "How to answer". Line 1 starts with ${mode === 'ask' ? 'ASK' : mode === 'add' ? 'ADD' : 'ADD or ASK'}.`;
   const early = earlyQuestion(ctx);
-  const body = { model: p.model, messages: [{ role: 'system', content: numbered }, ...historyLines(ctx).map((m) => ({ role: m.role, content: m.text })), { role: 'user', content: ctx.msg }], temperature: 0.3, max_tokens: 160, stream: true, stream_options: { include_usage: true },
+  const body = { model: p.model, messages: [{ role: 'system', content: numbered }, { role: 'user', content: chat }], temperature: 0.3, max_tokens: 160, stream: true, stream_options: { include_usage: true },
     ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
   let reply: Awaited<ReturnType<typeof streamText>>;
   try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(4500)]), early); } catch (e) {
@@ -206,11 +220,13 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   ctx.stats.cost_usd += ((usage?.prompt_tokens ?? 0) * p.priceIn + (usage?.completion_tokens ?? 0) * p.priceOut) / 1e6;
   const got = readLines(text, idOf);
   const asked = await ctx.asked;
-  if (!asked && (got.more || (!got.question && !got.add))) return false;
+  // MORE is for changing something. For a clear food request with an empty cart it is a mistake, and the planner below does better.
+  const orderInstead = settled(ctx) && !ctx.parsed.track && !ctx.parsed.cancelOrder && !(await viewCart(ctx.user)).items.length;
+  if (!asked && (got.more || (!got.question && !got.add)) && !orderInstead) return false;
   // They said enough, but the model named no dish: the offline planner picks one at once instead of asking.
   if (!asked && !got.missing && settled(ctx) && !got.choices.some((c) => c.fits)) { await rulesPlanner(ctx); return true; }
   if (!got.choices.some((c) => c.fits)) got.choices = differentKinds(ctx);
-  if (await askUser(ctx, { missing: got.missing, question: got.question || (ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?'), choices: got.choices }, !!got.add)) return true;
+  if (await askUser(ctx, { missing: got.missing, question: got.question || (ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?'), choices: got.choices }, !!got.add && mode !== 'ask')) return true;
   if (asked) ctx.state.awaiting = 'clarify'; // the question is already on screen: leave it at that
   return !!asked;
 }
@@ -226,7 +242,7 @@ function differentKinds(ctx: TurnCtx) {
 }
 
 /** A question that only lost its question mark gets it back. */
-const asQuestion = (q: string) => { const t = q.replace(/^<|>$/g, '').trim(); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${t.replace(/[.,]$/, '')}?` : t; };
+const asQuestion = (q: string) => { const t = q.replace(/^<|>$/g, '').trim(); const u = t.charAt(0).toUpperCase() + t.slice(1); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${u.replace(/[.,]$/, '')}?` : u; };
 
 /** Shows the question as soon as its line is complete. Only a plain one that passes the usual checks, and never when code may add a dish instead. */
 function earlyQuestion(ctx: TurnCtx) {
@@ -392,7 +408,7 @@ async function askUser(ctx: TurnCtx, raw: unknown, add = false): Promise<boolean
   if (dishes.length && !missing && !(await ctx.asked) && (answer || settled(ctx) || (add && (ctx.topic?.answering || dishes.length === 1)))) {
     const words = ctx.parsed.dishWords;
     const best = dishes.find((d) => d.id === answer) ?? dishes.find((d) => words.length && words.every((w) => d.name.toLowerCase().includes(w))) ?? dishes[0];
-    const out = await runTool(ctx, 'add_to_cart', { dish_id: best.id, quantity: ctx.parsed.quantity ?? (ctx.parsed.servesTwo ? 2 : 1), replace_cart: true });
+    const out = await runTool(ctx, 'add_to_cart', { dish_id: best.id, quantity: ctx.parsed.quantity ?? (ctx.parsed.servesTwo ? 2 : 1), replace_cart: true, set_quantity: true });
     if (out.ok) {
       ctx.dishes(dishes.filter((d) => d.id !== best.id).slice(0, 2));
       // So "the crunchy one" still works after the bill.

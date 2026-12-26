@@ -24,7 +24,7 @@ export interface TurnCtx {
   /** Set when the model's question was shown while it was still writing the choices. */
   asked?: Promise<boolean>;
   /** The food this turn is about, and what was already shown for it. */
-  topic?: { words: string[]; cuisine?: string; shown: string[]; answering: boolean; more: boolean };
+  topic?: { words: string[]; cuisine?: string; shown: string[]; answering: boolean; /** The question still waits for its answer: no bill since. */ open: boolean; more: boolean };
   stats: TurnStats;
   emit: (e: GenieEvent) => void;
   call: (name: string, args?: Record<string, unknown>, opts?: { fromCode?: boolean }) => Promise<ToolOutcome>;
