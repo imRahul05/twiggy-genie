@@ -519,6 +519,12 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const f = vi.fn(async () => streamed('MORE\n')); vi.stubGlobal('fetch', f); const r = await turn(u, 'something else please');
       expect(f).toHaveBeenCalledTimes(1); expect(cards(r).length).toBeGreaterThan(0); expect(cards(r).map((d) => d.id)).not.toContain(a);
       expect(promptOf(f, 0).messages.at(-1).content).toMatch(/Write in English/);
+      // It chose only a dish that was shown before: other dishes come up, without a second call.
+      const w = await person('veg'); const says = (first: string) => { const g = vi.fn(async () => streamed(`${first}\n${a} | yes | Soft and steamed\n`)); vi.stubGlobal('fetch', g); return g; };
+      says('ASK Which light bite?'); await turn(w, 'something light');
+      const g = says('ASK What else?'); const o = await turn(w, 'something else'); expect(g).toHaveBeenCalledTimes(1); expect(cards(o).length).toBeGreaterThan(0); expect(cards(o).map((d) => d.id)).not.toContain(a); expect(o.text).toBe('How about one of these?');
+      says('ASK Kya light hai jo pet ko achha lage?'); expect((await turn(w, 'something light for my stomach')).text).toBe('What are you in the mood for?');
+      says('ASK Kya haal hai?'); expect((await turn(w, 'kuch halka khana hai')).text).toBe('Halke mein kya chalega?');
     });
     it('never offers a heavy dish as light food, whatever the model says', async () => {
       const heavy = heavyDishes(await loadSkills()); const facts = dishFacts(await loadSkills());

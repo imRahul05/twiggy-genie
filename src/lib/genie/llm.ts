@@ -9,7 +9,7 @@ import { isCompound } from './quick';
 import { z } from 'zod';
 import { dishFacts, heavyDishes, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
-import { isYes, likeUnsold, parse } from './nlu';
+import { isHinglish, isYes, likeUnsold, parse } from './nlu';
 import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions, wholeBill } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
@@ -253,7 +253,10 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   // They said enough, but the model named no dish: the offline planner picks one at once instead of asking.
   if (!asked && !got.missing && settled(ctx) && !got.choices.some((c) => c.fits)) { await rulesPlanner(ctx); return true; }
   if (!got.choices.some((c) => c.fits)) got.choices = differentKinds(ctx);
-  if (await askUser(ctx, { missing: got.missing, question: got.question || (ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?'), choices: got.choices }, !!got.add && mode !== 'ask')) return true;
+  const question = got.question ? inTheirWords(ctx, got.question) : ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?';
+  if (await askUser(ctx, { missing: got.missing, question, choices: got.choices }, !!got.add && mode !== 'ask')) return true;
+  // Every dish it chose was turned down, often because it was shown before. Other good ones are a better answer than starting over with tools.
+  if (await askUser(ctx, { missing: got.missing, question, choices: differentKinds(ctx) })) return true;
   if (asked) ctx.state.awaiting = 'clarify'; // the question is already on screen: leave it at that
   return !!asked;
 }
@@ -281,6 +284,14 @@ export const asQuestion = (q: string) => {
   if (/\b(they|them|their|the user|this person)\b/i.test(q)) return 'What are you in the mood for?';
   const t = withVerb(q.replace(/^<|>$/g, '').trim()); const u = t.charAt(0).toUpperCase() + t.slice(1); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${u.replace(/[.,]$/, '')}?` : u; };
 
+/** The small model's Hinglish is clumsy, and it slips into it when the chat was in Hinglish before. The question is then written here; the choices stay its own. */
+function inTheirWords(ctx: TurnCtx, question: string) {
+  if (ctx.topic?.more) return ctx.state.hinglish ? 'Inme se kuch pasand aaya?' : 'How about one of these?';
+  if (!ctx.state.hinglish) return isHinglish(question) ? 'What are you in the mood for?' : question;
+  const q = ctx.parsed;
+  return q.light ? 'Halke mein kya chalega?' : q.cuisine === 'Desserts' ? 'Meethe mein kya pasand hai?' : q.minSpice ? 'Teekhe mein kya chalega?' : 'Kya khane ka mann hai?';
+}
+
 /** Shows the question as soon as its line is complete. Only a plain one that passes the usual checks, and never when code may add a dish instead. */
 function earlyQuestion(ctx: TurnCtx) {
   let done = false;
@@ -289,7 +300,7 @@ function earlyQuestion(ctx: TurnCtx) {
     if (!m) return;
     done = true;
     ctx.asked = (async () => {
-      const question = cleanReply(asQuestion(m[1]));
+      const question = inTheirWords(ctx, cleanReply(asQuestion(m[1])));
       if (settled(ctx) || (ctx.topic?.answering && !ctx.parsed.cuisine) || likeUnsold(ctx.msg, await dishVocab())) return false;
       if (!/\?$/.test(question) || question.length > 160 || /[\d₹]/.test(question) || claimsOrder(question) || invents(ctx, question, []) || (await offLimits(ctx, question))) return false;
       ctx.say(question);
