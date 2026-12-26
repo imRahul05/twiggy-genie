@@ -35,6 +35,8 @@ export interface GenieState {
   picked?: string;
   retry?: { text: string; maxTotal: number };
   awaiting?: 'clarify' | 'confirm' | 'second_confirm' | 'pick' | null;
+  /** Genie just asked "Are you okay?". */
+  checkIn?: boolean;
   lastAsk?: string;
   hinglish?: boolean;
 }

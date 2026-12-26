@@ -251,7 +251,8 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
       ctx.stats.fell_back = true;
       return true;
     }
-    ctx.state.awaiting = 'clarify'; // cut off after the question: the user can still answer it
+    // Cut off after the question: code adds a few good dishes to choose from.
+    if (mode !== 'ask' || !(await askUser(ctx, { question: 'What are you in the mood for?', choices: differentKinds(ctx) }))) ctx.state.awaiting = 'clarify';
     return true;
   }
   const { text, usage } = reply;
