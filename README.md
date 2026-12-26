@@ -8,6 +8,13 @@ Order food from any AI assistant, over MCP. Three pieces in one Next.js app:
 
 **Live:** https://twiggy-genie-app.vercel.app. Landing page at `/`, Genie at `/app`, docs at `/docs` (for agents: `/llms.txt`), MCP at `https://twiggy-genie-app.vercel.app/mcp`.
 
+## Watch the explainer (2 minutes)
+
+[![Watch the Twiggy Genie explainer video](https://img.shields.io/badge/%E2%96%B6_Watch-Twiggy_Genie_explainer_(2_min)-ff7a1a?style=for-the-badge)](https://muse.ai/files/570727896133160/2716144185524306/k5vox3g4czuj0z9lov2m0md0/twiggy-genie-explainer.mp4)
+
+A 119-second voiceover walkthrough for reviewers: the problem, the MCP tools, guardrails in code, the `confirmation_id` flow, the dataset (120 restaurants, 3,000 dishes), evals (40/40 + 20/20), and Genie's voice/Hinglish demo flow. Live app: https://twiggy-genie-app.vercel.app
+
+
 ## Run it
 
 ```bash
