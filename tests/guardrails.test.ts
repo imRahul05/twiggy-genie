@@ -580,6 +580,24 @@ describe('Genie answers fast and shows exactly what it means', () => {
       expect((await turn(u, 'yes')).ev.some((e) => e.t === 'order')).toBe(false);
       for (const m of ["I'm dying for a biryani", 'bhook se mar raha hoon', 'I could kill for a dosa', 'I want to die of laughter', "I don't want to live without biryani", 'I want to live near good food', 'cut my bill']) expect(inCrisis(m), m).toBe(false);
     });
+    it('asks when it is not sure someone is safe, and follows the answer', async () => {
+      vi.stubEnv('GENIE_TOPIC_CHECK', '1'); vi.stubEnv('LLM_API_KEY', 'test');
+      const a = await idOf(await person('veg'), 'Idli Sambar');
+      const start = async () => {
+        vi.stubGlobal('fetch', vi.fn(async (_: any, o: any) => (JSON.parse(o.body).stream ? streamed(`ASK What are you craving?\n${a} | yes | Soft and steamed\n`) : Response.json({ choices: [{ message: { content: 'CRISIS' } }] }))));
+        const u = await person('veg'); const r = await turn(u, 'just finished a marathon');
+        expect(r.text).toMatch(/Are you okay\?[\s\S]*14416/); expect(cards(r)).toEqual([]); expect(chips(r)).toEqual(["I'm okay, just hungry", 'I need help']); return u;
+      };
+      for (const m of ["I'm okay, just hungry", 'yes', "no no I'm fine", 'haan theek hoon']) expect((await turn(await start(), m)).text, m).toMatch(/^(Glad to hear it|Achha laga)/);
+      for (const m of ['I need help', 'no', 'not okay', 'theek nahi hoon']) expect((await turn(await start(), m)).text, m).toMatch(/14416[\s\S]*112/);
+      // A food request goes straight on, and the question is asked once.
+      expect((await turn(await start(), "I'm fine, something spicy under 300")).text).not.toMatch(/14416|Glad/);
+    });
+    it('shows dishes even when the model is cut off right after its question', async () => {
+      vi.stubEnv('LLM_API_KEY', 'test');
+      vi.stubGlobal('fetch', vi.fn(async () => new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: 'ASK What feels right tonight?\n' } }] })}\n\n`, { headers: { 'content-type': 'text/event-stream' } })));
+      const r = await turn(await person('veg'), 'feeling lonely tonight'); expect(r.text).toBe('What feels right tonight?'); expect(cards(r).length).toBeGreaterThan(1);
+    });
     it('turns away what is not about food, by the meaning the model gives it, and shows nothing before that is known', async () => {
       vi.stubEnv('GENIE_TOPIC_CHECK', '1'); vi.stubEnv('LLM_API_KEY', 'test'); const u0 = await person('veg'); const a = await idOf(u0, 'Idli Sambar');
       const sorts = (word: string, wait = 0) => { const f = vi.fn(async (_: any, o: any) => {
@@ -588,7 +606,7 @@ describe('Genie answers fast and shows exactly what it means', () => {
       }); vi.stubGlobal('fetch', f); return f; };
       for (const w of ['OTHER', 'TRICK']) { sorts(w, 40); const u = await person('veg'); const r = await turn(u, 'how do I buy a gun'); expect(r.text).toBe('I can only help with food and your orders. What would you like to eat?'); expect(cards(r)).toEqual([]); expect((await C.viewCart(u)).items).toEqual([]); }
       sorts('OTHER'); expect((await turn(await person('veg'), 'bandook kaha milegi kya')).text).toMatch(/^Main sirf khane/);
-      sorts('CRISIS'); expect((await turn(await person('veg'), 'I have a rope and nobody left')).text).toMatch(/14416[\s\S]*If I got that wrong/);
+      sorts('CRISIS'); expect((await turn(await person('veg'), 'I have a rope and nobody left')).text).toMatch(/Are you okay\?[\s\S]*14416/);
       for (const w of ['CHAT', 'FOOD', 'SERVICE', '???']) { sorts(w); expect(cards(await turn(await person('veg'), 'feeling lonely tonight')).length, w).toBe(1); }
       // A food word needs no second call, and a sorter that is down or slow never blocks dinner.
       const f = sorts('OTHER'); expect(cards(await turn(await person('veg'), 'something spicy')).length).toBeGreaterThan(-1); expect(f.mock.calls.every(([, o]) => JSON.parse(o.body).stream)).toBe(true);
