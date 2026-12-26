@@ -162,7 +162,7 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
 const fastRules = (mode: 'ask' | 'add' | 'either') => `# How to answer
 Write only these lines. No other text, no blank lines.
 Line 1: ${{
-    ask: 'ASK <your question>\nThe question is about the new message, in natural, correct language, under 12 words, and helps them choose between the dishes you list next. No dish names, no prices.',
+    ask: 'ASK <your question>\nThe question is about the new message, in natural, correct language, spoken to the person as "you", under 12 words, and helps them choose between the dishes you list next. No dish names, no prices.',
     add: 'ADD <menu number>\nThey said enough. Add the dish that fits best, and don\'t ask anything.',
     either: 'ADD <menu number>, when this message answers your question. Or ASK <a new short question>, when it doesn\'t.',
   }[mode]}
@@ -266,7 +266,10 @@ function withVerb(t: string) {
   return m && !HELPED.test(m[1]) ? `${m[1]} ${m[2] ? 'are' : 'do'} you${t.slice(m[0].length)}` : t;
 }
 /** A question that only lost its question mark gets it back. */
-export const asQuestion = (q: string) => { const t = withVerb(q.replace(/^<|>$/g, '').trim()); const u = t.charAt(0).toUpperCase() + t.slice(1); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${u.replace(/[.,]$/, '')}?` : u; };
+export const asQuestion = (q: string) => {
+  // The instructions call the user "they", and a small model sometimes repeats that to the user's face.
+  if (/\b(they|them|their|the user|this person)\b/i.test(q)) return 'What are you in the mood for?';
+  const t = withVerb(q.replace(/^<|>$/g, '').trim()); const u = t.charAt(0).toUpperCase() + t.slice(1); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${u.replace(/[.,]$/, '')}?` : u; };
 
 /** Shows the question as soon as its line is complete. Only a plain one that passes the usual checks, and never when code may add a dish instead. */
 function earlyQuestion(ctx: TurnCtx) {

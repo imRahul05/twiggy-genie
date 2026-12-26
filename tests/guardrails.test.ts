@@ -484,6 +484,7 @@ describe('Genie answers fast and shows exactly what it means', () => {
     it('mends questions a small model leaves broken, and leaves good ones alone', () => {
       expect(asQuestion('What sweet you want now')).toBe('What sweet do you want now?');
       expect(asQuestion("what kind of light bite you're after?")).toBe('What kind of light bite are you after?');
+      for (const odd of ['What they are craving right now?', 'What does the user want?']) expect(asQuestion(odd)).toBe('What are you in the mood for?');
       for (const good of ['What are you craving?', 'What kind of light: sweet, crisp or mild?', 'Which sweet would you like?', "What's the mood you want?"]) expect(asQuestion(good)).toBe(good);
     });
     it('keeps the whole bill under the price they gave when a dish allows it', async () => {
