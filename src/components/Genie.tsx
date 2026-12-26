@@ -31,8 +31,13 @@ const IDEAS: [string, string, string][] = [
   ['🥗', 'Something light', 'Something light'],
 ];
 
-/** The cards already list the dishes, so the same list in words is left out on screen. Voice still reads it. */
-const shownText = (t: GTurn) => (t.ui.includes('DishList(') ? t.text.replace(/^\d+\. .*₹.*$/gm, '').trim() : t.text);
+/** The cards already show the dishes, the price and the time, so the same facts in words are left out on screen. Voice still reads them. */
+const shownText = (t: GTurn) => {
+  let s = t.text;
+  if (t.ui.includes('DishList(')) s = s.replace(/^\d+\. .*₹.*$/gm, '');
+  if (/(Bill|OrderCard)\(/.test(t.ui)) s = s.replace(/^(₹|That's above your ₹|It's above ₹).*$/gm, '');
+  return s.replace(/\n{3,}/g, '\n\n').trim();
+};
 
 export default function Genie({ boot, greeting }: { boot: Boot; greeting: string }) {
   const [turns, setTurns] = useState<Turn[]>(() =>
@@ -361,7 +366,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
       <TabBar active="app" />
 
       {voice && (
-        <Voice state={vState} levelRef={levelRef} hindi={lang === 'hi-IN'} heard={heard} error={vErr} said={(lastG?.text ?? '').replace(/\*\*/g, '')} asked={lastU?.text ?? ''}
+        <Voice state={vState} levelRef={levelRef} hindi={lang === 'hi-IN'} heard={heard} error={vErr} said={(lastG ? shownText(lastG) : '').replace(/\*\*/g, '')} ui={lastG?.ui ?? ''} onDish={send} asked={lastU?.text ?? ''}
           working={busy ? workingWords(lastG?.steps.at(-1)?.name) : null} cart={cart} options={options} busy={busy}
           onLang={changeLang} onMic={toggleMic} onClose={closeVoice} onSay={send} />
       )}

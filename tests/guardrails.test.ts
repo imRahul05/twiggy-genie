@@ -14,6 +14,7 @@ import { likeUnsold, isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
 import { answerTo, loadSession, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
+import { asQuestion } from '../src/lib/genie/llm';
 import { dishFacts, loadSkills, parseSkill } from '../src/lib/genie/skills';
 import { composeUi } from '../src/lib/genie/ui';
 import { createParser } from '@openuidev/react-lang';
@@ -362,14 +363,14 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const u = await person('nonveg');
       const [a, b] = [await idOf(u, 'Gulab Jamun'), await idOf(u, 'Peanut Chikki')];
       const ask: [string, any] = ['ask_user', { missing: '', question: 'What kind?', choices: [{ dish_id: a, fits: true, label: 'Soft and syrupy' }, { dish_id: b, fits: true, label: 'Dry and crunchy' }] }];
-      calls(ask); const r = await turn(u, 'a dessert under 250');
+      calls(ask); const r = await turn(u, 'a dessert under 600');
       expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([a]);
       expect(cards(r).map((d) => d.id)).toEqual([b]);
       expect(r.ev.some((e) => e.t === 'preview')).toBe(true); expect(r.ev.some((e) => e.t === 'order')).toBe(false);
       noModel(); await turn(u, 'the crunchy one');
       expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([b]);
       const v = await person('nonveg'); calls(ask);
-      await turn(v, 'can you suggest some dessert ideas under 250?');
+      await turn(v, 'can you suggest some dessert ideas under 600?');
       expect((await C.viewCart(v)).items).toEqual([]);
     });
     it('does not ask again when one of its new choices is the answer', async () => {
@@ -476,6 +477,17 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const g = vi.fn(async () => streamed('MORE\n')); vi.stubGlobal('fetch', g); const v = await person('veg');
       expect((await turn(v, 'a vegetarian dinner without dairy under 350')).ev.some((e) => e.t === 'preview')).toBe(true); expect(g).toHaveBeenCalledTimes(1);
     });
+    it('mends questions a small model leaves broken, and leaves good ones alone', () => {
+      expect(asQuestion('What sweet you want now')).toBe('What sweet do you want now?');
+      expect(asQuestion("what kind of light bite you're after?")).toBe('What kind of light bite are you after?');
+      for (const good of ['What are you craving?', 'What kind of light: sweet, crisp or mild?', 'Which sweet would you like?', "What's the mood you want?"]) expect(asQuestion(good)).toBe(good);
+    });
+    it('keeps the whole bill under the price they gave when a dish allows it', async () => {
+      const u = await person('veg');
+      const f = vi.fn(async () => streamed('ADD 1\n1 | yes | Hot and tangy\n')); vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f);
+      const r = await turn(u, 'something spicy under 250');
+      expect(f).toHaveBeenCalled(); expect(r.ev.find((e) => e.t === 'preview')!.preview.total).toBeLessThanOrEqual(250);
+    });
     it('stops waiting for a silent model and answers itself', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       vi.stubEnv('LLM_API_KEY', 'test'); vi.stubEnv('LLM_HEDGE_MS', '20'); vi.stubEnv('LLM_SILENT_MS', '60');
@@ -487,7 +499,7 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const u = await person('nonveg'); const [a, b] = [await idOf(u, 'Masala Dosa'), await idOf(u, 'Gulab Jamun')];
       const says = (first: string) => { vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', vi.fn(async () => streamed(`${first}\n${a} | yes | Crisp and filling\n${b} | yes | Soft and syrupy\n`))); };
       for (const m of ['something light', 'lunch', 'something nice']) { const v = await person('nonveg'); says(`ADD ${a}`); const r = await turn(v, m); expect((await C.viewCart(v)).items, m).toEqual([]); expect(cards(r), m).toHaveLength(2); }
-      says(`ADD ${a}`); await turn(u, 'a light lunch under 300'); expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([a]);
+      says(`ADD ${a}`); await turn(u, 'a light lunch under 700'); expect((await C.viewCart(u)).items.map((i: any) => i.dish_id)).toEqual([a]);
     });
     it('does not send the address to the model, tries again next to a slow call, and remembers equal questions', async () => {
       const u = await person('nonveg'); await updateProfile(u.id, { address: 'Flat 77 Secret Lane' }); const me = (await getUser(u.id))!;

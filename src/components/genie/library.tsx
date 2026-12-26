@@ -28,17 +28,17 @@ const Dish = defineComponent({
   component: function DishRow({ props: d }) {
     const say = useTriggerAction();
     const { busy } = useLive();
+    const [, name, size] = /^(.*?)(?: \((\w+)\))?$/.exec(d.name)!;
     return (
       <li className="dish">
-        <DishArt name={d.name} />
+        <DishArt name={d.name} size={56} />
         <div className="dish-t">
-          <span className="dish-n"><VegMark type={d.veg_type} />{d.name}</span>
+          <span className="dish-n"><VegMark type={d.veg_type} />{name}{size && size !== 'Regular' && <small> {size}</small>}{d.spice_level >= 3 && <small className="hot"> {d.spice_level >= 4 ? 'Very spicy' : 'Spicy'}</small>}</span>
           {d.note && <span className="dish-w">{d.note}</span>}
-          <span className="dish-r">{d.restaurant}</span>
           <span className="dish-m">
             <span><i className="star" aria-hidden="true">★</i> {d.rating}</span>
             {d.eta_minutes > 0 && <span>{d.eta_minutes} min</span>}
-            {d.spice_level >= 3 && <span className="hot">{d.spice_level >= 4 ? 'Very spicy' : 'Spicy'}</span>}
+            <span className="dish-r">{d.restaurant}</span>
           </span>
         </div>
         <div className="dish-b">
@@ -56,12 +56,18 @@ const Dish = defineComponent({
 const DishList = defineComponent({
   name: 'DishList', description: 'Dishes to choose from.',
   props: z.object({ title: z.string(), dishes: z.array(Dish.ref) }),
-  component: ({ props, renderNode }) => (
+  // Under a bill the other dishes stay folded: one decision on screen at a time.
+  component: ({ props, renderNode }) => (props.title === 'Other options' ? (
+    <details className="dishes more">
+      <summary>{props.title}</summary>
+      <ul>{renderNode(props.dishes)}</ul>
+    </details>
+  ) : (
     <section className="dishes" aria-label={props.title}>
       <h3>{props.title}</h3>
       <ul>{renderNode(props.dishes)}</ul>
     </section>
-  ),
+  )),
 });
 
 const Bill = defineComponent({

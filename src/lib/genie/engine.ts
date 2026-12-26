@@ -242,8 +242,8 @@ async function confirmationPath(ctx: TurnCtx): Promise<boolean> {
   state.awaiting = null;
   if (r.ok) {
     const o = r.data;
-    ctx.say(hi ? `Order ho gaya! ${o.code}, ${o.restaurant.name} se, lagbhag ${o.eta_minutes} minute mein. ${inr(o.total)} total.`
-      : `Order placed! ${o.code} from ${o.restaurant.name}, arriving in about ${o.eta_minutes} minutes. Total ${inr(o.total)}. I'll keep you posted here.`);
+    ctx.say(hi ? `Order ho gaya!\n${inr(o.total)}, ${o.restaurant.name} se, lagbhag ${o.eta_minutes} minute mein.`
+      : `Order placed!\n${inr(o.total)} from ${o.restaurant.name}, arriving in about ${o.eta_minutes} minutes.\nI'll keep you posted here.`);
     ctx.options(['Track my order', 'Cancel my order']);
   } else if (['CART_CHANGED', 'CONFIRMATION_EXPIRED', 'CONFIRMATION_USED'].includes(r.error!.code)) {
     state.pending = undefined;

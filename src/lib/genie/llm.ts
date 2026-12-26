@@ -2,6 +2,7 @@
 // (NVIDIA NIM Nemotron, Groq, OpenRouter) via LLM_BASE_URL + LLM_API_KEY + LLM_MODEL. Plain fetch, no SDK.
 import { answerTo, toCard, type TurnCtx } from './engine';
 import { sha256 } from '../ids';
+import { haversineKm } from '../geo';
 import { catalogue, dishesNear, viewCart, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
@@ -9,7 +10,7 @@ import { z } from 'zod';
 import { dishFacts, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
 import { isYes, likeUnsold, parse } from './nlu';
-import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions } from './rules';
+import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions, wholeBill } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
 
@@ -107,6 +108,12 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   const q = ctx.parsed;
   ctx.near = all.filter((x) => x.dish.safe_for_you).map((x) => toCard(x.dish, x.restaurant)).filter((d) => !avoids(d.name, q.avoid) && (!q.maxSpice || d.spice_level <= q.maxSpice) && (!q.minSpice || d.spice_level >= q.minSpice)
     && (!q.maxTotal || d.price * (q.quantity ?? 1) <= q.maxTotal) && (!q.maxEta || d.eta_minutes <= q.maxEta));
+  // "Under 250" means the whole bill when some dish manages that.
+  if (q.maxTotal) {
+    const km = new Map(all.map((x) => [x.restaurant.id, haversineKm(ctx.user, x.restaurant)]));
+    const within = ctx.near.filter((d) => wholeBill(d.price * (q.quantity ?? 1), km.get(d.restaurant_id) ?? 5) <= q.maxTotal!);
+    if (within.length) ctx.near = within;
+  }
   // Keep the menu to the food they named. A small model given everything offers a dosa to someone who wants a sweet.
   const before = ctx.state.asked;
   const more = MORE.test(ctx.msg);
@@ -210,7 +217,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   const body = { model: p.model, messages: [{ role: 'system', content: numbered }, { role: 'user', content: chat }], temperature: 0.3, max_tokens: 160, stream: true, stream_options: { include_usage: true },
     ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
   let reply: Awaited<ReturnType<typeof streamText>>;
-  try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(4500)]), early); } catch (e) {
+  try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(3500)]), early); } catch (e) {
     if (!(await ctx.asked)) throw e;
     ctx.state.awaiting = 'clarify'; // cut off after the question: the user can still answer it
     return true;
@@ -241,8 +248,14 @@ function differentKinds(ctx: TurnCtx) {
   return [...kinds.values()].slice(0, 3).map((d) => ({ dish_id: d.id, fits: true, label: baseName(d.name) }));
 }
 
+/** "What sweet you want now" → "What sweet do you want now". Small models drop these words. */
+const HELPED = /\b(do|does|did|are|is|was|would|will|can|could|should|have|has)\b|'(s|d|re)\b/i;
+function withVerb(t: string) {
+  const m = /^((?:what|which|how)\b.*?) you(?:(['’]re| are)|(?= (?:want|like|need|prefer|feel|crave|fancy)\b))/i.exec(t);
+  return m && !HELPED.test(m[1]) ? `${m[1]} ${m[2] ? 'are' : 'do'} you${t.slice(m[0].length)}` : t;
+}
 /** A question that only lost its question mark gets it back. */
-const asQuestion = (q: string) => { const t = q.replace(/^<|>$/g, '').trim(); const u = t.charAt(0).toUpperCase() + t.slice(1); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${u.replace(/[.,]$/, '')}?` : u; };
+export const asQuestion = (q: string) => { const t = withVerb(q.replace(/^<|>$/g, '').trim()); const u = t.charAt(0).toUpperCase() + t.slice(1); return /^(what|which|how|do|would|are|is|kya|kaun|kaisa|kaisi)/i.test(t) && !/[?!]$/.test(t) ? `${u.replace(/[.,]$/, '')}?` : u; };
 
 /** Shows the question as soon as its line is complete. Only a plain one that passes the usual checks, and never when code may add a dish instead. */
 function earlyQuestion(ctx: TurnCtx) {
@@ -295,12 +308,12 @@ async function streamText(p: Provider, body: object, signal: AbortSignal, onText
   const first = attempt(0);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const second = new Promise<{ text: string; usage?: any }>((ok, bad) => {
-    timer = setTimeout(() => { if (winner < 0) attempt(1).then(ok, bad); else bad(new Error('not needed')); }, Number(process.env.LLM_HEDGE_MS) || 1200);
+    timer = setTimeout(() => { if (winner < 0) attempt(1).then(ok, bad); else bad(new Error('not needed')); }, Number(process.env.LLM_HEDGE_MS) || 900);
     first.catch((e) => { if (stops.length < 2) bad(e); }); // refused outright, such as a rate limit: asking again won't help
   });
   let silent: ReturnType<typeof setTimeout> | undefined;
   // Both tries silent: stop waiting. The offline planner answers at once, and a slow answer is worse than a plain one.
-  const cut = new Promise<never>((_, bad) => { silent = setTimeout(() => { if (winner < 0) bad(new Error('the model stayed silent')); }, Number(process.env.LLM_SILENT_MS) || 3000); if (signal.aborted) bad(signal.reason); signal.addEventListener('abort', () => bad(signal.reason), { once: true }); });
+  const cut = new Promise<never>((_, bad) => { silent = setTimeout(() => { if (winner < 0) bad(new Error('the model stayed silent')); }, Number(process.env.LLM_SILENT_MS) || 2400); if (signal.aborted) bad(signal.reason); signal.addEventListener('abort', () => bad(signal.reason), { once: true }); });
   try {
     const out = await Promise.race([cut, Promise.any([first, second]).catch((e) => { throw e.errors?.[0] ?? e; })]);
     if (key) { if (texts.size >= 300) texts.delete(texts.keys().next().value!); texts.set(key, { at: Date.now(), out }); }

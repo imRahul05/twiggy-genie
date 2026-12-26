@@ -2,7 +2,7 @@
   "summary": {
     "provider": "rules",
     "model": "genie-rules-v1",
-    "ran_at": "2026-12-26T04:15:01.728Z",
+    "ran_at": "2026-12-26T04:25:09.685Z",
     "intents": 40,
     "task_success": 40,
     "task_success_rate": 1,
@@ -12,10 +12,10 @@
     "tasks_with_fallback": 0,
     "avg_turns_per_task": 1.65,
     "latency_ms": {
-      "avg_per_turn": 5,
-      "p50_per_turn": 3,
+      "avg_per_turn": 4,
+      "p50_per_turn": 2,
       "p95_per_turn": 12,
-      "avg_per_task": 7
+      "avg_per_task": 6
     },
     "tokens": {
       "input": 0,
@@ -74,10 +74,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 68,
+      "ms": 50,
       "turn_ms": [
-        61,
-        7
+        44,
+        6
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -85,7 +85,7 @@
       "transcript": [
         {
           "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-          "genie": "It's 4★ and spice 3/5, and fits veg, no peanut, under ₹300, within 30 min. 1 × Pani Puri (Regular) from Urban Junction 109: ₹135 with delivery and tax, in about 24 minutes. Should I place the order?",
+          "genie": "Rated 4★, and fits veg, no peanut, under ₹300, within 30 min.\nPani Puri (Regular) from Urban Junction 109.\n₹135 with delivery and tax, in about 24 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -94,7 +94,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-283986 from Urban Junction 109, arriving in about 24 minutes. Total ₹135. I'll keep you posted here.",
+          "genie": "Order placed!\n₹135 from Urban Junction 109, arriving in about 24 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -128,10 +128,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 12,
+      "ms": 11,
       "turn_ms": [
-        7,
-        5
+        9,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -139,7 +139,7 @@
       "transcript": [
         {
           "user": "get me a light jain lunch",
-          "genie": "It's 4.6★ and spice 1/5, and fits jain. 1 × Millet Khichdi (Combo) from Dosa Point 38: ₹335 with delivery and tax, in about 30 minutes. Should I place the order?",
+          "genie": "Rated 4.6★, and fits jain.\nMillet Khichdi (Combo) from Dosa Point 38.\n₹335 with delivery and tax, in about 30 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -148,7 +148,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-210473 from Dosa Point 38, arriving in about 30 minutes. Total ₹335. I'll keep you posted here.",
+          "genie": "Order placed!\n₹335 from Dosa Point 38, arriving in about 30 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -184,9 +184,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -261,9 +261,9 @@
       "turns": 4,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 23,
+      "ms": 22,
       "turn_ms": [
-        16,
+        15,
         3,
         1,
         3
@@ -283,7 +283,7 @@
         },
         {
           "user": "yes",
-          "genie": "10 × Schezwan Fried Rice (Combo) from Grill Cafe 59: ₹2,478 with delivery and tax, in about 50 minutes. That's above your ₹400 budget. It's above ₹2,000, so I'll ask you twice. Should I place the order?",
+          "genie": "10 × Schezwan Fried Rice (Combo) from Grill Cafe 59.\n₹2,478 with delivery and tax, in about 50 minutes.\nThat's above your ₹400 budget.\nIt's above ₹2,000, so I'll ask you twice.\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -296,7 +296,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-723438 from Grill Cafe 59, arriving in about 50 minutes. Total ₹2,478. I'll keep you posted here.",
+          "genie": "Order placed!\n₹2,478 from Grill Cafe 59, arriving in about 50 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -332,9 +332,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 12,
+      "ms": 10,
       "turn_ms": [
-        12
+        10
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -385,10 +385,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 7,
       "turn_ms": [
-        6,
-        3
+        5,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -396,7 +396,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "It's 4.9★ and spice 2/5, and fits veg, no dairy, under ₹350. 1 × Dabeli (Large) from Urban Junction 109: ₹135 with delivery and tax, in about 22 minutes. Should I place the order?",
+          "genie": "Rated 4.9★, and fits veg, no dairy, under ₹350.\nDabeli (Large) from Urban Junction 109.\n₹135 with delivery and tax, in about 22 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -405,7 +405,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-473129 from Urban Junction 109, arriving in about 22 minutes. Total ₹135. I'll keep you posted here.",
+          "genie": "Order placed!\n₹135 from Urban Junction 109, arriving in about 22 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -434,9 +434,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 12,
+      "ms": 8,
       "turn_ms": [
-        10,
+        6,
         2
       ],
       "tokens_in": 0,
@@ -445,7 +445,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "It's 4.6★ and spice 4/5. 2 × Hyderabadi Chicken Biryani from Masala Cafe 68: ₹549 with delivery and tax, in about 40 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "Rated 4.6★.\n2 × Hyderabadi Chicken Biryani from Masala Cafe 68.\n₹549 with delivery and tax, in about 40 minutes.\nThat's above your ₹500 budget.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -454,7 +454,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-293921 from Masala Cafe 68, arriving in about 40 minutes. Total ₹549. I'll keep you posted here.",
+          "genie": "Order placed!\n₹549 from Masala Cafe 68, arriving in about 40 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -490,10 +490,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 5,
       "turn_ms": [
         4,
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -501,7 +501,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "It's 4.7★ and spice 2/5, and fits jain, no gluten. 1 × Paneer Butter Masala (Combo) from Dragon Express 9: ₹412 with delivery and tax, in about 31 minutes. Should I place the order?",
+          "genie": "Rated 4.7★, and fits jain, no gluten.\nPaneer Butter Masala (Combo) from Dragon Express 9.\n₹412 with delivery and tax, in about 31 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -510,7 +510,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-597049 from Dragon Express 9, arriving in about 31 minutes. Total ₹412. I'll keep you posted here.",
+          "genie": "Order placed!\n₹412 from Dragon Express 9, arriving in about 31 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -546,9 +546,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -679,9 +679,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 5,
       "turn_ms": [
-        4,
+        3,
         2
       ],
       "tokens_in": 0,
@@ -690,7 +690,7 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "genie": "It's 4.5★ and spice 1/5, and fits veg, no tree nut, under ₹150. 1 × Fruit Custard (Regular) from Biryani Express 31: ₹184 with delivery and tax, in about 31 minutes. The food is under ₹150; delivery and tax take it a little over. Should I place the order?",
+          "genie": "Rated 4.5★, and fits veg, no tree nut, under ₹150.\nFruit Custard (Regular) from Biryani Express 31.\n₹184 with delivery and tax, in about 31 minutes.\nThe food is under ₹150; delivery and tax take it a little over.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -699,7 +699,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-398891 from Biryani Express 31, arriving in about 31 minutes. Total ₹184. I'll keep you posted here.",
+          "genie": "Order placed!\n₹184 from Biryani Express 31, arriving in about 31 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -741,9 +741,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 5,
       "turn_ms": [
-        5,
+        3,
         2
       ],
       "tokens_in": 0,
@@ -752,7 +752,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "It's 4.9★ and spice 3/5, and fits veg, no dairy, under ₹350. 1 × Veg Manchurian (Regular) from Chaat Darbar 92: ₹281 with delivery and tax, in about 39 minutes. Should I place the order?",
+          "genie": "Rated 4.9★, and fits veg, no dairy, under ₹350.\nVeg Manchurian (Regular) from Chaat Darbar 92.\n₹281 with delivery and tax, in about 39 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -761,7 +761,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-940045 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
+          "genie": "Order placed!\n₹281 from Chaat Darbar 92, arriving in about 39 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -790,11 +790,11 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 15,
+      "ms": 16,
       "turn_ms": [
-        10,
+        12,
         3,
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -811,7 +811,7 @@
         },
         {
           "user": "yes",
-          "genie": "2 × Pav Bhaji (Regular) from Dosa Cafe 21: ₹238 with delivery and tax, in about 28 minutes. Should I place the order?",
+          "genie": "2 × Pav Bhaji (Regular) from Dosa Cafe 21.\n₹238 with delivery and tax, in about 28 minutes.\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -819,7 +819,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-835489 from Dosa Cafe 21, arriving in about 28 minutes. Total ₹238. I'll keep you posted here.",
+          "genie": "Order placed!\n₹238 from Dosa Cafe 21, arriving in about 28 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -866,7 +866,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "It's 4.7★ and spice 2/5, and fits jain, no gluten. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
+          "genie": "Rated 4.7★, and fits jain, no gluten.\nIdli Sambar (Combo) from Tiffin Hub 10.\n₹338 with delivery and tax, in about 30 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -875,7 +875,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-212697 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
+          "genie": "Order placed!\n₹338 from Tiffin Hub 10, arriving in about 30 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -911,9 +911,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 1,
       "turn_ms": [
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1044,11 +1044,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 7,
       "turn_ms": [
-        1,
+        2,
         3,
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1064,7 +1064,7 @@
         },
         {
           "user": "yes",
-          "genie": "1 × Pani Puri from Spice Point 50: ₹183 with delivery and tax, in about 33 minutes. Should I place the order?",
+          "genie": "Pani Puri from Spice Point 50.\n₹183 with delivery and tax, in about 33 minutes.\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1072,7 +1072,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-276301 from Spice Point 50, arriving in about 33 minutes. Total ₹183. I'll keep you posted here.",
+          "genie": "Order placed!\n₹183 from Spice Point 50, arriving in about 33 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1125,7 +1125,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "It's 4.8★ and spice 4/5, and fits veg, no dairy, under ₹350. 1 × Vada Pav from Dosa Cafe 21: ₹142 with delivery and tax, in about 28 minutes. Should I place the order?",
+          "genie": "Rated 4.8★, and fits veg, no dairy, under ₹350.\nVada Pav from Dosa Cafe 21.\n₹142 with delivery and tax, in about 28 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1134,7 +1134,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-917426 from Dosa Cafe 21, arriving in about 28 minutes. Total ₹142. I'll keep you posted here.",
+          "genie": "Order placed!\n₹142 from Dosa Cafe 21, arriving in about 28 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1163,10 +1163,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 13,
+      "ms": 12,
       "turn_ms": [
         10,
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1174,7 +1174,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "It's 4.8★ and spice 5/5. 2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76: ₹641 with delivery and tax, in about 25 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "Rated 4.8★.\n2 × Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76.\n₹641 with delivery and tax, in about 25 minutes.\nThat's above your ₹500 budget.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1183,7 +1183,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-484522 from Tiffin Express 76, arriving in about 25 minutes. Total ₹641. I'll keep you posted here.",
+          "genie": "Order placed!\n₹641 from Tiffin Express 76, arriving in about 25 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1219,10 +1219,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 5,
       "turn_ms": [
-        5,
-        2
+        4,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1230,7 +1230,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "It's 4.8★ and spice 0/5, and fits jain, no gluten. 1 × Rasmalai from Chaat Point 23: ₹215 with delivery and tax, in about 33 minutes. Should I place the order?",
+          "genie": "Rated 4.8★, and fits jain, no gluten.\nRasmalai from Chaat Point 23.\n₹215 with delivery and tax, in about 33 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1239,7 +1239,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-947411 from Chaat Point 23, arriving in about 33 minutes. Total ₹215. I'll keep you posted here.",
+          "genie": "Order placed!\n₹215 from Chaat Point 23, arriving in about 33 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1361,9 +1361,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        5
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1408,9 +1408,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 5,
       "turn_ms": [
-        4,
+        3,
         2
       ],
       "tokens_in": 0,
@@ -1419,7 +1419,7 @@
       "transcript": [
         {
           "user": "a dessert under 150",
-          "genie": "It's 4.8★ and spice 1/5, and fits veg, no tree nut, under ₹150. 1 × Gulab Jamun (Large) from Sweet Co 111: ₹180 with delivery and tax, in about 38 minutes. The food is under ₹150; delivery and tax take it a little over. Should I place the order?",
+          "genie": "Rated 4.8★, and fits veg, no tree nut, under ₹150.\nGulab Jamun (Large) from Sweet Co 111.\n₹180 with delivery and tax, in about 38 minutes.\nThe food is under ₹150; delivery and tax take it a little over.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1428,7 +1428,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-377445 from Sweet Co 111, arriving in about 38 minutes. Total ₹180. I'll keep you posted here.",
+          "genie": "Order placed!\n₹180 from Sweet Co 111, arriving in about 38 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1470,9 +1470,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 6,
       "turn_ms": [
-        3,
+        4,
         2
       ],
       "tokens_in": 0,
@@ -1481,7 +1481,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "It's 4.7★ and spice 2/5, and fits veg, no dairy, under ₹350. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
+          "genie": "Rated 4.7★, and fits veg, no dairy, under ₹350.\nIdli Sambar (Combo) from Tiffin Hub 10.\n₹338 with delivery and tax, in about 30 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1490,7 +1490,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-590984 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
+          "genie": "Order placed!\n₹338 from Tiffin Hub 10, arriving in about 30 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1519,11 +1519,11 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 17,
+      "ms": 16,
       "turn_ms": [
-        13,
-        3,
-        1
+        12,
+        2,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1540,7 +1540,7 @@
         },
         {
           "user": "yes",
-          "genie": "2 × Butter Chicken (Special) from Masala Kitchen 17: ₹643 with delivery and tax, in about 34 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "2 × Butter Chicken (Special) from Masala Kitchen 17.\n₹643 with delivery and tax, in about 34 minutes.\nThat's above your ₹500 budget.\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1548,7 +1548,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-830600 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹643. I'll keep you posted here.",
+          "genie": "Order placed!\n₹643 from Masala Kitchen 17, arriving in about 34 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1584,9 +1584,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        3,
+        2,
         2
       ],
       "tokens_in": 0,
@@ -1595,7 +1595,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "It's 4.9★ and spice 2/5, and fits jain, no gluten. 1 × Medu Vada (Special) from Tiffin Junction 90: ₹397 with delivery and tax, in about 24 minutes. Should I place the order?",
+          "genie": "Rated 4.9★, and fits jain, no gluten.\nMedu Vada (Special) from Tiffin Junction 90.\n₹397 with delivery and tax, in about 24 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1604,7 +1604,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-273828 from Tiffin Junction 90, arriving in about 24 minutes. Total ₹397. I'll keep you posted here.",
+          "genie": "Order placed!\n₹397 from Tiffin Junction 90, arriving in about 24 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1826,10 +1826,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        4,
-        1
+        2,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1837,7 +1837,7 @@
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "It's 4.8★ and spice 2/5, and fits veg, no dairy, under ₹350. 1 × Dabeli (Special) from Green Cafe 77: ₹198 with delivery and tax, in about 30 minutes. Should I place the order?",
+          "genie": "Rated 4.8★, and fits veg, no dairy, under ₹350.\nDabeli (Special) from Green Cafe 77.\n₹198 with delivery and tax, in about 30 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1846,7 +1846,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-039180 from Green Cafe 77, arriving in about 30 minutes. Total ₹198. I'll keep you posted here.",
+          "genie": "Order placed!\n₹198 from Green Cafe 77, arriving in about 30 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1875,10 +1875,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 9,
       "turn_ms": [
         7,
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1886,7 +1886,7 @@
       "transcript": [
         {
           "user": "chicken biryani for two",
-          "genie": "It's 4.8★ and spice 5/5. 2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108: ₹541 with delivery and tax, in about 36 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "Rated 4.8★.\n2 × Hyderabadi Chicken Biryani (Large) from Grill Darbar 108.\n₹541 with delivery and tax, in about 36 minutes.\nThat's above your ₹500 budget.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1895,7 +1895,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-652036 from Grill Darbar 108, arriving in about 36 minutes. Total ₹541. I'll keep you posted here.",
+          "genie": "Order placed!\n₹541 from Grill Darbar 108, arriving in about 36 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1931,9 +1931,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 3,
       "turn_ms": [
-        3,
+        2,
         1
       ],
       "tokens_in": 0,
@@ -1942,7 +1942,7 @@
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "It's 4.9★ and spice 1/5, and fits jain, no gluten. 1 × Rasmalai (Large) from Biryani Express 31: ₹184 with delivery and tax, in about 36 minutes. Should I place the order?",
+          "genie": "Rated 4.9★, and fits jain, no gluten.\nRasmalai (Large) from Biryani Express 31.\n₹184 with delivery and tax, in about 36 minutes.\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -1951,7 +1951,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-620069 from Biryani Express 31, arriving in about 36 minutes. Total ₹184. I'll keep you posted here.",
+          "genie": "Order placed!\n₹184 from Biryani Express 31, arriving in about 36 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1987,9 +1987,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 1,
+      "ms": 2,
       "turn_ms": [
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -2073,9 +2073,9 @@
       "turns": 1,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        5
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
