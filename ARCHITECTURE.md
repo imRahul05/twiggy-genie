@@ -19,14 +19,12 @@ One Next.js app on Vercel. Genie, REST and outside assistants all go through the
 ## Data model
 
 ```mermaid
-erDiagram
-  users ||--o{ tokens : "signs in with"
-  users ||--o| carts : has
-  carts ||--o{ cart_items : holds
-  users ||--o{ confirmations : "is shown"
-  confirmations ||--o| orders : "becomes, once"
-  restaurants ||--o{ dishes : sells
-  dishes ||--o{ cart_items : "is in"
+flowchart LR
+  users --> tokens
+  users --> carts --> cart_items
+  users --> genie_sessions
+  users --> confirmations -->|"used once"| orders
+  restaurants --> dishes --> cart_items
 ```
 
 | Table | Worth knowing |
