@@ -114,6 +114,11 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
     const within = ctx.near.filter((d) => wholeBill(d.price * (q.quantity ?? 1), km.get(d.restaurant_id) ?? 5) <= q.maxTotal!);
     if (within.length) ctx.near = within;
   }
+  // A light bite or a lunch is a meal first, unless they want something sweet.
+  if ((q.light || q.meal) && !q.cuisine && !q.dishWords.length) {
+    const food = ctx.near.filter((d) => d.cuisine !== 'Desserts' && (!q.light || d.spice_level <= 2));
+    if (new Set(food.map((d) => baseName(d.name))).size > 2) ctx.near = food;
+  }
   // Keep the menu to the food they named. A small model given everything offers a dosa to someone who wants a sweet.
   const before = ctx.state.asked;
   const more = MORE.test(ctx.msg);
@@ -217,8 +222,13 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   const body = { model: p.model, messages: [{ role: 'system', content: numbered }, { role: 'user', content: chat }], temperature: 0.3, max_tokens: 160, stream: true, stream_options: { include_usage: true },
     ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
   let reply: Awaited<ReturnType<typeof streamText>>;
-  try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(3500)]), early); } catch (e) {
-    if (!(await ctx.asked)) throw e;
+  try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(3000)]), early); } catch (e) {
+    if (!(await ctx.asked)) {
+      // The model is stuck, but a loose wish only needs a question and a few good dishes, and code has both.
+      if (mode !== 'ask' || !(await askUser(ctx, { question: ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?', choices: differentKinds(ctx) }))) throw e;
+      ctx.stats.fell_back = true;
+      return true;
+    }
     ctx.state.awaiting = 'clarify'; // cut off after the question: the user can still answer it
     return true;
   }
@@ -241,7 +251,8 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
 /** Good dishes of different kinds, for a question that came without any. */
 function differentKinds(ctx: TurnCtx) {
   const kinds = new Map<string, DishCard>();
-  for (const d of [...(ctx.near ?? [])].sort((a, b) => b.rating - a.rating)) {
+  const gentle = /\b(unwell|sick|ill|fever|stomach|tummy|acidity|tabiyat|not (feeling )?(so )?(well|good))\b/i.test(ctx.msg);
+  for (const d of (ctx.near ?? []).filter((x) => !gentle || x.spice_level <= 1).sort((a, b) => b.rating - a.rating)) {
     const kind = ctx.topic?.cuisine ? baseName(d.name) : d.cuisine ?? '';
     if (!kinds.has(kind) && ![...kinds.values()].some((x) => baseName(x.name) === baseName(d.name))) kinds.set(kind, d);
   }
@@ -251,7 +262,7 @@ function differentKinds(ctx: TurnCtx) {
 /** "What sweet you want now" → "What sweet do you want now". Small models drop these words. */
 const HELPED = /\b(do|does|did|are|is|was|would|will|can|could|should|have|has)\b|'(s|d|re)\b/i;
 function withVerb(t: string) {
-  const m = /^((?:what|which|how)\b.*?) you(?:(['’]re| are)|(?= (?:want|like|need|prefer|feel|crave|fancy)\b))/i.exec(t);
+  const m = /^((?:what|which|how)\b.*?) you(?:(['’]re| are)|(?= (?:want|like|need|prefer|feel|crave|fancy|have)\b))/i.exec(t);
   return m && !HELPED.test(m[1]) ? `${m[1]} ${m[2] ? 'are' : 'do'} you${t.slice(m[0].length)}` : t;
 }
 /** A question that only lost its question mark gets it back. */
@@ -313,7 +324,7 @@ async function streamText(p: Provider, body: object, signal: AbortSignal, onText
   });
   let silent: ReturnType<typeof setTimeout> | undefined;
   // Both tries silent: stop waiting. The offline planner answers at once, and a slow answer is worse than a plain one.
-  const cut = new Promise<never>((_, bad) => { silent = setTimeout(() => { if (winner < 0) bad(new Error('the model stayed silent')); }, Number(process.env.LLM_SILENT_MS) || 2400); if (signal.aborted) bad(signal.reason); signal.addEventListener('abort', () => bad(signal.reason), { once: true }); });
+  const cut = new Promise<never>((_, bad) => { silent = setTimeout(() => { if (winner < 0) bad(new Error('the model stayed silent')); }, Number(process.env.LLM_SILENT_MS) || 2000); if (signal.aborted) bad(signal.reason); signal.addEventListener('abort', () => bad(signal.reason), { once: true }); });
   try {
     const out = await Promise.race([cut, Promise.any([first, second]).catch((e) => { throw e.errors?.[0] ?? e; })]);
     if (key) { if (texts.size >= 300) texts.delete(texts.keys().next().value!); texts.set(key, { at: Date.now(), out }); }

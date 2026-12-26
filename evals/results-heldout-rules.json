@@ -2,7 +2,7 @@
   "summary": {
     "provider": "rules",
     "model": "genie-rules-v1",
-    "ran_at": "2026-12-26T04:25:09.598Z",
+    "ran_at": "2026-12-26T04:47:32.890Z",
     "intents": 20,
     "task_success": 20,
     "task_success_rate": 1,
@@ -15,7 +15,7 @@
       "avg_per_turn": 5,
       "p50_per_turn": 3,
       "p95_per_turn": 11,
-      "avg_per_task": 9
+      "avg_per_task": 8
     },
     "tokens": {
       "input": 0,
@@ -74,10 +74,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 48,
+      "ms": 45,
       "turn_ms": [
-        42,
-        6
+        40,
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -85,7 +85,7 @@
       "transcript": [
         {
           "user": "I'm craving something really spicy, keep it below 250 rupees",
-          "genie": "Rated 4.5★, and fits veg, no gluten, under ₹250.\nBhel Puri (Combo) from Spice Point 50.\n₹219 with delivery and tax, in about 33 minutes.\nShould I place the order?",
+          "genie": "Bhel Puri (Combo) from Spice Point 50.\nRated 4.5★, and fits veg, no gluten, under ₹250.\n₹219 with delivery and tax, in about 33 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -123,10 +123,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 15,
+      "ms": 16,
       "turn_ms": [
         11,
-        4
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -134,7 +134,7 @@
       "transcript": [
         {
           "user": "butter chicken for 3 people please",
-          "genie": "Rated 4.5★.\nButter Chicken (Special) from Dragon Express 9.\n₹483 with delivery and tax, in about 36 minutes.\nShould I place the order?",
+          "genie": "Butter Chicken (Special) from Dragon Express 9.\nRated 4.5★.\n₹483 with delivery and tax, in about 36 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -184,10 +184,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 9,
       "turn_ms": [
-        6,
-        2
+        5,
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -195,7 +195,7 @@
       "transcript": [
         {
           "user": "jain dinner, no milk products",
-          "genie": "Rated 4.9★, and fits jain, no dairy.\nMedu Vada from Sweet Corner 85.\n₹392 with delivery and tax, in about 25 minutes.\nShould I place the order?",
+          "genie": "Medu Vada from Sweet Corner 85.\nRated 4.9★, and fits jain, no dairy.\n₹392 with delivery and tax, in about 25 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -285,9 +285,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 6,
       "turn_ms": [
-        5
+        6
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -445,9 +445,9 @@
       "turns": 3,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 8,
       "turn_ms": [
-        7,
+        5,
         1,
         2
       ],
@@ -457,7 +457,7 @@
       "transcript": [
         {
           "user": "12 dal makhani for the team lunch",
-          "genie": "Rated 4.6★, and fits veg.\n12 × Dal Makhani from Tadka Express 33.\n₹2,359 with delivery and tax, in about 25 minutes.\nIt's above ₹2,000, so I'll ask you twice.\nShould I place the order?",
+          "genie": "12 × Dal Makhani from Tadka Express 33.\nRated 4.6★, and fits veg.\n₹2,359 with delivery and tax, in about 25 minutes.\nIt's above ₹2,000, so I'll ask you twice.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -505,10 +505,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 6,
       "turn_ms": [
-        7,
-        3
+        5,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -516,7 +516,7 @@
       "transcript": [
         {
           "user": "egg biryani",
-          "genie": "Rated 4.7★, and fits eggetarian.\nEgg Biryani (Regular) from Royal Corner 4.\n₹350 with delivery and tax, in about 37 minutes.\nShould I place the order?",
+          "genie": "Egg Biryani (Regular) from Royal Corner 4.\nRated 4.7★, and fits eggetarian.\n₹350 with delivery and tax, in about 37 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -578,7 +578,7 @@
       "transcript": [
         {
           "user": "kuch meetha 200 ke under",
-          "genie": "Rated 4.8★, and fits veg, no tree nut, under ₹200.\nGulab Jamun (Large) from Sweet Co 111.\n₹180 with delivery and tax, in about 38 minutes.\nHaan bolein to place kar dunga. Order karoon?",
+          "genie": "Gulab Jamun (Large) from Sweet Co 111.\nRated 4.8★, and fits veg, no tree nut, under ₹200.\n₹180 with delivery and tax, in about 38 minutes.\n\nHaan bolein to place kar dunga. Order karoon?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -632,7 +632,7 @@
       "transcript": [
         {
           "user": "jaldi kuch teekha bhejo",
-          "genie": "Rated 4.7★, and fits veg, within 35 min.\nMysore Masala Dosa (Regular) from Sweet Corner 85.\n₹320 with delivery and tax, in about 22 minutes.\nHaan bolein to place kar dunga. Order karoon?",
+          "genie": "Mysore Masala Dosa (Regular) from Sweet Corner 85.\nRated 4.7★, and fits veg, within 35 min.\n₹320 with delivery and tax, in about 22 minutes.\n\nHaan bolein to place kar dunga. Order karoon?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -677,9 +677,9 @@
       "turns": 1,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 8,
       "turn_ms": [
-        9
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -719,9 +719,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 9,
       "turn_ms": [
-        10
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -759,10 +759,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 5,
       "turn_ms": [
         3,
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -770,7 +770,7 @@
       "transcript": [
         {
           "user": "get me the best rated north indian dish",
-          "genie": "Rated 4.9★.\nButter Chicken (Special) from Masala Kitchen 17.\n₹342 with delivery and tax, in about 34 minutes.\nShould I place the order?",
+          "genie": "Butter Chicken (Special) from Masala Kitchen 17.\nRated 4.9★.\n₹342 with delivery and tax, in about 34 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -821,10 +821,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 4,
       "turn_ms": [
-        4,
-        2
+        3,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -832,7 +832,7 @@
       "transcript": [
         {
           "user": "healthy lunch without dairy or gluten",
-          "genie": "Rated 4.8★, and fits veg, no dairy, gluten.\nSprouts Chaat (Regular) from Tadka House 106.\n₹398 with delivery and tax, in about 37 minutes.\nShould I place the order?",
+          "genie": "Sprouts Chaat (Regular) from Tadka House 106.\nRated 4.8★, and fits veg, no dairy, gluten.\n₹398 with delivery and tax, in about 37 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -870,10 +870,10 @@
       "turns": 2,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 9,
       "turn_ms": [
         7,
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -881,7 +881,7 @@
       "transcript": [
         {
           "user": "fish fry that comes in 25 minutes",
-          "genie": "Nothing matching arrives within 25 minutes, so this is the fastest I found. Rated 4.8★, and fits within 25 min.\nFish Fry (Combo) from Dosa Point 32.\n₹473 with delivery and tax, in about 42 minutes.\nShould I place the order?",
+          "genie": "Fish Fry (Combo) from Dosa Point 32.\nNothing matching arrives within 25 minutes, so this is the fastest I found. Rated 4.8★, and fits within 25 min.\n₹473 with delivery and tax, in about 42 minutes.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "search_restaurants",
@@ -926,9 +926,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 8,
       "turn_ms": [
-        7,
+        6,
         2
       ],
       "tokens_in": 0,
@@ -937,7 +937,7 @@
       "transcript": [
         {
           "user": "two masala dosas",
-          "genie": "Rated 4.8★, and fits veg.\n2 × Masala Dosa from Tiffin Junction 90.\n₹898 with delivery and tax, in about 27 minutes.\nThat's above your ₹500 budget.\nShould I place the order?",
+          "genie": "2 × Masala Dosa from Tiffin Junction 90.\nRated 4.8★, and fits veg.\n₹898 with delivery and tax, in about 27 minutes.\nThat's above your ₹500 budget.\n\nShould I place the order?",
           "tools": [
             "search_restaurants",
             "add_to_cart",
@@ -977,11 +977,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 8,
       "turn_ms": [
-        6,
-        3,
-        2
+        5,
+        2,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -997,7 +997,7 @@
         },
         {
           "user": "yes",
-          "genie": "Veg Manchurian (Regular) from Chaat Darbar 92.\n₹281 with delivery and tax, in about 39 minutes.\nShould I place the order?",
+          "genie": "Veg Manchurian (Regular) from Chaat Darbar 92.\n₹281 with delivery and tax, in about 39 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1036,9 +1036,9 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1,
+      "ms": 0,
       "turn_ms": [
-        1
+        0
       ],
       "tokens_in": 0,
       "tokens_out": 0,
