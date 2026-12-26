@@ -513,6 +513,13 @@ describe('Genie answers fast and shows exactly what it means', () => {
       await turn(u, 'sweet'); await turn(u, 'something spicy under 250'); expect((await turn(u, 'yes')).ev.some((e) => e.t === 'order')).toBe(true);
       const r = await turn(u, 'paneer'); expect(r.ev.some((e) => e.t === 'preview')).toBe(false); expect((await C.viewCart(u)).items).toEqual([]);
     });
+    it('answers "something else" in one call, and in the language of the new message', async () => {
+      const u = await person('veg'); const a = await idOf(u, 'Idli Sambar'); vi.stubEnv('LLM_API_KEY', 'test');
+      vi.stubGlobal('fetch', vi.fn(async () => streamed(`ASK Kaunsa chahiye?\n${a} | yes | Soft and steamed\n`))); await turn(u, 'kuch halka khana hai');
+      const f = vi.fn(async () => streamed('MORE\n')); vi.stubGlobal('fetch', f); const r = await turn(u, 'something else please');
+      expect(f).toHaveBeenCalledTimes(1); expect(cards(r).length).toBeGreaterThan(0); expect(cards(r).map((d) => d.id)).not.toContain(a);
+      expect(promptOf(f, 0).messages.at(-1).content).toMatch(/Write in English/);
+    });
     it('never offers a heavy dish as light food, whatever the model says', async () => {
       const heavy = heavyDishes(await loadSkills()); const facts = dishFacts(await loadSkills());
       expect(heavy.size).toBeGreaterThan(20); for (const h of heavy) expect(facts.has(h), h).toBe(true);

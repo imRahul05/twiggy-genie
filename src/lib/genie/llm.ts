@@ -225,7 +225,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   const idOf = (w: string) => { if (/^D\d+$/i.test(w.trim())) return w.trim().toUpperCase(); const n = /\d+/.exec(w); return n ? ids[+n[0] - 1] : undefined; };
   // Earlier chat goes in as notes. As real messages, the model copied its own old chatty replies instead of writing the lines.
   const past = historyLines(ctx).slice(-6).map((m) => `${m.role === 'user' ? 'They said' : 'You said'}: ${m.text.replace(/\s+/g, ' ').slice(0, 200)}`);
-  const chat = `${past.length ? `Earlier in this chat, only for context:\n${past.join('\n')}\n\n` : ''}New message: ${ctx.msg}\n\nAnswer only with the lines described in "How to answer". Line 1 starts with ${mode === 'ask' ? 'ASK' : mode === 'add' ? 'ADD' : 'ADD or ASK'}.`;
+  const chat = `${past.length ? `Earlier in this chat, only for context:\n${past.join('\n')}\n\n` : ''}New message: ${ctx.msg}\n\nAnswer only with the lines described in "How to answer". Write in ${ctx.state.hinglish ? 'simple Hinglish, in Latin letters' : 'English, whatever language the earlier chat used'}. Line 1 starts with ${mode === 'ask' ? 'ASK' : mode === 'add' ? 'ADD' : 'ADD or ASK'}.`;
   const early = earlyQuestion(ctx);
   const body = { model: p.model, messages: [{ role: 'system', content: numbered }, { role: 'user', content: chat }], temperature: 0.3, max_tokens: 160, stream: true, stream_options: { include_usage: true },
     ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
@@ -247,7 +247,9 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   const asked = await ctx.asked;
   // MORE is for changing something. For a clear food request with an empty cart it is a mistake, and the planner below does better.
   const orderInstead = settled(ctx) && !ctx.parsed.track && !ctx.parsed.cancelOrder && !(await viewCart(ctx.user)).items.length;
-  if (!asked && (got.more || (!got.question && !got.add)) && !orderInstead) return false;
+  // "Something else" only needs other dishes, and code has them: the slow tool loop took 6 seconds for it.
+  const showOthers = got.more && !!ctx.topic?.more && !!ctx.near?.length;
+  if (!asked && (got.more || (!got.question && !got.add)) && !orderInstead && !showOthers) return false;
   // They said enough, but the model named no dish: the offline planner picks one at once instead of asking.
   if (!asked && !got.missing && settled(ctx) && !got.choices.some((c) => c.fits)) { await rulesPlanner(ctx); return true; }
   if (!got.choices.some((c) => c.fits)) got.choices = differentKinds(ctx);
