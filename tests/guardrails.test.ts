@@ -726,7 +726,8 @@ describe('Genie answers fast and shows exactly what it means', () => {
       expect(r.ev.some((e) => e.t === 'order')).toBe(false); expect(r.text).toMatch(/new one/);
       const moved = await updateProfile(u.id, { city: 'Delhi' });
       const s = await turn(moved, 'yes');
-      expect(s.ev.some((e) => e.t === 'order')).toBe(false); expect(s.text).toMatch(/doesn't deliver/);
+      expect(s.ev.some((e) => e.t === 'order')).toBe(false); expect((await C.viewCart(moved)).items).toHaveLength(0);
+      await expect(C.placeOrder(moved, { confirmation_id: pv.confirmation_id, over_budget_ack: true })).rejects.toMatchObject({ code: 'CONFIRMATION_EXPIRED' });
     });
     it('a proven email takes over an account someone else made with it', async () => {
       const email = 'victim@example.com';

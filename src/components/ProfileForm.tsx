@@ -9,7 +9,7 @@ const DIETS = [['veg', 'Veg'], ['jain', 'Jain'], ['eggetarian', 'Veg + egg'], ['
 
 export default function ProfileForm({ initial }: { initial: any }) {
   const setup: boolean = initial.needs_setup;
-  const [f, setF] = useState(setup ? { ...initial, address: '' } : initial);
+  const [f, setF] = useState(setup ? { ...initial, address: '', city: '' } : initial);
   const [finding, setFinding] = useState(false);
   const [where, setWhere] = useState('');
   const [msg, setMsg] = useState('');
@@ -17,7 +17,7 @@ export default function ProfileForm({ initial }: { initial: any }) {
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: unknown) => { setMsg(''); setF((x: any) => ({ ...x, [k]: v })); };
   const centre = CITY_CENTRES[f.city];
-  const pinned = f.lat !== centre.lat || f.lng !== centre.lng;
+  const pinned = !!centre && (f.lat !== centre.lat || f.lng !== centre.lng);
   const move = (city: string, at: { lat: number; lng: number }) => { setMsg(''); setF((x: any) => ({ ...x, city, lat: at.lat, lng: at.lng })); };
   async function locate() {
     setWhere(''); setFinding(true);
@@ -59,7 +59,7 @@ export default function ProfileForm({ initial }: { initial: any }) {
         </div>
         <label>Name<input value={f.name} autoComplete="name" onChange={(e) => set('name', e.target.value)} /></label>
         <label>Address<input required minLength={5} maxLength={200} placeholder="Flat, street and landmark" value={f.address} autoComplete="street-address" onChange={(e) => set('address', e.target.value)} /></label>
-        <label>City<select value={f.city} onChange={(e) => move(e.target.value, CITY_CENTRES[e.target.value])}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label>City<select required value={f.city} onChange={(e) => move(e.target.value, CITY_CENTRES[e.target.value])}>{setup && <option value="" disabled>Choose your city</option>}{CITIES.map((c) => <option key={c}>{c}</option>)}</select></label>
       </section>
       <div className="save">
         <button className="btn wide" disabled={busy}>{busy ? 'Saving…' : setup ? 'Save and start' : 'Save changes'}</button>

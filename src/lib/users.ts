@@ -9,6 +9,8 @@ export interface User {
   diet: Diet; allergens: string[]; budget: number; is_eval: boolean;
   /** Signed up with Google, so diet, allergies and address were never asked. */
   needs_setup: boolean;
+  /** A demo account starts in a made-up place. The app asks where to deliver before the first order. */
+  needs_location: boolean;
 }
 export class AppError extends Error {
   constructor(public code: string, message: string, public status = 400, public details?: Record<string, unknown>) { super(message); }
@@ -16,13 +18,13 @@ export class AppError extends Error {
 
 const toUser = (r: any): User => ({
   id: r.id, email: r.email, name: r.name, address: r.address, city: r.city, lat: Number(r.lat), lng: Number(r.lng),
-  diet: r.diet, allergens: Array.isArray(r.allergens) ? r.allergens : JSON.parse(r.allergens ?? '[]'), budget: Number(r.budget), is_eval: !!r.is_eval, needs_setup: !!r.needs_setup,
+  diet: r.diet, allergens: Array.isArray(r.allergens) ? r.allergens : JSON.parse(r.allergens ?? '[]'), budget: Number(r.budget), is_eval: !!r.is_eval, needs_setup: !!r.needs_setup, needs_location: !!r.needs_location,
 });
 
 export interface ProfileInput { name?: string; address?: string; city?: string; diet?: string; allergens?: unknown; budget?: number; lat?: number | null; lng?: number | null }
 
 export function validateProfile(p: ProfileInput, partial = false) {
-  const out: Partial<Omit<User, 'id' | 'email' | 'is_eval' | 'needs_setup'>> = {};
+  const out: Partial<Omit<User, 'id' | 'email' | 'is_eval' | 'needs_setup' | 'needs_location'>> = {};
   if (p.city !== undefined || !partial) {
     const city = normaliseCity(p.city);
     if (!city) throw new AppError('BAD_CITY', `city must be one of ${Object.keys(CITY_CENTRES).join(', ')}`);
@@ -86,6 +88,8 @@ export async function updateProfile(userId: string, profile: ProfileInput): Prom
     const city = cityAt({ lat: p.lat, lng: p.lng });
     if (!city) throw new AppError('OUTSIDE_AREA', `Twiggy doesn't deliver at your location yet. Choose an address in ${CITIES.join(', ')}.`);
     p.city = city;
+    // Without a new address the old one would name another city.
+    if (city !== was.city && profile.address === undefined) p.address = `${city}, current location`;
   } else if ((p.city && p.city !== was.city) || profile.lat === null) {
     // A new city, or the exact position was removed: measure from the middle of the city.
     const c = CITY_CENTRES[p.city ?? was.city]; p.lat = c.lat; p.lng = c.lng;
@@ -96,9 +100,14 @@ export async function updateProfile(userId: string, profile: ProfileInput): Prom
   if (sets.length) {
     vals.push(userId);
     await db.tx(async (q) => {
-      await q.query(`update users set ${sets.join(', ')}, needs_setup = false where id = $${vals.length}`, vals);
+      await q.query(`update users set ${sets.join(', ')}, needs_setup = false${p.city ? ', needs_location = false' : ''} where id = $${vals.length}`, vals);
       // A bill shows one address, fee and time. After a change it no longer holds, so the next yes shows a new bill first.
       await q.query("update confirmations set expires_at = now() - interval '1 second' where user_id = $1 and used_at is null and expires_at > now()", [userId]);
+      // Restaurants deliver only in their own city, so the old cart and the dishes in the chat can't be ordered any more.
+      if (p.city && p.city !== was.city) {
+        await q.query('delete from cart_items where user_id = $1', [userId]);
+        await q.query('delete from genie_sessions where user_id = $1', [userId]);
+      }
     });
   }
   return (await getUser(userId))!;

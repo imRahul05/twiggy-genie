@@ -19,6 +19,8 @@
 .chat-h { display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) 14px 8px; background: var(--surface); border-bottom: 1px solid var(--line); min-height: 60px; }
 .logo-m svg { display: block; width: 30px; height: 30px; }
 .to { flex: 1; display: flex; align-items: center; gap: 8px; text-decoration: none; padding: 4px 0; }
+.to { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.to em { flex: none; font-style: normal; font-size: 14px; font-weight: 500; color: #C9420F; text-decoration: underline; text-underline-offset: 3px; }
 .to > svg { display: none; }
 .to span { display: grid; line-height: 1.25; }
 .to small { font-size: 12px; color: var(--muted); }
@@ -137,6 +139,17 @@
 .go-b svg { width: 21px; height: 21px; }
 
 /* ---------- cart: bottom sheet on phones ---------- */
+.place { width: 100%; max-width: 100%; margin: auto 0 0; padding: 0; border: 0; border-radius: 22px 22px 0 0; background: var(--surface); color: var(--ink); }
+.place::backdrop { background: rgba(26, 20, 18, .45); }
+.place > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 16px 20px calc(22px + env(safe-area-inset-bottom)); }
+.place header { display: flex; align-items: center; justify-content: space-between; }
+.place h2 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+.place .here { min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; } .place .here svg { width: 19px; height: 19px; }
+.place p { margin: 0; line-height: 1.5; font-size: 15px; } .place p:empty { display: none; }
+.place fieldset { margin: 0; padding: 0; border: 0; } .place legend { padding: 0; font-size: 14.5px; color: var(--muted); }
+.place a { justify-self: center; padding: 8px; font-size: 15px; color: #C9420F; }
+.place .wide { background: #D9470F; }
+@media (min-width: 640px) { .place { width: 440px; margin: auto; border-radius: 20px; } }
 .scrim, .cart { display: none; }
 .scrim.open { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(26, 20, 18, 0.45); }
 .cart.open { display: flex; position: fixed; inset: auto 0 0; z-index: 45; max-height: 88dvh; border-radius: 22px 22px 0 0; animation: sheet 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }

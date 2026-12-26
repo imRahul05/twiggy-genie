@@ -41,7 +41,7 @@ To use the real model or a hosted database, copy [`.env.example`](.env.example) 
 
 ## Test logins
 
-**In the browser:** open [the login page](https://twiggy-genie-app.vercel.app/login) and press **Try Instant Demo**. You get your own account in Bengaluru: vegetarian, allergic to peanuts, ₹500 budget. No password.
+**In the browser:** open [the login page](https://twiggy-genie-app.vercel.app/login) and press **Try Instant Demo**. Then share your location or pick one of six cities. The account is vegetarian, allergic to peanuts, with a ₹500 budget. No password.
 
 **For MCP and automated tests:** one request makes a new user and a token.
 

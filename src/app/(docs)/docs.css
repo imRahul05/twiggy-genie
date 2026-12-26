@@ -129,6 +129,8 @@ button:disabled { opacity: .6; cursor: default; }
 .fill { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-top: 24px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; }
 .fill p { flex: 1 1 260px; margin: 0; }
 .try { margin-top: 26px; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+.try .city { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; font-weight: 500; }
+.try select { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--bg); color: inherit; font: inherit; }
 .try ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
 .try li { position: relative; padding: 2px 0 22px 44px; counter-increment: s; }
 .try li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: 50%; display: grid; place-items: center; font-size: 13.5px; font-weight: 600; background: var(--bg); }

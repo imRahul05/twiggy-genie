@@ -9,6 +9,7 @@ import { addAndPreview, offerMore, rulesPlanner, dishVocab, showPreview } from '
 import { isQuick } from './quick';
 import { composeUi, UiParts } from './ui';
 import { llmPlanner, pickProvider } from './llm';
+import { answerPlace } from './place';
 import { answerCheckIn, answerNotFood, inCrisis, type NotFood } from './care';
 
 export interface ToolOutcome { ok: boolean; data: any; error?: { code: string; message: string; [k: string]: unknown } }
@@ -178,7 +179,7 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
     if (tapped && !opts.dishId && state.picked && state.picked !== tapped.id) await ctx.call('add_to_cart', { dish_id: state.picked, quantity: 0, set_quantity: true }, { fromCode: true });
     const crisis = inCrisis(msg);
     if (crisis) answerNotFood(ctx, 'crisis');
-    const handled = crisis || (!tapped && answerCheckIn(ctx)) || (tapped ? await addTapped(ctx, tapped) : await confirmationPath(ctx));
+    const handled = crisis || (!tapped && (answerCheckIn(ctx) || answerPlace(ctx))) || (tapped ? await addTapped(ctx, tapped) : await confirmationPath(ctx));
     if (!handled) {
       if (provider.name === 'rules' || (await isQuick(ctx, userParsed))) {
         // A new request with its own limits closes the last question, so a later "paneer" can't pick from that old list.

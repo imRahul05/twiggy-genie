@@ -12,7 +12,7 @@ export default function Page() {
         <ul>
           <li>Your name, email, delivery address, diet, allergies and budget.</li>
           <li>Your orders, your cart and your latest chat with Genie. &ldquo;New chat&rdquo; clears the chat.</li>
-          <li>Your exact location, only if you tap &ldquo;Use my current location&rdquo; and save. You can remove it in your profile.</li>
+          <li>Your exact location, only if you tap &ldquo;Use my current location&rdquo; and then confirm it. You can remove it in your profile.</li>
         </ul>
       </section>
       <section className="panel">
