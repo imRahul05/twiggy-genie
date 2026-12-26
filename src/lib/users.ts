@@ -44,8 +44,9 @@ export function validateProfile(p: ProfileInput, partial = false) {
     if (!Number.isFinite(b) || b < 50 || b > 100000) throw new AppError('BAD_BUDGET', 'budget must be between 50 and 100000 rupees');
     out.budget = b;
   }
-  if (p.name !== undefined) out.name = String(p.name).slice(0, 80);
-  if (p.address !== undefined) out.address = String(p.address).slice(0, 200);
+  const line = (v: unknown, max: number) => String(v).replace(/[\p{Cc}\s]+/gu, ' ').trim().slice(0, max);
+  if (p.name !== undefined) out.name = line(p.name, 80);
+  if (p.address !== undefined) out.address = line(p.address, 200);
   if (p.lat != null && p.lng != null) {
     const lat = Number(p.lat); const lng = Number(p.lng);
     if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) throw new AppError('BAD_LOCATION', 'that is not a valid map position');
@@ -58,6 +59,7 @@ export async function createUser(email: string, password: string | null, profile
   const db = await getDb();
   const e = email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) throw new AppError('BAD_EMAIL', 'enter a valid email');
+  if (password !== null && password.length > 200) throw new AppError('LONG_PASSWORD', 'password can have at most 200 characters');
   if (password !== null && password.length < 8) throw new AppError('WEAK_PASSWORD', 'password needs at least 8 characters');
   const p = validateProfile(profile);
   const centre = CITY_CENTRES[p.city!];
@@ -111,7 +113,8 @@ export async function getUser(id: string): Promise<User | null> {
 export async function login(email: string, password: string): Promise<User> {
   const db = await getDb();
   const rows = await db.query('select * from users where email = $1', [email.trim().toLowerCase()]);
-  if (!rows[0] || !verifyPassword(password, rows[0].password_hash)) throw new AppError('BAD_LOGIN', 'wrong email or password', 401);
+  const ok = password.length <= 200 && verifyPassword(password, rows[0]?.password_hash);
+  if (!rows[0] || !ok) throw new AppError('BAD_LOGIN', 'wrong email or password', 401);
   return toUser(rows[0]);
 }
 
@@ -119,7 +122,17 @@ export async function findOrCreateOAuthUser(email: string, name = ''): Promise<U
   const db = await getDb();
   const normalizedEmail = email.trim().toLowerCase();
   const existing = await db.query('select * from users where email = $1', [normalizedEmail]);
-  if (existing[0]) return toUser(existing[0]);
+  if (existing[0]) {
+    const u = existing[0];
+    if (u.email_verified) return toUser(u);
+    // Password sign-up never checks the email, so whoever made this account may not own it. The person who just proved it does
+    // takes over: the old password and every open session and key stop working, and they check the details once.
+    await db.tx(async (q) => {
+      if (u.password_hash) await q.query('update tokens set revoked_at = now() where user_id = $1 and revoked_at is null', [u.id]);
+      await q.query('update users set email_verified = true, needs_setup = needs_setup or password_hash is not null, password_hash = null where id = $1', [u.id]);
+    });
+    return (await getUser(u.id))!;
+  }
   const user = await createUser(normalizedEmail, null, {
     name: name.trim() || normalizedEmail.split('@')[0],
     city: 'Bengaluru',
@@ -127,8 +140,14 @@ export async function findOrCreateOAuthUser(email: string, name = ''): Promise<U
     allergens: [],
     budget: 500,
   });
-  await db.query('update users set needs_setup = true where id = $1', [user.id]);
+  await db.query('update users set needs_setup = true, email_verified = true where id = $1', [user.id]);
   return { ...user, needs_setup: true };
+}
+
+/** Removes the user and everything tied to them: orders, cart, chat, keys and sessions. */
+export async function deleteUser(id: string) {
+  const db = await getDb();
+  await db.query('delete from users where id = $1', [id]);
 }
 
 export type TokenKind = 'session' | 'mcp' | 'eval';

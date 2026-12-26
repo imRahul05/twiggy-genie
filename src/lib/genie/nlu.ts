@@ -2,6 +2,9 @@
 // Handles English and common Hinglish.
 import { normaliseAllergen } from '../safety';
 import { normaliseCuisine } from '../commerce';
+import { isHinglish } from './hinglish';
+
+export { isHinglish };
 
 const clean = (s: string) => s.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}₹'\s.,?!-]/gu, ' ').replace(/\s+/g, ' ').trim();
 
@@ -33,9 +36,6 @@ export function wordNum(w?: string): number | undefined {
   if (/^\d+$/.test(w)) return parseInt(w, 10);
   return NUMS[w];
 }
-
-export const HINGLISH = /\b(kuch|kya|hai|karo|kar do|chahiye|jaldi|teekha|tikha|mein|ke under|se kam|wala|wali|bhai|yaar|haan|nahi|aur|bhi|khana|meetha|phir se|dobara|ruko|accha|achha|thoda|bahut|kam)\b/;
-export const isHinglish = (s: string) => HINGLISH.test(clean(s));
 
 export interface Parsed {
   raw: string;
@@ -105,6 +105,8 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
   }
   for (const m of s.matchAll(/\b([a-z]+)[ -]free\b/g)) { const a = normaliseAllergen(m[1]); if (a) p.allergens.push(a); }
   for (const m of s.matchAll(/\b([a-z]+) allergy\b/g)) { const a = normaliseAllergen(m[1]); if (a) p.allergens.push(a); }
+  // Hindi puts the "no" after the food: "peanut se allergy hai", "doodh nahi chahiye"
+  for (const m of s.matchAll(/\b([a-z]+) (?:(?:se|ki|ka) allergy|nahi|nahin|mat)\b/g)) { const a = normaliseAllergen(m[1]); if (a) p.allergens.push(a); }
   p.allergens = [...new Set(p.allergens)];
   // cuisine
   const noSweet = /\b(no|not|not too|less|without) (sweets?|dessert|desserts|meetha)\b/.test(s);

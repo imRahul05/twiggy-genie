@@ -1,12 +1,18 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { resetDbForTests } from '../src/lib/db';
-import { createEvalUser, findOrCreateOAuthUser, getUser, updateProfile, User } from '../src/lib/users';
+import { sentences, speak } from '../src/components/speech';
+import { WebSocket, WebSocketServer } from 'ws';
+import { cutsIn } from '../src/components/ears';
+import { toLatin } from '../src/lib/genie/hinglish';
+import { joinDeepgram, listenUrl } from '../src/lib/voice/listen';
+import { rateLimitShared } from '../src/lib/http';
+import { createEvalUser, createUser, deleteUser, findOrCreateOAuthUser, getUser, issueToken, login, updateProfile, User, userFromToken } from '../src/lib/users';
 import * as C from '../src/lib/commerce';
 import { checkDish, sanitizeText, normaliseAllergens } from '../src/lib/safety';
 import { CITY_CENTRES, etaMinutes, travelMinutes } from '../src/lib/geo';
 import { likeUnsold, isNo, isYes, parse } from '../src/lib/genie/nlu';
 import { dishVocab } from '../src/lib/genie/rules';
-import { answerTo, runTurn } from '../src/lib/genie/engine';
+import { answerTo, loadSession, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
 import { dishFacts, loadSkills, parseSkill } from '../src/lib/genie/skills';
 import { composeUi } from '../src/lib/genie/ui';
@@ -417,6 +423,18 @@ describe('Genie answers fast and shows exactly what it means', () => {
       calls(['ask_user', { missing: '', question: 'Which one?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
       expect((await turn(u, 'something dry like soan papdi')).text).toMatch(/Nobody near you makes soan papdi/);
     });
+    it('does not send the address to the model, tries again next to a slow call, and remembers equal questions', async () => {
+      const u = await person('nonveg'); await updateProfile(u.id, { address: 'Flat 77 Secret Lane' }); const me = (await getUser(u.id))!;
+      const args = JSON.stringify({ missing: '', question: 'Which kind?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] });
+      const good = () => new Response(JSON.stringify({ choices: [{ message: { tool_calls: [{ id: 'c', type: 'function', function: { name: 'ask_user', arguments: args } }] } }] }), { status: 200 });
+      const f = vi.fn((_: string, _init: any) => (f.mock.calls.length === 1 ? new Promise<Response>(() => {}) : Promise.resolve(good())));
+      vi.stubEnv('LLM_API_KEY', 'test'); vi.stubEnv('LLM_HEDGE_MS', '20'); vi.stubEnv('GENIE_CACHE', '1'); vi.stubGlobal('fetch', f);
+      expect((await turn(me, 'sweet')).text).toContain('Which kind?'); expect(f).toHaveBeenCalledTimes(2);
+      expect(f.mock.calls[0][1].body).not.toMatch(/Secret Lane/); expect(f.mock.calls[0][1].body).not.toContain('"why"');
+      const twin = await person('nonveg');
+      expect((await turn(twin, 'sweet')).text).toContain('Which kind?'); expect(f).toHaveBeenCalledTimes(2);
+      const allergic = await person('nonveg', ['shellfish']); await turn(allergic, 'sweet'); expect(f).toHaveBeenCalledTimes(3);
+    });
     it('"something else" leaves out what was already shown', async () => {
       const u = await person('nonveg');
       calls(['ask_user', { missing: '', question: 'This one?', choices: [{ dish_id: await idOf(u, 'Gulab Jamun'), fits: true, label: 'Soft and syrupy' }] }]);
@@ -490,6 +508,39 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const s = await turn(moved, 'yes');
       expect(s.ev.some((e) => e.t === 'order')).toBe(false); expect(s.text).toMatch(/doesn't deliver/);
     });
+    it('a proven email takes over an account someone else made with it', async () => {
+      const email = 'victim@example.com';
+      const fake = await createUser(email, 'attacker-pass', { city: 'Pune', diet: 'nonveg' });
+      const token = await issueToken(fake.id, 'session');
+      const real = await findOrCreateOAuthUser('Victim@Example.com');
+      expect(real).toMatchObject({ id: fake.id, needs_setup: true });
+      expect(await userFromToken(token, ['session'])).toBeNull();
+      await expect(login(email, 'attacker-pass')).rejects.toMatchObject({ code: 'BAD_LOGIN' });
+      const later = await issueToken(real.id, 'session');
+      await findOrCreateOAuthUser(email);
+      expect(await userFromToken(later, ['session'])).not.toBeNull();
+    });
+    it('orders only after a Hindi yes, and shows the words as they were said', async () => {
+      noModel(); const u = await mumbai(); const [d] = await twoDishes(u);
+      await turn(u, 'Add it', d.id);
+      expect(await C.listOrders(u, 5)).toHaveLength(0);
+      await turn(u, 'हां order कर दो');
+      expect(await C.listOrders(u, 5)).toHaveLength(1);
+      expect((await loadSession(u.id)).messages.findLast((m) => m.role === 'user')?.text).toBe('हां order कर दो');
+    });
+    it('deleting an account removes its orders and keys, and nobody else is touched', async () => {
+      noModel(); const u = await mumbai(); const other = await mumbai(); const [d] = await twoDishes(u);
+      for (const x of [u, other]) { await turn(x, 'Add it', d.id); await turn(x, 'yes'); }
+      const token = await issueToken(u.id, 'mcp');
+      await deleteUser(u.id);
+      expect(await getUser(u.id)).toBeNull(); expect(await userFromToken(token, ['mcp'])).toBeNull();
+      expect(await C.listOrders(u, 5)).toEqual([]); expect(await C.listOrders(other, 5)).toHaveLength(1);
+    });
+    it('stops password guessing across servers', async () => {
+      for (let i = 0; i < 3; i++) await rateLimitShared('t:1', 3, 60);
+      await expect(rateLimitShared('t:1', 3, 60)).rejects.toMatchObject({ code: 'RATE_LIMITED', status: 429 });
+      await rateLimitShared('t:2', 3, 60);
+    });
     it('asks a Google user for diet and allergies once', async () => {
       const g = await findOrCreateOAuthUser('new.person@example.com');
       expect(g.needs_setup).toBe(true);
@@ -515,5 +566,76 @@ describe('Genie answers fast and shows exactly what it means', () => {
     expect(bill.props).toMatchObject({ deliver_to: preview.deliver_to, restaurant: preview.restaurant.name, items: [{ name: 'Idli', quantity: 2, line_total: 100 }], taxes_and_fees: 11, budget: 100 });
     expect(picks.props.dishes[0].props).toMatchObject({ name: dish.name, restaurant: dish.restaurant });
     expect(note.props.hidden).toBe(3);
+  });
+});
+
+describe('voice', () => {
+  it('reads lists short, and never drops the price, the budget warning or the question from a bill', () => {
+    expect(sentences('Yeh options hain:\n1. Rasmalai (Large) from Biryani Express 31, ₹1,124, 36 min\n2. Gulab Jamun from Sweet Corner 8, ₹187, 41 min\nWant one of these?'))
+      .toEqual(['Yeh options hain: Rasmalai Large, 1124 rupees.', 'Gulab Jamun, 187 rupees.', 'Want one of these?']);
+    const bill = sentences("It's 4.6★ and spice 1/5. 6 × Butter Chicken (Large) from Chaat House 49: ₹1,514 with delivery and tax, in about 37 minutes. That's above your ₹300 budget. Should I place the order?");
+    expect(bill[0]).toBe("It's 4.6 stars and spice 1 out of 5.");
+    expect(bill[1]).toBe('6 Butter Chicken Large from Chaat House 49: 1514 rupees with delivery and tax, in about 37 minutes.');
+    expect(bill.slice(2)).toEqual(["That's above your 300 rupees budget.", 'Should I place the order?']);
+  });
+  it('stopping the voice does not count as finishing, so an interruption listens once', () => {
+    let last: any; const said: string[] = [];
+    vi.stubGlobal('SpeechSynthesisUtterance', class { text: string; onend: any; onerror: any; constructor(x: string) { this.text = x; } });
+    vi.stubGlobal('window', { speechSynthesis: { getVoices: () => [], speak: (u: any) => { last = u; said.push(u.text); }, cancel: () => last?.onerror?.({ error: 'interrupted' }) } });
+    const end = vi.fn();
+    const stop = speak('One. Two.', 'en-IN', end); last.onend(); expect(said).toEqual(['One.', 'Two.']);
+    stop(); expect(end).not.toHaveBeenCalled();
+    last = undefined; speak('Three.', 'en-IN', end); last.onend(); expect(end).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('spoken Hindi', () => {
+  it('turns Hindi script and spoken amounts into words Genie knows', () => {
+    expect(toLatin('कुछ तीखा खिलाओ ढाई सौ के अंदर')).toBe('kuch teekha khilao 250 ke andar');
+    expect(toLatin('मुझे छोले भटूरे और मसाला डोसा चाहिए जल्दी')).toBe('mujhe chole bhature aur masala dosa chahiye jaldi');
+    expect(toLatin('something dry like सोन पापड़ी not रसमलाई')).toBe('something dry like soan papdi not rasmalai');
+    expect(toLatin('i want something spicy under 2 50 rupees no peanuts')).toBe('i want something spicy under 250 rupees no peanuts');
+    expect(toLatin('तीन सौ पचास से कम')).toBe('350 se kam');
+    for (const same of ['2 butter naan', 'add 2 50 ml cokes', 'kar do sauce', 'Dal under ₹300']) expect(toLatin(same)).toBe(same);
+  });
+  it('understands yes, no and allergies said in Hindi', async () => {
+    for (const y of ['हां order कर दो', 'हाँ', 'जी हाँ', 'हां ऑर्डर कर दो']) expect(isYes(toLatin(y)), y).toBe(true);
+    for (const n of ['नहीं', 'मत करो', 'नहीं चाहिए']) { expect(isNo(toLatin(n)), n).toBe(true); expect(isYes(toLatin(n)), n).toBe(false); }
+    expect(isYes(toLatin('हां लेकिन मत करो'))).toBe(false);
+    const v = new Set<string>();
+    expect(parse(toLatin('मूंगफली से एलर्जी है'), v).allergens).toEqual(['peanut']);
+    expect(parse(toLatin('दूध नहीं चाहिए'), v).allergens).toEqual(['dairy']);
+  });
+});
+
+describe('live listening', () => {
+  it('sends sound up and only words down, drops what was said before a new turn, and never shows the key', async () => {
+    const deepgram = new WebSocketServer({ port: 0 }); const ours = new WebSocketServer({ port: 0 });
+    const port = (s: WebSocketServer) => (s.address() as any).port;
+    let up: any; let auth = ''; const got: any[] = [];
+    deepgram.on('connection', (ws, req) => { up = ws; auth = req.headers.authorization ?? ''; ws.on('message', (d, bin) => got.push(bin ? (d as Buffer).length : JSON.parse(String(d)).type)); });
+    ours.on('connection', (ws) => joinDeepgram(ws, `ws://localhost:${port(deepgram)}`, 'secret-key'));
+    const browser = new WebSocket(`ws://localhost:${port(ours)}`); const heard: any[] = []; let raw = '';
+    browser.on('message', (d) => { raw += d; heard.push(JSON.parse(String(d))); });
+    browser.on('open', () => browser.send(Buffer.alloc(2560))); // spoken before the line is ready
+    const tick = () => new Promise((d) => setTimeout(d, 40));
+    await vi.waitFor(() => expect(heard[0]).toEqual({ t: 'ready' })); await tick();
+    expect(got).toEqual([2560]); expect(auth).toBe('Token secret-key');
+    const says = (transcript: string, start: number, o = {}) => up.send(JSON.stringify({ type: 'Results', start, duration: 0.5, is_final: true, speech_final: false, channel: { alternatives: [{ transcript }] }, ...o }));
+    says('paneer', 0); says('tikka', 0.5, { speech_final: true }); await tick();
+    expect(heard.at(-1)).toEqual({ t: 'said', text: 'paneer tikka' });
+    says('should i place', 1); browser.send(Buffer.alloc(16000)); browser.send(Buffer.alloc(16000)); browser.send(Buffer.alloc(16000)); browser.send(Buffer.alloc(16000)); browser.send('fresh'); await tick();
+    says('the order', 1.2, { speech_final: true }); says('yes', 2.2, { speech_final: true }); await tick();
+    expect(heard.filter((h) => h.t === 'said').map((h) => h.text)).toEqual(['paneer tikka', 'yes']);
+    browser.send('done'); await tick(); expect(got.at(-1)).toBe('Finalize');
+    up.close(); await vi.waitFor(() => expect(browser.readyState).toBe(WebSocket.CLOSED));
+    expect(raw).not.toContain('secret-key'); expect(listenUrl('hi-IN', ['Dabeli'])).toMatch(/language=hi&/);
+    deepgram.close(); ours.close();
+  });
+  it('knows a person cutting in from its own voice', () => {
+    const bill = '1 × Rasmalai from Biryani Express 31: ₹184. Should I place the order?';
+    expect(cutsIn('should i place the order', bill)).toBe(false); expect(cutsIn('rasmalai from', bill)).toBe(false);
+    expect(cutsIn('wait', bill)).toBe(true); expect(cutsIn('something cheaper please', bill)).toBe(true); expect(cutsIn('हां', bill)).toBe(true);
   });
 });

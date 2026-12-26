@@ -1,3 +1,4 @@
+import { toLatin } from './hinglish';
 import { getDb } from '../db';
 import { User } from '../users';
 import { connectInProcess } from '../mcp/server';
@@ -73,13 +74,14 @@ export interface RunOptions { provider?: string; model?: string; /** The dish ca
 
 export async function runTurn(user: User, message: string, emit: (e: GenieEvent) => void, opts: RunOptions = {}): Promise<TurnStats> {
   const started = Date.now();
-  const msg = String(message ?? '').slice(0, 1000).trim();
+  const typed = String(message ?? '').slice(0, 1000).trim();
+  const msg = toLatin(typed); // every check below, yes and no included, reads English letters
   const [{ messages, state }, mcp, vocab] = await Promise.all([loadSession(user.id), connectInProcess(user), dishVocab()]);
   state.turn += 1;
   state.hinglish = isHinglish(msg) || (state.hinglish && msg.length < 12);
   const provider = pickProvider(opts.provider);
   const stats: TurnStats = { provider: provider.name, model: provider.model, tool_calls: 0, ms: 0, tokens_in: 0, tokens_out: 0, cost_usd: 0, asked_question: false, placed_order: false, blocked: [] };
-  messages.push({ role: 'user', text: msg, at: new Date().toISOString() });
+  messages.push({ role: 'user', text: typed, at: new Date().toISOString() });
   let reply = '';
   const userParsed = parse(msg, vocab);
   // Kept in code, whichever planner runs: an allergen mentioned in the chat applies to every later search and add.

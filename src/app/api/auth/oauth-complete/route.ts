@@ -14,6 +14,10 @@ export async function POST() {
     if (!email) {
       return json({ error: { code: 'UNAUTHORIZED', message: 'No active Neon Auth session found.' } }, 401);
     }
+    // Without this, anyone could register someone else's email and walk into their account.
+    if (session.user.emailVerified !== true) {
+      return json({ error: { code: 'EMAIL_NOT_VERIFIED', message: 'Confirm your email first, then sign in again.' } }, 403);
+    }
     const user = await findOrCreateOAuthUser(email, session.user.name ?? '');
     const token = await issueToken(user.id, 'session', 'neon-auth', 30);
     return json({ ok: true, user }, 200, { 'set-cookie': sessionCookie(token) });

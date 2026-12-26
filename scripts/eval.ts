@@ -13,6 +13,7 @@ import { catalogue } from '../src/lib/commerce';
 import { checkDish } from '../src/lib/safety';
 import type { GenieEvent, TurnStats } from '../src/lib/genie/types';
 
+process.env.GENIE_CACHE = '0'; // time the model, not the memory
 const arg = (k: string, d?: string) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
 const provider = pickProvider(arg('provider'));
 const limit = Number(arg('limit', '40'));

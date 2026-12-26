@@ -15,7 +15,7 @@ const g = globalThis as Global;
 
 async function makePg(url: string): Promise<Db> {
   const { Pool } = (await import('pg')).default ?? (await import('pg'));
-  const pool = new Pool({ connectionString: url, max: 5, ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: false } });
+  const pool = new Pool({ connectionString: url, max: 5, ssl: /sslmode=disable|localhost|127\.0\.0\.1/.test(url) ? undefined : { rejectUnauthorized: true } });
   attachDatabasePool(pool);
   const wrap = (c: { query: (s: string, p?: unknown[]) => Promise<{ rows: any[] }> }): Db => ({
     query: async (s, p) => (await c.query(s, p as unknown[])).rows,

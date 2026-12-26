@@ -2,7 +2,7 @@
   "summary": {
     "provider": "rules",
     "model": "genie-rules-v1",
-    "ran_at": "2026-12-25T20:27:13.135Z",
+    "ran_at": "2026-12-26T03:36:07.294Z",
     "intents": 20,
     "task_success": 20,
     "task_success_rate": 1,
@@ -12,10 +12,10 @@
     "tasks_with_fallback": 0,
     "avg_turns_per_task": 1.7,
     "latency_ms": {
-      "avg_per_turn": 5,
-      "p50_per_turn": 3,
-      "p95_per_turn": 12,
-      "avg_per_task": 8
+      "avg_per_turn": 6,
+      "p50_per_turn": 4,
+      "p95_per_turn": 13,
+      "avg_per_task": 11
     },
     "tokens": {
       "input": 0,
@@ -74,9 +74,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 44,
+      "ms": 61,
       "turn_ms": [
-        39,
+        56,
         5
       ],
       "tokens_in": 0,
@@ -94,7 +94,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-953217 from Spice Point 50, arriving in about 33 minutes. Total ₹219. I'll keep you posted here.",
+          "genie": "Order placed! TG-995619 from Spice Point 50, arriving in about 33 minutes. Total ₹219. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -123,9 +123,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 16,
+      "ms": 15,
       "turn_ms": [
-        12,
+        11,
         4
       ],
       "tokens_in": 0,
@@ -143,7 +143,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-025084 from Dragon Express 9, arriving in about 36 minutes. Total ₹483. I'll keep you posted here.",
+          "genie": "Order placed! TG-343049 from Dragon Express 9, arriving in about 36 minutes. Total ₹483. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -184,10 +184,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 7,
       "turn_ms": [
-        4,
-        1
+        5,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -204,7 +204,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-550790 from Sweet Corner 85, arriving in about 25 minutes. Total ₹392. I'll keep you posted here.",
+          "genie": "Order placed! TG-996237 from Sweet Corner 85, arriving in about 25 minutes. Total ₹392. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -240,9 +240,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 6,
       "turn_ms": [
-        5
+        6
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -285,9 +285,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 7,
       "turn_ms": [
-        5
+        7
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -405,9 +405,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 3,
       "turn_ms": [
-        4
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -445,10 +445,10 @@
       "turns": 3,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 14,
       "turn_ms": [
         6,
-        0,
+        6,
         2
       ],
       "tokens_in": 0,
@@ -471,7 +471,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-858201 from Tadka Express 33, arriving in about 25 minutes. Total ₹2,359. I'll keep you posted here.",
+          "genie": "Order placed! TG-375476 from Tadka Express 33, arriving in about 25 minutes. Total ₹2,359. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -525,7 +525,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-209144 from Royal Corner 4, arriving in about 37 minutes. Total ₹350. I'll keep you posted here.",
+          "genie": "Order placed! TG-246035 from Royal Corner 4, arriving in about 37 minutes. Total ₹350. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -567,9 +567,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 6,
       "turn_ms": [
-        3,
+        4,
         2
       ],
       "tokens_in": 0,
@@ -587,7 +587,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order ho gaya! TG-190126, Sweet Co 111 se, lagbhag 38 minute mein. ₹180 total.",
+          "genie": "Order ho gaya! TG-274547, Sweet Co 111 se, lagbhag 38 minute mein. ₹180 total.",
           "tools": [
             "place_order"
           ]
@@ -621,10 +621,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 13,
       "turn_ms": [
-        3,
-        2
+        9,
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -641,7 +641,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order ho gaya! TG-800120, Sweet Corner 85 se, lagbhag 22 minute mein. ₹320 total.",
+          "genie": "Order ho gaya! TG-007003, Sweet Corner 85 se, lagbhag 22 minute mein. ₹320 total.",
           "tools": [
             "place_order"
           ]
@@ -677,9 +677,9 @@
       "turns": 1,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 13,
       "turn_ms": [
-        9
+        13
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -719,9 +719,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 11,
       "turn_ms": [
-        9
+        11
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -759,10 +759,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 5,
       "turn_ms": [
         3,
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -779,7 +779,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-033809 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹342. I'll keep you posted here.",
+          "genie": "Order placed! TG-905621 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹342. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -821,10 +821,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
         3,
-        2
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -841,7 +841,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-483511 from Tadka House 106, arriving in about 37 minutes. Total ₹398. I'll keep you posted here.",
+          "genie": "Order placed! TG-977422 from Tadka House 106, arriving in about 37 minutes. Total ₹398. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -870,9 +870,9 @@
       "turns": 2,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 11,
       "turn_ms": [
-        8,
+        9,
         2
       ],
       "tokens_in": 0,
@@ -892,7 +892,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-843821 from Dosa Point 32, arriving in about 42 minutes. Total ₹473. I'll keep you posted here.",
+          "genie": "Order placed! TG-024984 from Dosa Point 32, arriving in about 42 minutes. Total ₹473. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -926,9 +926,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 14,
       "turn_ms": [
-        8,
+        12,
         2
       ],
       "tokens_in": 0,
@@ -946,7 +946,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-099289 from Tiffin Junction 90, arriving in about 27 minutes. Total ₹898. I'll keep you posted here.",
+          "genie": "Order placed! TG-808567 from Tiffin Junction 90, arriving in about 27 minutes. Total ₹898. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -977,10 +977,10 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 11,
       "turn_ms": [
-        5,
-        2,
+        6,
+        3,
         2
       ],
       "tokens_in": 0,
@@ -1005,7 +1005,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-212010 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
+          "genie": "Order placed! TG-296586 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1036,9 +1036,9 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 0,
+      "ms": 1,
       "turn_ms": [
-        0
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,

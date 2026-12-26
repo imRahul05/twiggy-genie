@@ -1,4 +1,5 @@
 // Offline planner: a deterministic agent on the same MCP tools. Used when no LLM key is set, and as the eval baseline.
+import { toLatin } from './hinglish';
 import type { TurnCtx } from './engine';
 import { catalogue } from '../commerce';
 import { checkDish } from '../safety';
@@ -147,7 +148,7 @@ export async function rulesPlanner(ctx: TurnCtx) {
   if (state.retry) {
     const r = state.retry; state.retry = undefined;
     if (!p.dishWords.length && !p.cuisine && (isYesMsg(msg) || p.maxTotal)) {
-      const prev = parse(r.text, vocab);
+      const prev = parse(toLatin(r.text), vocab);
       await newRequest(ctx, { ...prev, maxTotal: p.maxTotal ?? r.maxTotal, maxEta: prev.maxEta });
       return;
     }
