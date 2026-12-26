@@ -1,9 +1,14 @@
 node_modules
 .next
 .data
-.env
-.env.local
-*.tsbuildinfo
-next-env.d.ts
 .vercel
 .neon
+.playwright-mcp
+next-env.d.ts
+*.tsbuildinfo
+*.log
+
+# Secrets. Only the example, which has no values, is committed.
+.env*
+!.env.example
+*.pem
