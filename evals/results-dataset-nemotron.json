@@ -2,24 +2,24 @@
   "summary": {
     "provider": "openai",
     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "ran_at": "2026-12-26T04:02:51.049Z",
+    "ran_at": "2026-12-26T04:16:08.934Z",
     "intents": 40,
     "task_success": 40,
     "task_success_rate": 1,
     "constraint_violations": 0,
     "violations_by_type": {},
-    "avg_tool_calls_per_task": 2.52,
-    "tasks_with_fallback": 0,
+    "avg_tool_calls_per_task": 2.58,
+    "tasks_with_fallback": 2,
     "avg_turns_per_task": 1.65,
     "latency_ms": {
-      "avg_per_turn": 480,
-      "p50_per_turn": 6,
-      "p95_per_turn": 2505,
-      "avg_per_task": 792
+      "avg_per_turn": 431,
+      "p50_per_turn": 7,
+      "p95_per_turn": 3040,
+      "avg_per_task": 711
     },
     "tokens": {
-      "input": 64899,
-      "output": 1711
+      "input": 33004,
+      "output": 687
     },
     "cost_usd": 0,
     "by_check": {
@@ -72,29 +72,28 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 4,
+      "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 3854,
+      "ms": 1439,
       "turn_ms": [
-        3847,
-        7
+        1434,
+        5
       ],
-      "tokens_in": 8057,
-      "tokens_out": 204,
+      "tokens_in": 1811,
+      "tokens_out": 50,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
           "genie": "1 × Pani Puri (Regular) from Urban Junction 109: ₹135 with delivery and tax, in about 24 minutes. Should I place the order?",
           "tools": [
-            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-524838 from Urban Junction 109, arriving in about 24 minutes. Total ₹135. I'll keep you posted here.",
+          "genie": "Order placed! TG-923864 from Urban Junction 109, arriving in about 24 minutes. Total ₹135. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -128,13 +127,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1091,
+      "ms": 829,
       "turn_ms": [
-        1087,
-        4
+        827,
+        2
       ],
-      "tokens_in": 2226,
-      "tokens_out": 42,
+      "tokens_in": 2249,
+      "tokens_out": 53,
       "cost_usd": 0,
       "transcript": [
         {
@@ -147,7 +146,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-716430 from Dragon Point 62, arriving in about 34 minutes. Total ₹317. I'll keep you posted here.",
+          "genie": "Order placed! TG-718393 from Dragon Point 62, arriving in about 34 minutes. Total ₹317. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -183,9 +182,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 9,
       "turn_ms": [
-        8
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -221,18 +220,18 @@
       "violations": [],
       "turns": 1,
       "tool_calls": 0,
-      "fallback_turns": 0,
-      "ms": 828,
+      "fallback_turns": 1,
+      "ms": 4517,
       "turn_ms": [
-        828
+        4517
       ],
-      "tokens_in": 2748,
-      "tokens_out": 51,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "something nice",
-          "genie": "What are you in the mood for right now?",
+          "genie": "What are you in the mood for? A dish, a cuisine or a budget helps me pick.",
           "tools": []
         }
       ]
@@ -260,12 +259,12 @@
       "turns": 4,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 35,
+      "ms": 36,
       "turn_ms": [
         28,
         4,
         1,
-        2
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -295,7 +294,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-447980 from Grill Cafe 59, arriving in about 50 minutes. Total ₹2,478. I'll keep you posted here.",
+          "genie": "Order placed! TG-975336 from Grill Cafe 59, arriving in about 50 minutes. Total ₹2,478. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -329,20 +328,21 @@
       ],
       "violations": [],
       "turns": 1,
-      "tool_calls": 1,
+      "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 2651,
+      "ms": 19,
       "turn_ms": [
-        2651
+        19
       ],
-      "tokens_in": 10011,
-      "tokens_out": 189,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "order from Spice House 7, whatever they recommend",
-          "genie": "What kind of food are you craving right now?",
+          "genie": "I couldn't find Spice House 7 delivering to you in Bengaluru. Which restaurant or dish would you like instead?",
           "tools": [
+            "search_restaurants",
             "search_restaurants"
           ]
         }
@@ -383,13 +383,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1270,
+      "ms": 1024,
       "turn_ms": [
-        1268,
+        1022,
         2
       ],
-      "tokens_in": 2370,
-      "tokens_out": 69,
+      "tokens_in": 2393,
+      "tokens_out": 34,
       "cost_usd": 0,
       "transcript": [
         {
@@ -402,7 +402,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-076878 from Chaat Hub 1, arriving in about 48 minutes. Total ₹417. I'll keep you posted here.",
+          "genie": "Order placed! TG-606676 from Chaat Hub 1, arriving in about 48 minutes. Total ₹417. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -431,13 +431,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 966,
+      "ms": 1802,
       "turn_ms": [
-        964,
+        1800,
         2
       ],
-      "tokens_in": 1815,
-      "tokens_out": 42,
+      "tokens_in": 1837,
+      "tokens_out": 48,
       "cost_usd": 0,
       "transcript": [
         {
@@ -450,7 +450,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-178614 from Tiffin Co 116, arriving in about 48 minutes. Total ₹649. I'll keep you posted here.",
+          "genie": "Order placed! TG-016277 from Tiffin Co 116, arriving in about 48 minutes. Total ₹649. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -484,28 +484,29 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 3,
-      "fallback_turns": 0,
-      "ms": 1826,
+      "tool_calls": 4,
+      "fallback_turns": 1,
+      "ms": 3042,
       "turn_ms": [
-        1824,
+        3040,
         2
       ],
-      "tokens_in": 4496,
-      "tokens_out": 161,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "1 × Jeera Rice (Large) from Spice Junction 105: ₹296 with delivery and tax, in about 35 minutes. Should I place the order?",
+          "genie": "It's 4.7★ and spice 2/5, and fits jain, no gluten. 1 × Paneer Butter Masala (Combo) from Dragon Express 9: ₹412 with delivery and tax, in about 31 minutes. Should I place the order?",
           "tools": [
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-190906 from Spice Junction 105, arriving in about 35 minutes. Total ₹296. I'll keep you posted here.",
+          "genie": "Order placed! TG-894058 from Dragon Express 9, arriving in about 31 minutes. Total ₹412. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -541,9 +542,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 9,
       "turn_ms": [
-        7
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -627,9 +628,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 12,
       "turn_ms": [
-        8
+        12
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -674,13 +675,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 802,
+      "ms": 3118,
       "turn_ms": [
-        799,
-        3
+        3116,
+        2
       ],
-      "tokens_in": 1631,
-      "tokens_out": 29,
+      "tokens_in": 1654,
+      "tokens_out": 33,
       "cost_usd": 0,
       "transcript": [
         {
@@ -693,7 +694,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-255281 from Desi Cafe 55, arriving in about 41 minutes. Total ₹170. I'll keep you posted here.",
+          "genie": "Order placed! TG-921150 from Desi Cafe 55, arriving in about 41 minutes. Total ₹170. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -728,25 +729,25 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹270, total with fees ₹317"
+          "detail": "subtotal ₹184, total with fees ₹258"
         }
       ],
       "violations": [],
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1558,
+      "ms": 763,
       "turn_ms": [
-        1555,
-        3
+        761,
+        2
       ],
-      "tokens_in": 2452,
-      "tokens_out": 55,
+      "tokens_in": 2475,
+      "tokens_out": 36,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "1 × Millet Khichdi (Combo) from Dragon Point 62: ₹317 with delivery and tax, in about 34 minutes. Should I place the order?",
+          "genie": "1 × Idli Sambar (Large) from Dosa Junction 98: ₹258 with delivery and tax, in about 58 minutes. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -754,7 +755,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-452690 from Dragon Point 62, arriving in about 34 minutes. Total ₹317. I'll keep you posted here.",
+          "genie": "Order placed! TG-624935 from Dosa Junction 98, arriving in about 58 minutes. Total ₹258. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -783,9 +784,9 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 30,
+      "ms": 31,
       "turn_ms": [
-        25,
+        26,
         3,
         2
       ],
@@ -812,7 +813,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-468293 from Dosa Cafe 21, arriving in about 28 minutes. Total ₹238. I'll keep you posted here.",
+          "genie": "Order placed! TG-333185 from Dosa Cafe 21, arriving in about 28 minutes. Total ₹238. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -846,28 +847,29 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 3,
+      "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 2508,
+      "ms": 943,
       "turn_ms": [
-        2505,
-        3
+        941,
+        2
       ],
-      "tokens_in": 4134,
-      "tokens_out": 162,
+      "tokens_in": 1977,
+      "tokens_out": 44,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "1 × Lemon Rice (Combo) from Green Hub 82: ₹304 with delivery and tax, in about 46 minutes. Should I place the order?",
+          "genie": "It's 4.7★ and spice 2/5, and fits jain, no gluten. 1 × Idli Sambar (Combo) from Tiffin Hub 10: ₹338 with delivery and tax, in about 30 minutes. Should I place the order?",
           "tools": [
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-275106 from Green Hub 82, arriving in about 46 minutes. Total ₹304. I'll keep you posted here.",
+          "genie": "Order placed! TG-750899 from Tiffin Hub 10, arriving in about 30 minutes. Total ₹338. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -943,9 +945,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        5
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -989,9 +991,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 11,
       "turn_ms": [
-        10
+        11
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1036,10 +1038,10 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 14,
+      "ms": 16,
       "turn_ms": [
+        7,
         6,
-        5,
         3
       ],
       "tokens_in": 0,
@@ -1064,7 +1066,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-125284 from Spice Point 50, arriving in about 33 minutes. Total ₹183. I'll keep you posted here.",
+          "genie": "Order placed! TG-324793 from Spice Point 50, arriving in about 33 minutes. Total ₹183. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1106,13 +1108,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 969,
+      "ms": 3580,
       "turn_ms": [
-        967,
+        3578,
         2
       ],
-      "tokens_in": 2277,
-      "tokens_out": 41,
+      "tokens_in": 2300,
+      "tokens_out": 43,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1125,7 +1127,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-036297 from Tadka Co 57, arriving in about 30 minutes. Total ₹336. I'll keep you posted here.",
+          "genie": "Order placed! TG-526107 from Tadka Co 57, arriving in about 30 minutes. Total ₹336. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1154,13 +1156,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1106,
+      "ms": 989,
       "turn_ms": [
-        1104,
+        987,
         2
       ],
-      "tokens_in": 1711,
-      "tokens_out": 41,
+      "tokens_in": 1733,
+      "tokens_out": 53,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1173,7 +1175,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-205204 from Urban Express 28, arriving in about 36 minutes. Total ₹632. I'll keep you posted here.",
+          "genie": "Order placed! TG-142523 from Urban Express 28, arriving in about 36 minutes. Total ₹632. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1209,18 +1211,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1829,
+      "ms": 958,
       "turn_ms": [
-        1826,
-        3
+        956,
+        2
       ],
-      "tokens_in": 4435,
-      "tokens_out": 162,
+      "tokens_in": 2270,
+      "tokens_out": 39,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "1 × Lemon Rice (Large) from Tadka Junction 29: ₹278 with delivery and tax, in about 33 minutes. Should I place the order?",
+          "genie": "1 × Rasmalai from Chaat Point 23: ₹188 with delivery and tax, in about 53 minutes. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1228,7 +1230,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-129260 from Tadka Junction 29, arriving in about 33 minutes. Total ₹278. I'll keep you posted here.",
+          "genie": "Order placed! TG-932932 from Chaat Point 23, arriving in about 53 minutes. Total ₹188. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1264,9 +1266,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 7,
       "turn_ms": [
-        4
+        7
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1304,9 +1306,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 3,
+      "ms": 4,
       "turn_ms": [
-        3
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1350,9 +1352,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 12,
       "turn_ms": [
-        11
+        12
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1397,13 +1399,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1173,
+      "ms": 833,
       "turn_ms": [
-        1171,
-        2
+        830,
+        3
       ],
-      "tokens_in": 1676,
-      "tokens_out": 31,
+      "tokens_in": 1699,
+      "tokens_out": 37,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1416,7 +1418,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-997941 from Sweet Co 111, arriving in about 48 minutes. Total ₹153. I'll keep you posted here.",
+          "genie": "Order placed! TG-563127 from Sweet Co 111, arriving in about 48 minutes. Total ₹153. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1458,13 +1460,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2596,
+      "ms": 679,
       "turn_ms": [
-        2595,
-        1
+        677,
+        2
       ],
-      "tokens_in": 2030,
-      "tokens_out": 39,
+      "tokens_in": 2053,
+      "tokens_out": 40,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1477,7 +1479,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-267873 from Spice House 94, arriving in about 40 minutes. Total ₹399. I'll keep you posted here.",
+          "genie": "Order placed! TG-047388 from Spice House 94, arriving in about 40 minutes. Total ₹399. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1508,9 +1510,9 @@
       "fallback_turns": 0,
       "ms": 32,
       "turn_ms": [
-        27,
-        3,
-        2
+        25,
+        4,
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1535,7 +1537,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-746557 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹643. I'll keep you posted here.",
+          "genie": "Order placed! TG-354309 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹643. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1571,18 +1573,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2425,
+      "ms": 947,
       "turn_ms": [
-        2423,
-        2
+        944,
+        3
       ],
-      "tokens_in": 4253,
-      "tokens_out": 161,
+      "tokens_in": 2096,
+      "tokens_out": 40,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "1 × Lemon Rice from Coastal Point 114: ₹290 with delivery and tax, in about 50 minutes. Should I place the order?",
+          "genie": "1 × Idli Sambar from Tiffin Junction 90: ₹325 with delivery and tax, in about 22 minutes. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1590,7 +1592,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-654322 from Coastal Point 114, arriving in about 50 minutes. Total ₹290. I'll keep you posted here.",
+          "genie": "Order placed! TG-635550 from Tiffin Junction 90, arriving in about 22 minutes. Total ₹325. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1626,9 +1628,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 9,
       "turn_ms": [
-        5
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1712,9 +1714,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 12,
+      "ms": 9,
       "turn_ms": [
-        12
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1759,9 +1761,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 3,
       "turn_ms": [
-        9
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1805,25 +1807,25 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹228, total with fees ₹304"
+          "detail": "subtotal ₹228, total with fees ₹278"
         }
       ],
       "violations": [],
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 917,
+      "ms": 1149,
       "turn_ms": [
-        915,
+        1147,
         2
       ],
-      "tokens_in": 2382,
-      "tokens_out": 32,
+      "tokens_in": 2405,
+      "tokens_out": 57,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "1 × Jeera Rice from Dosa House 41: ₹304 with delivery and tax, in about 50 minutes. Should I place the order?",
+          "genie": "1 × Idli Sambar from Tadka Junction 29: ₹278 with delivery and tax, in about 38 minutes. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1831,7 +1833,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-660728 from Dosa House 41, arriving in about 50 minutes. Total ₹304. I'll keep you posted here.",
+          "genie": "Order placed! TG-001715 from Tadka Junction 29, arriving in about 38 minutes. Total ₹278. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1860,13 +1862,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 999,
+      "ms": 735,
       "turn_ms": [
-        997,
-        2
+        732,
+        3
       ],
-      "tokens_in": 1757,
-      "tokens_out": 47,
+      "tokens_in": 1779,
+      "tokens_out": 33,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1879,7 +1881,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-598336 from Sweet Kitchen 36, arriving in about 51 minutes. Total ₹544. I'll keep you posted here.",
+          "genie": "Order placed! TG-728881 from Sweet Kitchen 36, arriving in about 51 minutes. Total ₹544. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1915,18 +1917,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2086,
+      "ms": 836,
       "turn_ms": [
-        2083,
-        3
+        834,
+        2
       ],
-      "tokens_in": 4438,
-      "tokens_out": 153,
+      "tokens_in": 2273,
+      "tokens_out": 47,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "1 × Medu Vada from Chaat Hub 1: ₹357 with delivery and tax, in about 43 minutes. Should I place the order?",
+          "genie": "1 × Jeera Rice from Dosa Co 25: ₹325 with delivery and tax, in about 27 minutes. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1934,7 +1936,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-381713 from Chaat Hub 1, arriving in about 43 minutes. Total ₹357. I'll keep you posted here.",
+          "genie": "Order placed! TG-619376 from Dosa Co 25, arriving in about 27 minutes. Total ₹325. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -2010,9 +2012,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 5,
       "turn_ms": [
-        2
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -2056,9 +2058,9 @@
       "turns": 1,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 13,
       "turn_ms": [
-        8
+        13
       ],
       "tokens_in": 0,
       "tokens_out": 0,

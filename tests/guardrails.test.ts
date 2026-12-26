@@ -182,7 +182,7 @@ describe('Genie when the model fails', () => {
     const cat = await C.catalogue();
     const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.veg_type === 'veg' && x.price < 300; })!;
     const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 2 })).mockImplementation(async () => new Response('', { status: 503 }));
-    const r = await ask('nonveg', 'chicken biryani for two', thenTools(model));
+    const r = await ask('nonveg', 'chicken biryani for two and also a side', thenTools(model));
     const cart = await C.viewCart(r.user);
     expect(cart.items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[d.id, 2]]);
     expect(r.text).toMatch(/place the order/i);
@@ -210,7 +210,7 @@ describe('Genie when the model fails', () => {
     const cat = await C.catalogue();
     const d = [...cat.dishes.values()].find((x) => { const q = cat.restaurants.get(x.restaurant_id)!; return q.city === 'Mumbai' && q.is_open && x.allergens.includes('peanut'); })!;
     const model = vi.fn().mockImplementationOnce(async () => call('add_to_cart', { dish_id: d.id, quantity: 1 })).mockImplementation(async () => reply({ content: 'That has peanut, so I left it out.' }));
-    const r = await ask('nonveg', 'something spicy, no peanuts', thenTools(model));
+    const r = await ask('nonveg', 'something spicy and also a side, no peanuts', thenTools(model));
     expect(r.ev.find((e) => e.t === 'tool_result' && e.name === 'add_to_cart')).toMatchObject({ ok: false, summary: expect.stringContaining('ALLERGEN_CONFLICT') });
   });
 });
@@ -259,7 +259,7 @@ describe('Genie answers fast and shows exactly what it means', () => {
     const name = C.catalogue().then((c) => c.restaurants.get(d.restaurant_id)!.name);
     vi.stubEnv('LLM_API_KEY', 'test');
     vi.stubGlobal('fetch', thenTools(async () => answer(`How about **${d.name}** from ${await name} for ₹${d.price}?`)));
-    const r = await turn(u, 'biryani under 400');
+    const r = await turn(u, 'biryani under 400 and also a side');
     expect(r.ev.find((e) => e.t === 'dishes').dishes.map((x: any) => x.id)).toEqual([d.id]);
     noModel();
     await turn(u, 'make it two');
@@ -450,6 +450,31 @@ describe('Genie answers fast and shows exactly what it means', () => {
       const unsafe = await run('sweet', 'How about Butter Chicken?'); expect(unsafe.early).toBe(''); expect(unsafe.all).not.toMatch(/chicken/i);
       const clear = await run('a dessert under 250', 'What kind?'); expect(clear.early).toBe(''); expect(clear.ev.some((e) => e.t === 'preview')).toBe(true);
       const cut = await run('sweet', 'What kind of sweet?', false); expect(cut.all).toBe('What kind of sweet?'); expect(cut.ev.some((e) => e.t === 'error')).toBe(false);
+    });
+    it('stays on the fast path in a longer chat, and reads near misses', async () => {
+      const u = await person('nonveg'); const a = await idOf(u, 'Gulab Jamun');
+      const f = vi.fn(async (_u: string, init: any) => (isFast(init) ? streamed(`What kind of sweet do you want?\nyes | ${a} | Soft and syrupy\n`) : streamed('')));
+      vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f);
+      await turn(u, 'lunch'); const r = await turn(u, 'actually something sweet');
+      expect(f).toHaveBeenCalledTimes(2); expect(r.text).toBe('What kind of sweet do you want?'); expect(cards(r).map((d) => d.id)).toEqual([a]);
+      const sent = promptOf(f, 1).messages; expect(sent.map((x: any) => x.role)).toEqual(['system', 'user']);
+      expect(sent[1].content).toMatch(/They said: lunch[\s\S]*New message: actually something sweet/);
+    });
+    it('treats a new wish in a longer chat as new, and never doubles a dish', async () => {
+      const u = await person('nonveg'); const [a, b] = [await idOf(u, 'Gulab Jamun'), await idOf(u, 'Masala Dosa')];
+      const says = (first: string) => { vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', vi.fn(async () => streamed(`${first}\n${a} | yes | Soft and syrupy\n${b} | yes | Crisp and filling\n`))); };
+      says('ASK What kind?'); await turn(u, 'something nice');
+      for (const m of ['not feeling well', 'actually something sweet']) { says(`ADD ${a}`); await turn(u, m); expect((await C.viewCart(u)).items, m).toEqual([]); }
+      says(`ADD ${a}`); await turn(u, 'the warm one'); expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[a, 1]]);
+      says(`ADD ${a}`); const r = await turn(u, 'something nice for a rainy evening'); expect(r.ev.some((e) => e.t === 'preview')).toBe(false);
+      says(`ADD ${a}`); await turn(u, 'a dessert under 250'); expect((await C.viewCart(u)).items.map((i: any) => [i.dish_id, i.quantity])).toEqual([[a, 1]]);
+    });
+    it('answers a named restaurant in code, and plans itself when the model hands over a clear request', async () => {
+      const f = noModel(); const u = await person('nonveg');
+      const r = [...(await C.catalogue()).restaurants.values()].find((x) => x.city === 'Bengaluru' && x.is_open && x.name !== '')!;
+      await turn(u, `order from ${r.name}, whatever they recommend`); expect(f).not.toHaveBeenCalled();
+      const g = vi.fn(async () => streamed('MORE\n')); vi.stubGlobal('fetch', g); const v = await person('veg');
+      expect((await turn(v, 'a vegetarian dinner without dairy under 350')).ev.some((e) => e.t === 'preview')).toBe(true); expect(g).toHaveBeenCalledTimes(1);
     });
     it('stops waiting for a silent model and answers itself', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
