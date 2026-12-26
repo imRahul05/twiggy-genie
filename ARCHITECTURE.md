@@ -61,4 +61,5 @@ The fallback is browser-native and free: `SpeechRecognition` (en-IN for English 
 - **One Next.js app** instead of separate services: one deploy on Vercel Hobby, shared code for REST, MCP and Genie, and no CORS.
 - **Raw SQL** with a tiny adapter over `pg` and PGlite: the same schema runs locally with zero setup, in tests in memory, and on Neon in production.
 - **Opaque tokens** rather than JWTs: they can be revoked, they're stored hashed, and the test contract needs nothing more.
+- **Off-topic by meaning, not by word list.** A message without any food word gets a second, one-word model call (`care.ts`) next to the one that picks dishes, so it adds little or no wait. The replies are fixed text. Talk of self-harm is also checked in code, works without a model, and gives a helpline and no food.
 - **Guardrails in the tools**, because the hidden tests talk to `/mcp` directly and skip Genie.

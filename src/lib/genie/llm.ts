@@ -6,10 +6,11 @@ import { haversineKm } from '../geo';
 import { catalogue, dishesNear, viewCart, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
+import { answerNotFood, topicOf } from './care';
 import { z } from 'zod';
 import { dishFacts, heavyDishes, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
-import { isHinglish, isYes, likeUnsold, parse, UNWELL } from './nlu';
+import { hasFoodSignal, isHinglish, isYes, likeUnsold, parse, UNWELL } from './nlu';
 import { dishVocab, easyFood, offerClosest, rulesPlanner, sayBill, seenAll, showPreview, timeSuggestions, wholeBill } from './rules';
 
 export interface Provider { name: 'gemini' | 'openai' | 'rules'; model: string; key?: string; baseUrl?: string; priceIn: number; priceOut: number }
@@ -166,7 +167,15 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
   const parts = ctx.msg.split(/,|\b(?:and|aur|with|plus|also|but|then)\b/i);
   const vocab = await dishVocab();
   const several = isCompound(ctx.msg) && (/\b(also|plus|side|too|both|then|bhi)\b/i.test(ctx.msg) || parts.filter((x) => parse(x, vocab).dishWords.length).length > 1);
-  if (!editing && !several && !isYes(ctx.msg) && (await fastReply(ctx, p, signal, system))) return;
+  // No food word at all: ask what the message is about while the dishes are being chosen, so nobody waits longer. Nothing is shown before that is known.
+  const picksOne = ctx.topic.open && /\b(one|wala|wali)\b/i.test(ctx.msg) && ctx.msg.split(/\s+/).length <= 4; // "the crunchy one"
+  if (!editing && !hasFoodSignal(q) && !more && !picksOne && !isYes(ctx.msg)) ctx.notFood = topicOf(p, ctx.history.at(-1)?.text ?? ctx.msg, before?.question);
+  const offTopic = async () => { const why = await ctx.notFood; if (why) answerNotFood(ctx, why); return !!why; };
+  if (!editing && !several && !isYes(ctx.msg)) {
+    const done = await fastReply(ctx, p, signal, system).catch(async (e) => { if (await offTopic()) return true; throw e; });
+    if (done) return;
+  }
+  if (await offTopic()) return;
   return openaiLoop(ctx, p, tools, signal, system);
 }
 
@@ -235,6 +244,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
     ...(/nemotron/i.test(p.model) ? { chat_template_kwargs: { enable_thinking: false } } : {}) };
   let reply: Awaited<ReturnType<typeof streamText>>;
   try { reply = await streamText(p, body, AbortSignal.any([signal, AbortSignal.timeout(3000)]), early); } catch (e) {
+    if (await ctx.notFood) throw e;
     if (!(await ctx.asked)) {
       // The model is stuck, but a loose wish only needs a question and a few good dishes, and code has both.
       if (mode !== 'ask' || !(await askUser(ctx, { question: ctx.state.hinglish ? 'Inme se kaunsa chahiye?' : 'Which of these sounds good?', choices: differentKinds(ctx) }))) throw e;
@@ -248,6 +258,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
   ctx.stats.tokens_in += usage?.prompt_tokens ?? 0; ctx.stats.tokens_out += usage?.completion_tokens ?? 0;
   ctx.stats.cost_usd += ((usage?.prompt_tokens ?? 0) * p.priceIn + (usage?.completion_tokens ?? 0) * p.priceOut) / 1e6;
   const got = readLines(text, idOf);
+  if (await ctx.notFood) return false; // answered by the caller
   const asked = await ctx.asked;
   // MORE is for changing something. For a clear food request with an empty cart it is a mistake, and the planner below does better.
   const orderInstead = settled(ctx) && !ctx.parsed.track && !ctx.parsed.cancelOrder && !(await viewCart(ctx.user)).items.length;
@@ -305,7 +316,7 @@ function earlyQuestion(ctx: TurnCtx) {
     done = true;
     ctx.asked = (async () => {
       const question = inTheirWords(ctx, cleanReply(asQuestion(m[1])));
-      if (settled(ctx) || (ctx.topic?.answering && !ctx.parsed.cuisine) || likeUnsold(ctx.msg, await dishVocab())) return false;
+      if (settled(ctx) || (ctx.topic?.answering && !ctx.parsed.cuisine) || likeUnsold(ctx.msg, await dishVocab()) || (await ctx.notFood)) return false;
       if (!/\?$/.test(question) || question.length > 160 || /[\d₹]/.test(question) || claimsOrder(question) || invents(ctx, question, []) || (await offLimits(ctx, question))) return false;
       ctx.say(question);
       return true;

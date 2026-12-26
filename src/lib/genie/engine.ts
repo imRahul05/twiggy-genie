@@ -9,6 +9,7 @@ import { addAndPreview, offerMore, rulesPlanner, dishVocab, showPreview } from '
 import { isQuick } from './quick';
 import { composeUi, UiParts } from './ui';
 import { llmPlanner, pickProvider } from './llm';
+import { answerNotFood, inCrisis, type NotFood } from './care';
 
 export interface ToolOutcome { ok: boolean; data: any; error?: { code: string; message: string; [k: string]: unknown } }
 export interface TurnCtx {
@@ -23,6 +24,8 @@ export interface TurnCtx {
   near?: DishCard[];
   /** Set when the model's question was shown while it was still writing the choices. */
   asked?: Promise<boolean>;
+  /** Set for a message without any food word: what it is about instead, if not food. */
+  notFood?: Promise<NotFood | undefined>;
   /** The food this turn is about, and what was already shown for it. */
   topic?: { words: string[]; cuisine?: string; shown: string[]; answering: boolean; /** The question still waits for its answer: no bill since. */ open: boolean; more: boolean };
   stats: TurnStats;
@@ -173,7 +176,9 @@ export async function runTurn(user: User, message: string, emit: (e: GenieEvent)
     const tapped = tapId ? (await dishCards([tapId]))[0] : undefined;
     // "The crunchy one" said about Genie's own pick means instead of it, not as well.
     if (tapped && !opts.dishId && state.picked && state.picked !== tapped.id) await ctx.call('add_to_cart', { dish_id: state.picked, quantity: 0, set_quantity: true }, { fromCode: true });
-    const handled = tapped ? await addTapped(ctx, tapped) : await confirmationPath(ctx);
+    const crisis = inCrisis(msg);
+    if (crisis) answerNotFood(ctx, 'crisis');
+    const handled = crisis || (tapped ? await addTapped(ctx, tapped) : await confirmationPath(ctx));
     if (!handled) {
       if (provider.name === 'rules' || (await isQuick(ctx, userParsed))) {
         // A new request with its own limits closes the last question, so a later "paneer" can't pick from that old list.
