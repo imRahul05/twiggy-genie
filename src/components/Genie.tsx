@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Boot } from '@/lib/genie/boot';
 import { inr } from '@/lib/ui';
 import { cutsIn, Ears, MicBlocked, openEars } from './ears';
-import { Lang, makeRecognizer, micLevel, say, speechSupported } from './speech';
+import { Lang, makeRecognizer, micLevel, prime, say, speechSupported } from './speech';
 import { readVoicePrefs, saveVoicePrefs } from './voicePrefs';
 import { Logo, NavLinks, TabBar } from './Top';
 import LogoutButton from './LogoutButton';
@@ -23,10 +23,10 @@ type GTurn = { role: 'genie'; text: string; ui: string; steps: Step[]; done: boo
 type Turn = UTurn | GTurn;
 
 const IDEAS: [string, string, string][] = [
-  ['🌶️', 'Something spicy', 'Something spicy under ₹300'],
+  ['🌶️', 'Something spicy', 'Something spicy'],
   ['🍛', 'Biryani', 'Biryani'],
   ['🥞', 'Masala dosa', 'Masala dosa'],
-  ['🍮', 'Something sweet', 'Something sweet under ₹250'],
+  ['🍮', 'Something sweet', 'Something sweet'],
   ['⚡', 'Quick, I’m hungry', 'Something tasty within 30 minutes'],
   ['🥗', 'Something light', 'Something light'],
 ];
@@ -146,7 +146,7 @@ export default function Genie({ boot, greeting }: { boot: Boot; greeting: string
         for (const line of lines) {
           if (!line.trim()) continue;
           const e = JSON.parse(line);
-          if (e.t === 'text') { full += e.delta; next.text = full; }
+          if (e.t === 'text') { full += e.delta; next.text = full; if (voiceRef.current && /[.!?]\s*$/.test(full)) prime(audioRef.current, full, langRef.current); }
           else if (e.t === 'tool_call') next.steps = steps = [...steps, { id: e.id, name: e.name }];
           else if (e.t === 'tool_result') next.steps = steps = steps.map((s) => (s.id === e.id ? { ...s, ok: e.ok, summary: e.summary } : s));
           else if (e.t === 'ui') next.ui = e.ui;

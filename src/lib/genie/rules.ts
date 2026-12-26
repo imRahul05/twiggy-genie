@@ -345,7 +345,7 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
   if (!best) { askClarify(ctx, 'I found places but no single dish that fits. Want me to relax a filter?', ['Remove the time limit', 'Something else']); return; }
   // Several different dishes fit and nothing narrows it down: let them choose instead of guessing.
   const distinct = cands.filter((c, i) => cands.findIndex((x) => baseName(x.name) === baseName(c.name)) === i);
-  const settled = p.maxTotal || p.maxEta || p.light || p.meal || p.allergens.length || qty > 1 || relaxed || /\b(best|top)\b/i.test(p.raw);
+  const settled = p.maxTotal || p.maxEta || (p.light && p.meal) || ((p.light || p.meal) && (p.jain || p.vegOnly || p.cuisine)) || p.allergens.length || qty > 1 || relaxed || /\b(best|top)\b/i.test(p.raw);
   if (distinct.length > 2 && !settled) { ctx.say(hi(ctx) ? 'Yeh alag-alag options hain:' : 'A few different ones that suit you:'); offer(ctx, distinct.slice(0, 3), qty); return; }
   const why = (relaxed ? relaxed + ' ' : '') + `It's ${best.rating}★ and spice ${best.spice_level}/5${describeFilters(p, user) ? ', and fits' + describeFilters(p, user).slice(1) : ''}.`;
   await addAndPreview(ctx, best, qty, why);
