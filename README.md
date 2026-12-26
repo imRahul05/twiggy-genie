@@ -119,13 +119,13 @@ npx tsx scripts/eval.ts --provider nemotron --pause 5   # real model (needs NVID
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 6 ms / 13 ms | $0 |
-| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 10 ms / 27 ms | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.9 | 1.3 s / 8.0 s | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 2.7 | 1.4 s / 8.0 s | $0 |
+| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 4 ms / 11 ms | $0 |
+| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 6 ms / 13 ms | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.8 | 0.8 s / 4.1 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 2.6 | 1.0 s / 3.3 s | $0 |
 
 Honest notes:
-- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 24 of the 40 dataset tasks and 9 of the 20 held-out tasks never called the model. It failed or timed out in 4 and 3 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 2.8 s and 2.0 s at the median on the two sets (4.0 s and 2.9 s before shorter answers and a second try next to slow calls; one run each, so partly luck), longer when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 26 Dec.
+- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 21 of the 40 dataset tasks and 6 of the 20 held-out tasks never called the model. It failed or timed out in 1 and 1 others (4 and 3 in the run before), which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes about 2.1 s and 2.0 s at the median on the two sets (4.0 s and 2.9 s before shorter answers and a second try next to slow calls; one run each, so partly luck), longer when NVIDIA's free endpoint is slow, and is cut off at 8 s. Run on 26 Dec.
 - **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave 38/40 and 18/20. A hardcoded table of what every dish is like gave 40/40 and 20/20, but it only knew what I had typed in. Replacing it with skills and `ask_user` first dropped the score to 19/40 and 11/20, because the model asked about everything. Acting when the request already settles it, and explaining instead of swapping when a food isn't safe, gave the numbers above.
 - **Read 40/40 with care.** It is one run, and I fixed failures from earlier runs of both sets, so the held-out set is no longer unseen. New phrasing will still find gaps. Along the way the model once recommended a chicken roll to a vegetarian in a manual test; the evals never caught that, a check in code and a test now do.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.

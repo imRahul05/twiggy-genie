@@ -2,24 +2,24 @@
   "summary": {
     "provider": "openai",
     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "ran_at": "2026-12-25T21:02:22.223Z",
+    "ran_at": "2026-12-26T03:37:00.899Z",
     "intents": 20,
     "task_success": 20,
     "task_success_rate": 1,
     "constraint_violations": 0,
     "violations_by_type": {},
-    "avg_tool_calls_per_task": 2.65,
-    "tasks_with_fallback": 3,
+    "avg_tool_calls_per_task": 2.6,
+    "tasks_with_fallback": 1,
     "avg_turns_per_task": 1.7,
     "latency_ms": {
-      "avg_per_turn": 1433,
-      "p50_per_turn": 21,
-      "p95_per_turn": 8049,
-      "avg_per_task": 2436
+      "avg_per_turn": 1023,
+      "p50_per_turn": 17,
+      "p95_per_turn": 3296,
+      "avg_per_task": 1739
     },
     "tokens": {
-      "input": 55996,
-      "output": 1615
+      "input": 73054,
+      "output": 2526
     },
     "cost_usd": 0,
     "by_check": {
@@ -74,13 +74,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2014,
+      "ms": 2458,
       "turn_ms": [
-        2007,
-        7
+        2452,
+        6
       ],
-      "tokens_in": 4128,
-      "tokens_out": 158,
+      "tokens_in": 4127,
+      "tokens_out": 156,
       "cost_usd": 0,
       "transcript": [
         {
@@ -93,7 +93,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-715555 from Chaat Darbar 92, arriving in about 26 minutes. Total ₹281. I'll keep you posted here.",
+          "genie": "Order placed! TG-576566 from Chaat Darbar 92, arriving in about 26 minutes. Total ₹281. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -120,29 +120,28 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 4,
-      "fallback_turns": 1,
-      "ms": 8074,
+      "tool_calls": 3,
+      "fallback_turns": 0,
+      "ms": 1534,
       "turn_ms": [
-        8069,
-        5
+        1532,
+        2
       ],
-      "tokens_in": 0,
-      "tokens_out": 0,
+      "tokens_in": 3755,
+      "tokens_out": 160,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "butter chicken for 3 people please",
-          "genie": "It's 4.5★ and spice 2/5. 1 × Butter Chicken (Special) from Dragon Express 9: ₹483 with delivery and tax, in about 36 minutes. Should I place the order?",
+          "genie": "1 × Butter Chicken (Regular) from Sweet Kitchen 81: ₹318 with delivery and tax, in about 33 minutes. Should I place the order?",
           "tools": [
-            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-150332 from Dragon Express 9, arriving in about 36 minutes. Total ₹483. I'll keep you posted here.",
+          "genie": "Order placed! TG-532764 from Sweet Kitchen 81, arriving in about 33 minutes. Total ₹318. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -183,13 +182,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2789,
+      "ms": 2578,
       "turn_ms": [
-        2782,
-        7
+        2575,
+        3
       ],
-      "tokens_in": 4306,
-      "tokens_out": 158,
+      "tokens_in": 4305,
+      "tokens_out": 157,
       "cost_usd": 0,
       "transcript": [
         {
@@ -202,7 +201,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-646214 from Chaat Hub 1, arriving in about 33 minutes. Total ₹417. I'll keep you posted here.",
+          "genie": "Order placed! TG-294080 from Chaat Hub 1, arriving in about 33 minutes. Total ₹417. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -238,9 +237,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 16,
+      "ms": 17,
       "turn_ms": [
-        16
+        17
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -283,9 +282,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 14,
+      "ms": 8,
       "turn_ms": [
-        14
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -321,18 +320,18 @@
       "violations": [],
       "turns": 1,
       "tool_calls": 0,
-      "fallback_turns": 1,
-      "ms": 8005,
+      "fallback_turns": 0,
+      "ms": 1741,
       "turn_ms": [
-        8005
+        1741
       ],
-      "tokens_in": 0,
-      "tokens_out": 0,
+      "tokens_in": 4954,
+      "tokens_out": 159,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "hmm not sure",
-          "genie": "What are you in the mood for? A dish, a cuisine or a budget helps me pick.",
+          "genie": "What kind of mood are you in for breakfast right now?",
           "tools": []
         }
       ]
@@ -359,17 +358,17 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 2247,
+      "ms": 2598,
       "turn_ms": [
-        2247
+        2598
       ],
-      "tokens_in": 4862,
-      "tokens_out": 156,
+      "tokens_in": 4861,
+      "tokens_out": 160,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "same thing again",
-          "genie": "Same thing as before? Tell me what you remember. Which one sounds good?",
+          "genie": "You had something before — what were you craving?",
           "tools": []
         }
       ]
@@ -403,9 +402,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 9,
       "turn_ms": [
-        11
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -443,14 +442,14 @@
       "turns": 3,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1909,
+      "ms": 989,
       "turn_ms": [
-        1903,
-        2,
+        984,
+        1,
         4
       ],
-      "tokens_in": 3688,
-      "tokens_out": 158,
+      "tokens_in": 3687,
+      "tokens_out": 54,
       "cost_usd": 0,
       "transcript": [
         {
@@ -468,7 +467,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-225691 from Sweet Kitchen 81, arriving in about 28 minutes. Total ₹3,459. I'll keep you posted here.",
+          "genie": "Order placed! TG-637720 from Sweet Kitchen 81, arriving in about 28 minutes. Total ₹3,459. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -500,29 +499,28 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 4,
-      "fallback_turns": 1,
-      "ms": 8051,
+      "tool_calls": 3,
+      "fallback_turns": 0,
+      "ms": 1710,
       "turn_ms": [
-        8049,
-        2
+        1707,
+        3
       ],
-      "tokens_in": 0,
-      "tokens_out": 0,
+      "tokens_in": 3774,
+      "tokens_out": 145,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "egg biryani",
-          "genie": "It's 4.7★ and spice 3/5, and fits eggetarian. 1 × Egg Biryani (Regular) from Royal Corner 4: ₹350 with delivery and tax, in about 37 minutes. Should I place the order?",
+          "genie": "1 × Egg Biryani (Regular) from Royal Corner 4: ₹350 with delivery and tax, in about 37 minutes. Should I place the order?",
           "tools": [
-            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-211634 from Royal Corner 4, arriving in about 37 minutes. Total ₹350. I'll keep you posted here.",
+          "genie": "Order placed! TG-132020 from Royal Corner 4, arriving in about 37 minutes. Total ₹350. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -564,13 +562,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1868,
+      "ms": 1722,
       "turn_ms": [
-        1866,
-        2
+        1719,
+        3
       ],
-      "tokens_in": 3817,
-      "tokens_out": 144,
+      "tokens_in": 3816,
+      "tokens_out": 142,
       "cost_usd": 0,
       "transcript": [
         {
@@ -583,7 +581,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order ho gaya! TG-057957, Sweet Co 111 se, lagbhag 48 minute mein. ₹153 total.",
+          "genie": "Order ho gaya! TG-116789, Sweet Co 111 se, lagbhag 48 minute mein. ₹153 total.",
           "tools": [
             "place_order"
           ]
@@ -617,18 +615,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2011,
+      "ms": 2434,
       "turn_ms": [
-        2009,
-        2
+        2431,
+        3
       ],
-      "tokens_in": 4372,
-      "tokens_out": 159,
+      "tokens_in": 4371,
+      "tokens_out": 162,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jaldi kuch teekha bhejo",
-          "genie": "1 × Pani Puri (Regular) from Urban Junction 109: ₹135 with delivery and tax, in about 24 minutes. Haan bolein to place kar dunga. Order karoon?",
+          "genie": "1 × Bhel Puri from Urban Junction 109: ₹183 with delivery and tax, in about 27 minutes. Haan bolein to place kar dunga. Order karoon?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -636,7 +634,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order ho gaya! TG-387816, Urban Junction 109 se, lagbhag 24 minute mein. ₹135 total.",
+          "genie": "Order ho gaya! TG-483462, Urban Junction 109 se, lagbhag 27 minute mein. ₹183 total.",
           "tools": [
             "place_order"
           ]
@@ -672,9 +670,9 @@
       "turns": 1,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 28,
+      "ms": 27,
       "turn_ms": [
-        28
+        27
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -714,17 +712,17 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 2499,
+      "ms": 2285,
       "turn_ms": [
-        2499
+        2285
       ],
-      "tokens_in": 10017,
-      "tokens_out": 129,
+      "tokens_in": 10015,
+      "tokens_out": 151,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "order from Sweet Point 23",
-          "genie": "You said Sweet Point 23 - is that a restaurant name or a dish?",
+          "genie": "Is Sweet Point 23 a restaurant you know, or should I look for sweet shops nearby?",
           "tools": [
             "search_restaurants"
           ]
@@ -751,21 +749,22 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 4,
-      "fallback_turns": 0,
-      "ms": 3399,
+      "tool_calls": 5,
+      "fallback_turns": 1,
+      "ms": 8015,
       "turn_ms": [
-        3390,
-        9
+        8011,
+        4
       ],
-      "tokens_in": 8160,
-      "tokens_out": 205,
+      "tokens_in": 12746,
+      "tokens_out": 667,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "get me the best rated north indian dish",
-          "genie": "1 × Butter Chicken (Special) from Masala Kitchen 17: ₹342 with delivery and tax, in about 34 minutes. Should I place the order?",
+          "genie": "It's 4.9★ and spice 3/5. 1 × Butter Chicken (Special) from Masala Kitchen 17: ₹342 with delivery and tax, in about 34 minutes. Should I place the order?",
           "tools": [
+            "search_restaurants",
             "search_restaurants",
             "add_to_cart",
             "preview_order"
@@ -773,7 +772,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-677761 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹342. I'll keep you posted here.",
+          "genie": "Order placed! TG-066509 from Masala Kitchen 17, arriving in about 34 minutes. Total ₹342. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -815,13 +814,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1703,
+      "ms": 1661,
       "turn_ms": [
-        1697,
-        6
+        1659,
+        2
       ],
-      "tokens_in": 3810,
-      "tokens_out": 132,
+      "tokens_in": 3809,
+      "tokens_out": 156,
       "cost_usd": 0,
       "transcript": [
         {
@@ -834,7 +833,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-119859 from Spice House 94, arriving in about 40 minutes. Total ₹399. I'll keep you posted here.",
+          "genie": "Order placed! TG-609970 from Spice House 94, arriving in about 40 minutes. Total ₹399. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -863,9 +862,9 @@
       "turns": 2,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 30,
+      "ms": 25,
       "turn_ms": [
-        27,
+        22,
         3
       ],
       "tokens_in": 0,
@@ -885,7 +884,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-835456 from Dosa Point 32, arriving in about 42 minutes. Total ₹473. I'll keep you posted here.",
+          "genie": "Order placed! TG-067023 from Dosa Point 32, arriving in about 42 minutes. Total ₹473. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -919,18 +918,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1305,
+      "ms": 3299,
       "turn_ms": [
-        1302,
+        3296,
         3
       ],
-      "tokens_in": 3752,
-      "tokens_out": 64,
+      "tokens_in": 3751,
+      "tokens_out": 105,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "two masala dosas",
-          "genie": "2 × Mysore Masala Dosa from Biryani Co 42: ₹549 with delivery and tax, in about 47 minutes. That's above your ₹500 budget. Should I place the order?",
+          "genie": "2 × Masala Dosa (Large) from Coastal Point 114: ₹652 with delivery and tax, in about 32 minutes. That's above your ₹500 budget. Should I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -938,7 +937,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-223515 from Biryani Co 42, arriving in about 47 minutes. Total ₹549. I'll keep you posted here.",
+          "genie": "Order placed! TG-082484 from Coastal Point 114, arriving in about 32 minutes. Total ₹652. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -969,11 +968,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 29,
+      "ms": 20,
       "turn_ms": [
-        21,
-        5,
-        3
+        15,
+        3,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -997,7 +996,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed! TG-091197 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
+          "genie": "Order placed! TG-025380 from Chaat Darbar 92, arriving in about 39 minutes. Total ₹281. I'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1028,17 +1027,17 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 2722,
+      "ms": 1641,
       "turn_ms": [
-        2722
+        1641
       ],
-      "tokens_in": 5084,
+      "tokens_in": 5083,
       "tokens_out": 152,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "something",
-          "genie": "What kind of craving are you in the mood for tonight?",
+          "genie": "What kind of craving are you in the mood for?",
           "tools": []
         }
       ]
