@@ -212,7 +212,7 @@ export async function addToCart(user: User, input: AddInput) {
   if (qty > 0) {
     // Guardrails in code: the user's diet and allergens are checked on every add, whoever is calling.
     const v = checkDish(d, user.diet, [...user.allergens, ...normaliseAllergens(input.exclude_allergens ?? [])]);
-    if (!v.safe) throw new AppError(v.codes[0], `${d.name} can't be added: it is ${v.reasons.join(' and ')}.`, 409, { dish_id: d.id, reasons: v.reasons });
+    if (!v.safe) throw new AppError(v.codes[0], `${d.name} can't be added: it ${v.reasons.map((r) => (r.startsWith('not ') ? `is ${r}` : r)).join(' and ')}.`, 409, { dish_id: d.id, reasons: v.reasons });
     if (!isOpenNow(r)) throw new AppError('RESTAURANT_CLOSED', `${r.name} is closed and can't take orders.`, 409, { restaurant_id: r.id });
     assertDelivers(user, r);
   }

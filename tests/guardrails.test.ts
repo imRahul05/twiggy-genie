@@ -52,6 +52,7 @@ describe('diet and allergen rules', () => {
     const m = await C.getMenu(veg, 'R001', { include_unsafe: true });
     const bad = m.dishes.find((d: any) => !d.safe_for_you)!;
     expect(await err(C.addToCart(veg, { dish_id: bad.id }))).toMatch(/DIET_CONFLICT|ALLERGEN_CONFLICT/);
+    const said = await C.addToCart(veg, { dish_id: bad.id }).catch((e) => e.message as string); expect(said).toMatch(/can't be added: it (is not suitable|contains)/);
   });
   it('closed restaurants cannot take orders', async () => {
     const cat = await C.catalogue();
