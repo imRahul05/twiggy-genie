@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CopyForLlm, OnThisPage } from '@/components/docs/DocsTools';
+import FillKey from '@/components/docs/FillKey';
+import TryIt from '@/components/docs/TryIt';
 import { Logo } from '@/components/Logo';
 import { findDoc, loadDocs, pageMarkdown, renderDoc, sectionsOf, SITE, type DocPage } from '@/lib/docs';
 
@@ -55,6 +57,8 @@ export default async function Page(props: Props) {
           <h1>{page.title}</h1>
           <p className="lead">{page.description}</p>
           <CopyForLlm markdown={pageMarkdown(page)} mdPath={`/docs/${page.slug}.md`} mdUrl={`${SITE}/docs/${page.slug}.md`} />
+          {page.slug === 'try' && <TryIt />}
+          {page.slug === 'connect' && <FillKey />}
           <article dangerouslySetInnerHTML={{ __html: html }} />
           <nav className="turn" aria-label="More pages">
             {prev ? <Link href={prev.href}><span>Previous</span>{prev.title}</Link> : <i />}

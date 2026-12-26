@@ -31,7 +31,7 @@ connection by calling get_profile. Don't place an order unless I say yes to a bi
 
 `POST {{BASE}}/api/eval/token` creates a new test user and returns a key and the MCP address. See [Get a key](/docs/connect#get-a-key). Use test keys for tests, and never someone's personal key.
 
-A first session:
+The exact requests are in [Try it live](/docs/try#the-same-calls-in-a-terminal). A first session:
 
 1. `get_profile` for the diet, allergies, city and budget.
 2. `search_restaurants` with the person's own limits.

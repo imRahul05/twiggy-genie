@@ -4,6 +4,8 @@ import { findDoc, llmsFullTxt, llmsTxt, loadDocs, pageMarkdown, renderDoc, SITE 
 import { TOOL_NAMES } from '../src/lib/mcp/tools';
 import { listToolDefinitions } from '../src/lib/mcp/server';
 import { openApi } from '../src/lib/openapi';
+import { setups } from '../src/lib/connect';
+import { parseAnswer } from '../src/components/docs/testKey';
 
 describe('docs', () => {
   it('has no broken links, on pages or to headings', async () => {
@@ -36,5 +38,20 @@ describe('docs', () => {
     // Only the filters the REST route really reads.
     const route = await readFile('src/app/api/v1/[...path]/route.ts', 'utf8');
     for (const p of api.paths['/restaurants'].get.parameters) { expect(route, p.name).toContain(`sp.get('${p.name}')`); expect(p.schema).toBeTruthy(); }
+  });
+  it('gives every app a setup with the key in it, the same in the docs and on the Profile page', async () => {
+    const text = findDoc(await loadDocs(), 'connect')!.body;
+    for (const s of setups(`${SITE}/mcp`)) expect(text, s.app).toContain(s.code);
+    for (const s of setups('https://x.test/mcp', 'tg_k_abc')) {
+      expect(s.code, s.app).toContain('Bearer tg_k_abc'); expect(s.code).toContain('https://x.test/mcp'); expect(s.code).not.toContain('YOUR_KEY');
+      if (s.lang === 'json') expect(() => JSON.parse(s.code)).not.toThrow();
+    }
+    // The docs name the Profile section, so the two have to match.
+    const label = /"(Use Twiggy in [^"]+)"/.exec(text)![1]; expect(await readFile('src/components/ConnectApps.tsx', 'utf8')).toContain(`<summary>${label}</summary>`);
+  });
+  it('reads MCP answers for the live demo, good and refused', () => {
+    expect(parseAnswer('event: message\ndata: {"result":{"content":[],"structuredContent":{"a":1}}}\n\n')).toEqual({ ok: true, data: { a: 1 } });
+    expect(parseAnswer('{"result":{"isError":true,"content":[{"type":"text","text":"{\\"error\\":{\\"code\\":\\"X\\"}}"}]}}')).toEqual({ ok: false, data: { error: { code: 'X' } } });
+    expect(() => parseAnswer('{"error":{"message":"bad"}}')).toThrow('bad');
   });
 });

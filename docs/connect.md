@@ -1,14 +1,14 @@
 ---
 title: Connect your assistant
 section: Get started
-order: 2
+order: 4
 description: Get a key and add the Twiggy MCP server to Claude Code, Claude Desktop, Cursor, VS Code or your own code.
 ---
 You need two things: the server address `{{BASE}}/mcp` and a key.
 
 ## Get a key
 
-**For yourself.** [Sign in]({{BASE}}/login), open [Profile]({{BASE}}/profile), then "Use Twiggy in ChatGPT, Claude or another assistant", and choose "Make a personal key". Copy it at once: it is shown only once. You can have 10 keys, and you can remove one at any time.
+**For yourself.** [Sign in]({{BASE}}/login), open [Profile]({{BASE}}/profile), then "Use Twiggy in Claude, Cursor or another assistant", and choose "Make a personal key". The setup for your app appears with the key already in it, ready to copy. The key is shown only once. You can have 10 keys, and you can remove one at any time.
 
 **For a test.** One request creates a new test user with its own key. No account is needed, and the key works for 7 days.
 
@@ -36,59 +36,7 @@ curl -X POST {{BASE}}/api/eval/token \
 
 > A key can place orders in its owner's name. Keep it out of code you share, and remove it when you stop using it.
 
-## Claude Code
-
-```bash
-claude mcp add --transport http twiggy {{BASE}}/mcp \
-  --header "Authorization: Bearer YOUR_KEY"
-```
-
-## Claude Desktop
-
-Add this to `claude_desktop_config.json` (Settings, Developer, Edit config), then restart the app. It needs Node.js.
-
-```json
-{
-  "mcpServers": {
-    "twiggy": {
-      "command": "npx",
-      "args": ["-y", "mcp-remote", "{{BASE}}/mcp", "--header", "Authorization:${TWIGGY_AUTH}"],
-      "env": { "TWIGGY_AUTH": "Bearer YOUR_KEY" }
-    }
-  }
-}
-```
-
-## Cursor
-
-Add this to `.cursor/mcp.json` in your project, or `~/.cursor/mcp.json` for all projects.
-
-```json
-{
-  "mcpServers": {
-    "twiggy": {
-      "url": "{{BASE}}/mcp",
-      "headers": { "Authorization": "Bearer YOUR_KEY" }
-    }
-  }
-}
-```
-
-## VS Code
-
-Add this to `.vscode/mcp.json`.
-
-```json
-{
-  "servers": {
-    "twiggy": {
-      "type": "http",
-      "url": "{{BASE}}/mcp",
-      "headers": { "Authorization": "Bearer YOUR_KEY" }
-    }
-  }
-}
-```
+{{SETUPS}}
 
 ## MCP Inspector
 

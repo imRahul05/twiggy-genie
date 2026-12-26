@@ -10,6 +10,8 @@ Twiggy is a food ordering service that AI assistants can use. Your assistant fin
 
 ## Start here
 
+- [Try it live](/docs/try): Order a dosa through the real server, here in your browser. No setup.
+- [How it works](/docs/how-it-works): The whole path in plain words, from question to order.
 - [Connect your assistant](/docs/connect): Add Twiggy to Claude Code, Claude Desktop, Cursor or VS Code.
 - [Order step by step](/docs/ordering): From search to delivery, and why nothing is ordered without a yes.
 - [Tools](/docs/tools): Every MCP tool with its inputs and outputs.

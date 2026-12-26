@@ -3,6 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Marked, type Tokens } from 'marked';
 import { z } from 'zod';
+import { setups } from './connect';
 import { CITIES } from './geo';
 import { listToolDefinitions } from './mcp/server';
 
@@ -44,7 +45,7 @@ let cached: Promise<DocPage[]> | undefined;
 export function loadDocs(dir = path.join(process.cwd(), 'docs')): Promise<DocPage[]> {
   const read = async () => {
     const tools = await listToolDefinitions();
-    const values: Record<string, string> = { BASE: SITE, CITIES: CITIES.map((c) => `\`${c}\``).join(', '), TOOL_COUNT: String(tools.length), TOOLS: toolsMarkdown(tools) };
+    const values: Record<string, string> = { BASE: SITE, CITIES: CITIES.map((c) => `\`${c}\``).join(', '), TOOL_COUNT: String(tools.length), TOOLS: toolsMarkdown(tools), SETUPS: setups(`${SITE}/mcp`).map((s) => `## ${s.app}\n\n${s.where}\n\n\`\`\`${s.lang}\n${s.code}\n\`\`\``).join('\n\n') };
     const files = (await readdir(/* turbopackIgnore: true */ dir)).filter((f) => f.endsWith('.md'));
     const pages = await Promise.all(files.map(async (f): Promise<DocPage> => {
       const file = path.join(/* turbopackIgnore: true */ dir, f);
@@ -102,7 +103,11 @@ export function renderDoc(body: string): { html: string; headings: Heading[] } {
         headings.push({ id, text: text.replace(/`/g, ''), depth });
         return `<h${depth} id="${id}"><a href="#${id}">${this.parser.parseInline(tokens)}</a></h${depth}>\n`;
       },
-      code({ text, lang }) { return `<div class="codebox"><div class="codebar"><span>${esc(lang || 'text')}</span><button type="button" data-copy>Copy</button></div><pre tabindex="0"><code>${esc(text)}</code></pre></div>\n`; },
+      code({ text, lang }) {
+        // A "flow" block, one "Who: what they do" per line, becomes a row of steps.
+        if (lang === 'flow') return `<ol class="flow">${text.split('\n').map((l) => { const i = l.indexOf(': '); return `<li><b>${esc(l.slice(0, i))}</b><span>${esc(l.slice(i + 2))}</span></li>`; }).join('')}</ol>\n`;
+        return `<div class="codebox"><div class="codebar"><span>${esc(lang || 'text')}</span><button type="button" data-copy>Copy</button></div><pre tabindex="0"><code>${esc(text)}</code></pre></div>\n`;
+      },
       link({ href, tokens }) { return `<a href="${esc(local(href))}">${this.parser.parseInline(tokens)}</a>`; },
       list(token) {
         // A list of "[Title](link): text" becomes cards. In the .md version it stays a plain list.
