@@ -16,7 +16,7 @@ import { answerTo, loadSession, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
 import { onlyLimits } from '../src/lib/genie/quick';
 import { asQuestion } from '../src/lib/genie/llm';
-import { dishFacts, heavyDishes, loadSkills, parseSkill } from '../src/lib/genie/skills';
+import { dishFacts, gentleDishes, heavyDishes, loadSkills, parseSkill } from '../src/lib/genie/skills';
 import { composeUi } from '../src/lib/genie/ui';
 import { createParser } from '@openuidev/react-lang';
 import { twiggyLibrary } from '../src/components/genie/library';
@@ -544,6 +544,38 @@ describe('Genie answers fast and shows exactly what it means', () => {
         const u = (await createEvalUser({ diet: 'veg', allergens: [], city })).user; const ev: any[] = [];
         await runTurn(u, 'a light dinner', (e) => ev.push(e), { provider: 'rules' });
         expect([...(await C.viewCart(u)).items, ...cards({ ev } as any)].filter(isHeavy), city).toEqual([]);
+      }
+    });
+    it('gives someone unwell only gentle dishes to choose from, and says so when their budget is too low', async () => {
+      const soft = gentleDishes(await loadSkills()); const facts = dishFacts(await loadSkills());
+      expect(soft.size).toBeGreaterThan(3); for (const d of soft) expect(facts.has(d), d).toBe(true);
+      const plain = 'something plain and simple , stomach not good , under 200';
+      for (const provider of ['openai', 'rules']) for (const city of ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']) {
+        // The model does its worst: it adds the first dish on its menu.
+        vi.stubEnv('LLM_API_KEY', provider === 'rules' ? '' : 'test'); vi.stubGlobal('fetch', vi.fn(async () => streamed('ADD 1\n1 | yes | light and fresh\n2 | yes | crisp and tangy\n')));
+        const u = (await createEvalUser({ diet: 'veg', allergens: [], city })).user;
+        for (const m of [plain, 'stomach upset, something simple', 'pet kharab hai kuch halka', 'not feeling well, under 400']) {
+          const ev: any[] = []; await runTurn(u, m, (e) => ev.push(e), { provider }); const got = cards({ ev } as any); const where = `${provider} ${city} ${m}`;
+          expect(got.length, where).toBeGreaterThan(0); expect(got.filter((d) => !soft.has(baseName(d.name))), where).toEqual([]);
+          expect(ev.some((e) => e.t === 'preview'), where).toBe(false); expect((await C.viewCart(u)).items, where).toEqual([]);
+        }
+      }
+      const v = await person('veg'); await turn(v, plain);
+      const again = await turn(v, 'something else'); expect(again.text).toMatch(/^That's everything gentle on the stomach near you/); expect(cards(again).filter((d) => !soft.has(baseName(d.name)))).toEqual([]);
+      const u = await person('veg'); const r = await turn(u, plain);
+      expect(r.text).toMatch(/^Nothing gentle on the stomach comes under ₹200 with delivery/); expect(cards(r)[0].note).toMatch(/₹\d+ with delivery$/);
+      // The total on the card is the total on the bill, and a tap leads there.
+      const bill = (await turn(u, baseName(cards(r)[0].name))).ev.find((e) => e.t === 'preview').preview; expect(cards(r)[0].note).toContain(`₹${bill.total} `);
+      expect(bill.items.map((i: any) => i.dish_id)).toEqual([cards(r)[0].id]);
+    });
+    it('lets people choose when they only said light and a price', async () => {
+      const heavy = heavyDishes(await loadSkills());
+      for (const key of ['test', '']) {
+        vi.stubEnv('LLM_API_KEY', key); vi.stubGlobal('fetch', vi.fn(async () => streamed('ADD 1\n1 | yes | soft and mild\n2 | yes | plain\n')));
+        for (const m of ['something light under 300', 'something light under 200']) {
+          const u = await person('veg'); const r = await turn(u, m); expect(cards(r).length, m).toBeGreaterThan(0); expect(cards(r).filter((d) => heavy.has(baseName(d.name))), m).toEqual([]);
+          expect(r.ev.some((e) => e.t === 'preview'), m).toBe(false);
+        }
       }
     });
     it('still offers dishes when the model is stuck on a loose wish', async () => {

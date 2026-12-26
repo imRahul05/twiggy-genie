@@ -2,9 +2,10 @@
 import { toLatin } from './hinglish';
 import { toCard, type TurnCtx } from './engine';
 import { catalogue, dishesNear } from '../commerce';
+import { haversineKm } from '../geo';
 import { checkDish } from '../safety';
-import { hasFoodSignal, parse, Parsed, wordNum, WANTS_BILL, isYes as isYesMsg } from './nlu';
-import { heavyDishes, loadSkills } from './skills';
+import { hasFoodSignal, parse, Parsed, UNWELL, wordNum, WANTS_BILL, isYes as isYesMsg } from './nlu';
+import { dishFacts, gentleDishes, heavyDishes, loadSkills } from './skills';
 import { avoids, baseName, likes, tasteOf } from './taste';
 import { DishCard } from './types';
 
@@ -57,6 +58,45 @@ function offer(ctx: TurnCtx, opts: DishCard[], qty = 1) {
   ctx.say('Want one of these?');
   ctx.options(opts.map((d) => `Add ${d.name}`));
 }
+type Easy = { dish: DishCard; total: number };
+/**
+ * Every dish near this user that is light, or gentle when they are unwell, with what one order of it would cost in all.
+ * Undefined when they didn't ask for that, or named a food themselves.
+ */
+export async function easyFood(ctx: TurnCtx, p: Parsed): Promise<{ gentle: boolean; all: Easy[]; fits: Easy[] } | undefined> {
+  const gentle = UNWELL.test(p.raw);
+  if ((!gentle && !p.light) || p.dishWords.length || p.cuisine || p.restaurant || (p.minSpice && !gentle)) return undefined;
+  const skills = await loadSkills();
+  const [heavy, soft] = [heavyDishes(skills), gentleDishes(skills)];
+  const near = (await dishesNear(ctx.user, ctx.state.constraints.allergens)).filter(({ dish: d, restaurant: r }) => d.safe_for_you && !avoids(d.name, p.avoid) && d.spice_level <= Math.min(2, p.maxSpice ?? 2)
+    && !heavy.has(baseName(d.name)) && r.cuisine !== 'Desserts' && (!p.maxEta || d.eta_minutes <= p.maxEta) && (!p.vegOnly || d.veg_type === 'veg'));
+  const mild = near.filter((x) => soft.has(baseName(x.dish.name)));
+  const all = (gentle && mild.length ? mild : near).map(({ dish, restaurant }) => ({ dish: toCard(dish, restaurant), total: wholeBill(dish.price * (p.quantity ?? 1), haversineKm(ctx.user, restaurant)) }));
+  return { gentle, all, fits: all.filter((x) => !p.maxTotal || x.total <= p.maxTotal) };
+}
+
+const shownBefore = (ctx: TurnCtx) => new Set([...(ctx.state.asked?.shown ?? []), ...(ctx.state.offered ?? []).map((d) => baseName(d.name))]);
+/** They asked for something else, but have seen every dish that suits them. */
+export const seenAll = (ctx: TurnCtx, easy: { all: Easy[] }) => { const shown = shownBefore(ctx); return easy.all.every((x) => shown.has(baseName(x.dish.name))); };
+
+/** Nothing suitable fits the budget, or they have seen it all. Say so and show the closest, instead of a dish that is wrong for them. */
+export async function offerClosest(ctx: TurnCtx, p: Parsed, easy: { gentle: boolean; all: Easy[] }) {
+  const facts = dishFacts(await loadSkills());
+  const shown = shownBefore(ctx);
+  const kinds = [...easy.all].sort((a, b) => a.total - b.total).filter((x, i, a) => a.findIndex((y) => baseName(y.dish.name) === baseName(x.dish.name)) === i);
+  const fresh = kinds.filter((x) => !shown.has(baseName(x.dish.name)));
+  const picks = (fresh.length ? fresh : kinds).slice(0, 3);
+  const cards = picks.map(({ dish, total }) => ({ ...dish, note: [facts.get(baseName(dish.name)), `${fmtPrice(total)} with delivery`].filter(Boolean).join('. ') }));
+  const kind = easy.gentle ? 'gentle on the stomach' : 'light';
+  if (!fresh.length) ctx.say(hi(ctx) ? 'Aas-paas halke mein bas yahi hai. Inme se kaunsa chahiye?' : `That's everything ${kind} near you right now. Would you like one of these?`);
+  else ctx.say(hi(ctx) ? `Delivery ke saath ${fmtPrice(p.maxTotal!)} mein kuch halka nahi mila. Sabse kareeb yeh hain. Kaunsa chahiye?`
+    : `Nothing ${kind} comes under ${fmtPrice(p.maxTotal!)} with delivery. These are the closest. Which one would you like?`);
+  Object.assign(ctx.state, { offered: cards, offeredQty: p.quantity ?? 1, offeredByModel: undefined, picked: undefined, awaiting: 'clarify' });
+  ctx.state.asked = { question: '', choices: cards.map((d) => ({ label: baseName(d.name), dish_id: d.id, about: `${baseName(d.name)} ${facts.get(baseName(d.name)) ?? ''}` })), shown: [...shown, ...cards.map((d) => baseName(d.name))] };
+  ctx.dishes(cards);
+  ctx.options(cards.map((d) => baseName(d.name)));
+}
+
 /** For "nobody makes that" answers: a meal, not a dessert, when there is one. */
 const mains = (c: Cand[]) => { const m = c.filter((d) => d.cuisine !== 'Desserts'); return m.length ? m : c; };
 function dedupe(c: Cand[]) { const seen = new Set<string>(); return c.sort((a, b) => b.rating - a.rating).filter((d) => { const k = d.name.replace(/\s*\(.*\)$/, ''); if (seen.has(k)) return false; seen.add(k); return true; }); }
@@ -246,6 +286,10 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
     return;
   }
 
+  const easy = await easyFood(ctx, p);
+  if (easy?.all.length && !easy.fits.length) return offerClosest(ctx, p, easy);
+  if (easy?.gentle && easy.fits.length) { ctx.say(hi(ctx) ? 'Yeh halke aur aaram dene wale hain:' : 'These are soft and easy on the stomach:'); offer(ctx, dedupe(easy.fits.map((x) => ({ ...x.dish, score: 0, restaurant_rating: 0 }))).slice(0, 3), qty); return; }
+
   // Asking for a dish that is itself an allergen or breaks the diet ("egg fried rice" with an egg allergy): refuse and offer safe options,
   // even when no restaurant nearby serves it.
   const blocked = blockedAsk(user, exclude, p);
@@ -366,7 +410,7 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
   if (!best) { askClarify(ctx, 'I found places but no single dish that fits. Want me to relax a filter?', ['Remove the time limit', 'Something else']); return; }
   // Several different dishes fit and nothing narrows it down: let them choose instead of guessing.
   const distinct = cands.filter((c, i) => cands.findIndex((x) => baseName(x.name) === baseName(c.name)) === i);
-  const settled = p.maxTotal || p.maxEta || (p.light && p.meal) || ((p.light || p.meal) && (p.jain || p.vegOnly || p.cuisine)) || p.allergens.length || qty > 1 || relaxed || /\b(best|top)\b/i.test(p.raw);
+  const settled = (p.maxTotal && (!p.light || p.meal)) || p.maxEta || (p.light && p.meal) || ((p.light || p.meal) && (p.jain || p.vegOnly || p.cuisine)) || p.allergens.length || qty > 1 || relaxed || /\b(best|top)\b/i.test(p.raw);
   if (distinct.length > 2 && !settled) { ctx.say(hi(ctx) ? 'Yeh alag-alag options hain:' : 'A few different ones that suit you:'); offer(ctx, distinct.slice(0, 3), qty); return; }
   const why = (relaxed ? relaxed + ' ' : '') + `Rated ${best.rating}★${describeFilters(p, user) ? ', and fits' + describeFilters(p, user).slice(1) : ''}.`;
   await addAndPreview(ctx, best, qty, why);
