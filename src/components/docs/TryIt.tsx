@@ -43,7 +43,7 @@ export default function TryIt() {
       Object.assign(known.current, s.learn?.(data));
       setDone((d) => [...d.slice(0, i), { text, ok, args, data, ms }]);
     } catch (e) {
-      setErr((e as Error).message === 'closed' ? 'The sample kitchens are closed right now. They open from 10:00 to 23:00 India time.' : "That call didn't go through. Please try again.");
+      setErr((e as Error).message === 'closed' ? 'No open kitchen has this dish right now. Please try again later.' : "That call didn't go through. Please try again.");
     } finally { setBusy(false); }
   }
   function restart() { key.current = null; known.current = {}; setDone([]); setErr(''); }

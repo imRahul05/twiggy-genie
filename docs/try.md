@@ -8,7 +8,7 @@ description: Order a dosa through the real MCP server, one call at a time. No si
 
 The demo above makes a new test person who is vegetarian, allergic to peanuts, lives in Bengaluru and has a ₹500 budget. Each button makes one real call to `{{BASE}}/mcp`, the same call an assistant would make. Two of the calls are mistakes on purpose, so you can see them refused.
 
-No real food is sent and no money is taken. The sample kitchens are open from 10:00 to 23:00 India time.
+No real food is sent and no money is taken.
 
 ## The same calls in a terminal
 

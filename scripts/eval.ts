@@ -135,4 +135,5 @@ const summary = {
 console.log('\n' + JSON.stringify(summary, null, 2));
 mkdirSync('evals', { recursive: true });
 writeFileSync(`evals/results-${set}-${/nemotron/i.test(provider.model) ? 'nemotron' : provider.name}.json`, JSON.stringify({ summary, results }, null, 2));
-process.exit(0);
+// A failed intent or a broken rule fails the run, so CI catches it.
+process.exit(summary.task_success === summary.intents && !summary.constraint_violations ? 0 : 1);

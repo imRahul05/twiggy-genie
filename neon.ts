@@ -6,9 +6,6 @@ export default defineConfig({
     realtime: true,
   },
   auth: true,
-  functions: {
-    hello: { name: "Hello World", source: "./hello.ts" },
-  },
   buckets: {
     // "private" is the default; use "public_read" for anonymous reads
     uploads: { access: "private" },
