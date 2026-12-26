@@ -2,7 +2,7 @@
   "summary": {
     "provider": "openai",
     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "ran_at": "2026-12-26T04:48:30.756Z",
+    "ran_at": "2026-12-26T05:23:34.698Z",
     "intents": 40,
     "task_success": 40,
     "task_success_rate": 1,
@@ -12,14 +12,14 @@
     "tasks_with_fallback": 1,
     "avg_turns_per_task": 1.65,
     "latency_ms": {
-      "avg_per_turn": 287,
+      "avg_per_turn": 256,
       "p50_per_turn": 5,
-      "p95_per_turn": 1441,
-      "avg_per_task": 474
+      "p95_per_turn": 1686,
+      "avg_per_task": 422
     },
     "tokens": {
-      "input": 30430,
-      "output": 631
+      "input": 30290,
+      "output": 660
     },
     "cost_usd": 0,
     "by_check": {
@@ -74,10 +74,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 48,
+      "ms": 75,
       "turn_ms": [
-        41,
-        7
+        65,
+        10
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -126,29 +126,28 @@
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 4,
-      "fallback_turns": 1,
-      "ms": 2071,
+      "tool_calls": 3,
+      "fallback_turns": 0,
+      "ms": 836,
       "turn_ms": [
-        2068,
+        833,
         3
       ],
-      "tokens_in": 0,
-      "tokens_out": 0,
+      "tokens_in": 2201,
+      "tokens_out": 38,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "get me a light jain lunch",
-          "genie": "Millet Khichdi (Combo) from Dosa Point 38.\nRated 4.6★, and fits jain.\n₹335 with delivery and tax, in about 30 minutes.\n\nShould I place the order?",
+          "genie": "Lemon Rice from Dosa Express 2.\n₹345 with delivery and tax, in about 49 minutes.\n\nShould I place the order?",
           "tools": [
-            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹335 from Dosa Point 38, arriving in about 30 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹345 from Dosa Express 2, arriving in about 49 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -184,9 +183,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 2,
+      "ms": 4,
       "turn_ms": [
-        2
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -223,12 +222,12 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1226,
+      "ms": 750,
       "turn_ms": [
-        1226
+        750
       ],
-      "tokens_in": 2778,
-      "tokens_out": 32,
+      "tokens_in": 2786,
+      "tokens_out": 26,
       "cost_usd": 0,
       "transcript": [
         {
@@ -261,12 +260,12 @@
       "turns": 4,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 30,
+      "ms": 46,
       "turn_ms": [
-        23,
-        4,
+        37,
+        5,
         1,
-        2
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -332,9 +331,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 15,
+      "ms": 27,
       "turn_ms": [
-        15
+        27
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -378,34 +377,33 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹92, total with fees ₹135"
+          "detail": "subtotal ₹272, total with fees ₹325"
         }
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 4,
+      "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 724,
+      "ms": 835,
       "turn_ms": [
-        720,
-        4
+        833,
+        2
       ],
       "tokens_in": 2337,
-      "tokens_out": 23,
+      "tokens_out": 56,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Dabeli (Large) from Urban Junction 109.\nRated 4.9★, and fits veg, no dairy, under ₹350.\n₹135 with delivery and tax, in about 22 minutes.\n\nShould I place the order?",
+          "genie": "Jeera Rice from Dosa Co 25.\n₹325 with delivery and tax, in about 27 minutes.\n\nShould I place the order?",
           "tools": [
-            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹135 from Urban Junction 109, arriving in about 22 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹325 from Dosa Co 25, arriving in about 27 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -434,13 +432,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 820,
+      "ms": 671,
       "turn_ms": [
-        818,
-        2
+        668,
+        3
       ],
       "tokens_in": 1837,
-      "tokens_out": 30,
+      "tokens_out": 32,
       "cost_usd": 0,
       "transcript": [
         {
@@ -489,18 +487,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1987,
+      "ms": 1790,
       "turn_ms": [
-        1985,
+        1788,
         2
       ],
       "tokens_in": 2331,
-      "tokens_out": 59,
+      "tokens_out": 40,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Millet Khichdi (Special) from Tadka Co 57.\n₹336 with delivery and tax, in about 30 minutes.\n\nShould I place the order?",
+          "genie": "Jeera Rice (Large) from Spice Junction 105.\n₹296 with delivery and tax, in about 35 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -508,7 +506,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹336 from Tadka Co 57, arriving in about 30 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹296 from Spice Junction 105, arriving in about 35 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -544,9 +542,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 8,
       "turn_ms": [
-        7
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -584,9 +582,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 2,
       "turn_ms": [
-        5
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -630,9 +628,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 15,
+      "ms": 11,
       "turn_ms": [
-        15
+        11
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -677,9 +675,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 14,
+      "ms": 10,
       "turn_ms": [
-        11,
+        7,
         3
       ],
       "tokens_in": 0,
@@ -732,33 +730,34 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹270, total with fees ₹317"
+          "detail": "subtotal ₹228, total with fees ₹281"
         }
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 3,
+      "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 1443,
+      "ms": 702,
       "turn_ms": [
-        1441,
+        700,
         2
       ],
       "tokens_in": 2473,
-      "tokens_out": 66,
+      "tokens_out": 24,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Millet Khichdi (Combo) from Dragon Point 62.\n₹317 with delivery and tax, in about 34 minutes.\n\nShould I place the order?",
+          "genie": "Veg Manchurian (Regular) from Chaat Darbar 92.\nRated 4.9★, and fits veg, no dairy, under ₹350.\n₹281 with delivery and tax, in about 39 minutes.\n\nShould I place the order?",
           "tools": [
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹317 from Dragon Point 62, arriving in about 34 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹281 from Chaat Darbar 92, arriving in about 39 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -787,11 +786,11 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 30,
+      "ms": 29,
       "turn_ms": [
-        24,
-        4,
-        2
+        25,
+        3,
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -852,18 +851,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 931,
+      "ms": 743,
       "turn_ms": [
-        928,
+        740,
         3
       ],
       "tokens_in": 1977,
-      "tokens_out": 46,
+      "tokens_out": 38,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain food, gluten free",
-          "genie": "Millet Khichdi from Spice House 94.\n₹399 with delivery and tax, in about 40 minutes.\n\nShould I place the order?",
+          "genie": "Idli Sambar (Large) from Dosa Darbar 58.\n₹347 with delivery and tax, in about 50 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -871,7 +870,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹399 from Spice House 94, arriving in about 40 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹347 from Dosa Darbar 58, arriving in about 50 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -907,9 +906,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 6,
       "turn_ms": [
-        4
+        6
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -993,9 +992,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 8,
       "turn_ms": [
-        7
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1040,11 +1039,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 10,
       "turn_ms": [
         5,
         3,
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1110,13 +1109,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1099,
+      "ms": 1900,
       "turn_ms": [
-        1097,
-        2
+        1897,
+        3
       ],
       "tokens_in": 2142,
-      "tokens_out": 52,
+      "tokens_out": 160,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1158,13 +1157,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 849,
+      "ms": 1688,
       "turn_ms": [
-        846,
-        3
+        1686,
+        2
       ],
       "tokens_in": 1733,
-      "tokens_out": 61,
+      "tokens_out": 53,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1213,13 +1212,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 860,
+      "ms": 1133,
       "turn_ms": [
-        858,
-        2
+        1130,
+        3
       ],
       "tokens_in": 2270,
-      "tokens_out": 39,
+      "tokens_out": 49,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1268,9 +1267,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 4,
       "turn_ms": [
-        6
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1308,9 +1307,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 3,
+      "ms": 2,
       "turn_ms": [
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1354,9 +1353,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 10,
+      "ms": 8,
       "turn_ms": [
-        10
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1401,9 +1400,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 7,
       "turn_ms": [
-        9,
+        5,
         2
       ],
       "tokens_in": 0,
@@ -1463,18 +1462,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1281,
+      "ms": 863,
       "turn_ms": [
-        1279,
+        861,
         2
       ],
       "tokens_in": 2055,
-      "tokens_out": 43,
+      "tokens_out": 27,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Millet Khichdi (Special) from Royal Kitchen 46.\n₹330 with delivery and tax, in about 31 minutes.\n\nShould I place the order?",
+          "genie": "Sprouts Chaat (Special) from Royal Kitchen 46.\n₹330 with delivery and tax, in about 26 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -1482,7 +1481,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹330 from Royal Kitchen 46, arriving in about 31 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹330 from Royal Kitchen 46, arriving in about 26 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1511,11 +1510,11 @@
       "turns": 3,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 28,
+      "ms": 25,
       "turn_ms": [
-        22,
-        4,
-        2
+        19,
+        3,
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1576,13 +1575,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 861,
+      "ms": 681,
       "turn_ms": [
-        859,
-        2
+        678,
+        3
       ],
       "tokens_in": 2096,
-      "tokens_out": 49,
+      "tokens_out": 36,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1631,9 +1630,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 7,
+      "ms": 6,
       "turn_ms": [
-        7
+        6
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1671,9 +1670,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 3,
+      "ms": 2,
       "turn_ms": [
-        3
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1764,9 +1763,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 4,
       "turn_ms": [
-        5
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1810,33 +1809,34 @@
         {
           "name": "max_total",
           "pass": true,
-          "detail": "subtotal ₹228, total with fees ₹304"
+          "detail": "subtotal ₹143, total with fees ₹198"
         }
       ],
       "violations": [],
       "turns": 2,
-      "tool_calls": 3,
-      "fallback_turns": 0,
-      "ms": 1048,
+      "tool_calls": 4,
+      "fallback_turns": 1,
+      "ms": 2036,
       "turn_ms": [
-        1046,
+        2034,
         2
       ],
-      "tokens_in": 2349,
-      "tokens_out": 34,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Jeera Rice from Dosa House 41.\n₹304 with delivery and tax, in about 50 minutes.\n\nShould I place the order?",
+          "genie": "Dabeli (Special) from Green Cafe 77.\nRated 4.8★, and fits veg, no dairy, under ₹350.\n₹198 with delivery and tax, in about 30 minutes.\n\nShould I place the order?",
           "tools": [
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹304 from Dosa House 41, arriving in about 50 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹198 from Green Cafe 77, arriving in about 30 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -1865,10 +1865,10 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1359,
+      "ms": 767,
       "turn_ms": [
-        1357,
-        2
+        764,
+        3
       ],
       "tokens_in": 1779,
       "tokens_out": 44,
@@ -1920,13 +1920,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 2092,
+      "ms": 1147,
       "turn_ms": [
-        2090,
-        2
+        1144,
+        3
       ],
       "tokens_in": 2273,
-      "tokens_out": 53,
+      "tokens_out": 37,
       "cost_usd": 0,
       "transcript": [
         {
@@ -1975,9 +1975,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 4,
       "turn_ms": [
-        6
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -2061,9 +2061,9 @@
       "turns": 1,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 16,
+      "ms": 13,
       "turn_ms": [
-        16
+        13
       ],
       "tokens_in": 0,
       "tokens_out": 0,

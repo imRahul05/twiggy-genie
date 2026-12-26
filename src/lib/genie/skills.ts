@@ -33,4 +33,7 @@ export function loadSkills(dir = path.join(process.cwd(), 'skills')): Promise<Sk
 const DISH_SKILL = 'know-the-dishes';
 export const dishFacts = (skills: Skill[]) => new Map([...(skills.find((s) => s.name === DISH_SKILL)?.body ?? '').matchAll(/^- ([^:\n]+): (.+)$/gm)].map((m) => [m[1].trim(), m[2].trim()]));
 
+/** Rich, fried or filling dishes, from the "Heavy:" line of the same skill. Code keeps them away from anyone who asked for something light. */
+export const heavyDishes = (skills: Skill[]) => new Set((/^Heavy: (.+)$/m.exec(skills.find((s) => s.name === DISH_SKILL)?.body ?? '')?.[1] ?? '').split(',').map((x) => x.trim()).filter(Boolean));
+
 export const skillsPrompt = (skills: Skill[]) => skills.filter((s) => s.name !== DISH_SKILL).map((s) => `<skill name="${s.name}">\n${s.description}\n\n${s.body}\n</skill>`).join('\n');

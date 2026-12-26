@@ -7,7 +7,7 @@ import { catalogue, dishesNear, viewCart, HIGH_VALUE_LIMIT } from '../commerce';
 import type { DishCard } from './types';
 import { isCompound } from './quick';
 import { z } from 'zod';
-import { dishFacts, loadSkills, skillsPrompt, type Skill } from './skills';
+import { dishFacts, heavyDishes, loadSkills, skillsPrompt, type Skill } from './skills';
 import { avoids, baseName, likes, Taste, tasteLine, tasteOf } from './taste';
 import { isYes, likeUnsold, parse } from './nlu';
 import { dishVocab, rulesPlanner, sayBill, showPreview, timeSuggestions, wholeBill } from './rules';
@@ -114,16 +114,24 @@ export async function llmPlanner(ctx: TurnCtx, p: Provider) {
     const within = ctx.near.filter((d) => wholeBill(d.price * (q.quantity ?? 1), km.get(d.restaurant_id) ?? 5) <= q.maxTotal!);
     if (within.length) ctx.near = within;
   }
-  // A light bite or a lunch is a meal first, unless they want something sweet.
-  if ((q.light || q.meal) && !q.cuisine && !q.dishWords.length) {
-    const food = ctx.near.filter((d) => d.cuisine !== 'Desserts' && (!q.light || d.spice_level <= 2));
-    if (new Set(food.map((d) => baseName(d.name))).size > 2) ctx.near = food;
+  // Light food, or food for someone unwell: the heavy dishes aren't on the menu the model gets, so it can't suggest one. "Something else" keeps the wish.
+  const more = MORE.test(ctx.msg);
+  const wish = more ? historyLines(ctx).findLast((m) => m.role === 'user' && !MORE.test(m.text))?.text ?? '' : ctx.msg;
+  const light = q.light || UNWELL.test(wish) || (more && !!parse(wish, await dishVocab()).light);
+  if (light && !q.dishWords.length) {
+    const heavy = heavyDishes(skills);
+    const easy = ctx.near.filter((d) => !heavy.has(baseName(d.name)) && d.spice_level <= 2);
+    if (easy.length) ctx.near = easy;
   }
   // Keep the menu to the food they named. A small model given everything offers a dosa to someone who wants a sweet.
   const before = ctx.state.asked;
-  const more = MORE.test(ctx.msg);
   const named = { words: q.dishWords, cuisine: q.cuisine };
-  const topic = named.words.length || named.cuisine ? named : before?.topic && (more || ctx.msg.split(/\s+/).length <= 3) ? before.topic : named;
+  const topic = named.words.length || named.cuisine ? named : before?.topic && (more || (ctx.msg.split(/\s+/).length <= 3 && !q.meal && !UNWELL.test(ctx.msg))) ? before.topic : named;
+  // A light bite or a lunch is a meal first, unless they want something sweet.
+  if ((light || q.meal) && !topic.cuisine && !topic.words.length) {
+    const food = ctx.near.filter((d) => d.cuisine !== 'Desserts');
+    if (new Set(food.map((d) => baseName(d.name))).size > 2) ctx.near = food;
+  }
   const about = (d: DishCard) => topic.words.some((w) => d.name.toLowerCase().includes(w)) || (!topic.words.length && !!topic.cuisine && d.cuisine === topic.cuisine);
   const editing = !!(q.swapFrom || q.swapTo || q.remove || q.makeIt || q.addMore || q.restaurant);
   if (!editing && (topic.words.length || topic.cuisine)) {
@@ -251,7 +259,7 @@ async function fastReply(ctx: TurnCtx, p: Provider, signal: AbortSignal, system:
 /** Good dishes of different kinds, for a question that came without any. */
 function differentKinds(ctx: TurnCtx) {
   const kinds = new Map<string, DishCard>();
-  const gentle = /\b(unwell|sick|ill|fever|stomach|tummy|acidity|tabiyat|not (feeling )?(so )?(well|good))\b/i.test(ctx.msg);
+  const gentle = UNWELL.test(ctx.msg);
   for (const d of (ctx.near ?? []).filter((x) => !gentle || x.spice_level <= 1).sort((a, b) => b.rating - a.rating)) {
     const kind = ctx.topic?.cuisine ? baseName(d.name) : d.cuisine ?? '';
     if (!kinds.has(kind) && ![...kinds.values()].some((x) => baseName(x.name) === baseName(d.name))) kinds.set(kind, d);
@@ -346,6 +354,7 @@ function settled(ctx: TurnCtx) {
   return exact || hints > 1 || !!(q.maxTotal || q.maxEta || q.servesTwo || q.allergens.length || (q.quantity ?? 1) > 1) || /\b(best|top|quick|fast|asap|hurry|urgent|jaldi)\b/i.test(ctx.msg);
 }
 
+const UNWELL = /\b(unwell|sick|ill|fever|stomach|tummy|acidity|tabiyat|not (feeling )?(so )?(well|good))\b/i;
 const MORE = /\b(something else|anything else|other options?|more options?|show more|what else|kuch aur|aur dikhao)\b/i;
 /** After this many questions in a row Genie is told to pick something: nobody wants an interview before dinner. */
 const MAX_ASKS = 2;

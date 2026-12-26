@@ -16,7 +16,7 @@ import { answerTo, loadSession, runTurn } from '../src/lib/genie/engine';
 import { baseName } from '../src/lib/genie/taste';
 import { onlyLimits } from '../src/lib/genie/quick';
 import { asQuestion } from '../src/lib/genie/llm';
-import { dishFacts, loadSkills, parseSkill } from '../src/lib/genie/skills';
+import { dishFacts, heavyDishes, loadSkills, parseSkill } from '../src/lib/genie/skills';
 import { composeUi } from '../src/lib/genie/ui';
 import { createParser } from '@openuidev/react-lang';
 import { twiggyLibrary } from '../src/components/genie/library';
@@ -512,6 +512,26 @@ describe('Genie answers fast and shows exactly what it means', () => {
       vi.stubGlobal('fetch', vi.fn(async () => streamed(`ASK What kind?\n${a} | yes | Soft paneer discs\n`)));
       await turn(u, 'sweet'); await turn(u, 'something spicy under 250'); expect((await turn(u, 'yes')).ev.some((e) => e.t === 'order')).toBe(true);
       const r = await turn(u, 'paneer'); expect(r.ev.some((e) => e.t === 'preview')).toBe(false); expect((await C.viewCart(u)).items).toEqual([]);
+    });
+    it('never offers a heavy dish as light food, whatever the model says', async () => {
+      const heavy = heavyDishes(await loadSkills()); const facts = dishFacts(await loadSkills());
+      expect(heavy.size).toBeGreaterThan(20); for (const h of heavy) expect(facts.has(h), h).toBe(true);
+      const isHeavy = (d: any) => heavy.has(baseName(d.name));
+      for (const m of ['something light', 'not feeling well', 'halka khana chahiye']) {
+        const u = await person('nonveg'); const [bad, good] = [await idOf(u, 'Chole Bhature'), await idOf(u, 'Idli Sambar')];
+        const f = vi.fn(async () => streamed(`ASK What kind?\n${bad} | yes | Light and fluffy\n${good} | yes | Soft and steamed\n`)); vi.stubEnv('LLM_API_KEY', 'test'); vi.stubGlobal('fetch', f);
+        expect(cards(await turn(u, m)).some(isHeavy), m).toBe(false); expect(promptOf(f, 0).messages[0].content, m).not.toContain('Chole Bhature');
+        expect(cards(await turn(u, 'something else')).some(isHeavy), `${m}, then something else`).toBe(false);
+      }
+      const w = await person('veg'); const [g, k] = [await idOf(w, 'Rasmalai'), await idOf(w, 'Idli Sambar')];
+      vi.stubGlobal('fetch', vi.fn(async () => streamed(`ASK What kind?\n${g} | yes | Chilled and milky\n${k} | yes | Soft and steamed\n`)));
+      await turn(w, 'sweet'); expect(cards(await turn(w, 'not feeling well')).map((d) => d.id)).toEqual([k]);
+      vi.stubEnv('LLM_API_KEY', '');
+      for (const city of ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune']) {
+        const u = (await createEvalUser({ diet: 'veg', allergens: [], city })).user; const ev: any[] = [];
+        await runTurn(u, 'a light dinner', (e) => ev.push(e), { provider: 'rules' });
+        expect([...(await C.viewCart(u)).items, ...cards({ ev } as any)].filter(isHeavy), city).toEqual([]);
+      }
     });
     it('still offers dishes when the model is stuck on a loose wish', async () => {
       vi.stubEnv('LLM_API_KEY', 'test'); vi.stubEnv('LLM_HEDGE_MS', '20'); vi.stubEnv('LLM_SILENT_MS', '60'); vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));

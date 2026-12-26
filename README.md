@@ -24,7 +24,7 @@ Optional `.env.local` (see `.env.example`):
 | `LLM_BASE_URL`, `LLM_API_KEY` | Any other OpenAI-compatible endpoint, such as Groq or OpenRouter. |
 | `GEMINI_API_KEY`, `GENIE_MODEL` | Gemini instead (default `gemini-3.5-flash-lite`). |
 | `GENIE_PROVIDER` | Force `nemotron`, `gemini` or `rules`. |
-| `LLM_TURN_MS` | How long the model gets per turn before the offline planner takes over (default 8000). |
+| `LLM_TURN_MS` | How long the model gets per turn before the offline planner takes over (default 6000). |
 | `SIM_SPEED` | Simulated minutes per real minute for the order lifecycle (default 30). |
 | `ENFORCE_HOURS` | `1` also enforces `open_hours` (IST). Default: `is_open` decides. |
 
@@ -37,7 +37,7 @@ Genie's judgment lives in short markdown files, not in code: `skills/<name>/SKIL
 - `understand-the-craving`: what "sweet", "something with chai" or "not feeling well" could mean, and when it is clear enough to act.
 - `ask-a-follow-up`: one short question with 2 to 4 truly different choices. The model writes the question and the choices with the `ask_user` tool. "Sweet" might get chilled and creamy, soft and syrupy, dry and crunchy.
 - `make-it-personal`: past orders and time of day.
-- `know-the-dishes`: one line on what each dish is really like. The cards show this line, so the model can't call a custard "dry". New dishes work without a line; the model describes them.
+- `know-the-dishes`: one line on what each dish is really like, and which dishes are heavy. Code never offers those as light food: the model once suggested Chole Bhature for "something light", because nothing it was given said the dish is heavy. The cards show this line, so the model can't call a custard "dry". New dishes work without a line; the model describes them.
 - `be-honest-about-the-menu`: say when nobody sells it or it isn't safe, then offer the closest.
 
 What stays in code, because a prompt can be talked out of a rule:
@@ -119,13 +119,13 @@ npx tsx scripts/eval.ts --provider nemotron --pause 5   # real model (needs NVID
 
 | Engine | Set | Task success | Constraint violations | Avg tool calls | Latency per turn (avg / p95) | Cost |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 4 ms / 9 ms | $0 |
-| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 5 ms / 11 ms | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.7 | 0.3 s / 1.4 s | $0 |
-| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 2.6 | 0.4 s / 1.4 s | $0 |
+| Offline planner | 40 dataset intents | **40/40** | 0 | 3.0 | 5 ms / 12 ms | $0 |
+| Offline planner | 20 held-out intents | **20/20** | 0 | 3.0 | 8 ms / 21 ms | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 40 dataset intents | **40/40** | 0 | 2.7 | 0.3 s / 1.7 s | $0 |
+| Nemotron 3.5 Lightning 30B + code paths | 20 held-out intents | **20/20** | 0 | 2.6 | 0.5 s / 2.1 s | $0 |
 
 Honest notes:
-- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 26 of the 40 dataset tasks and 8 of the 20 held-out tasks never called the model. It failed or timed out in 1 and 1 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes 1.1 s and 1.0 s at the median on the two sets and 2.1 s and 2.0 s at p95 (medians were 4.0 s and 2.9 s before answers were streamed in short lines; one small run each, so partly luck). When NVIDIA's free endpoint stays silent for 2 s, the offline planner answers instead. Run on 26 Dec.
+- **The Nemotron rows are the whole product, not the model alone.** Clear requests are answered by code, so 26 of the 40 dataset tasks and 9 of the 20 held-out tasks never called the model. It failed or timed out in 1 and 2 others, which the offline planner finished. The median turn takes milliseconds for the same reason; a turn that waits for the model takes 0.8 s and 1.0 s at the median on the two sets and 2.0 s and 3.0 s at p95 (medians were 4.0 s and 2.9 s before answers were streamed in short lines; one small run each, so partly luck). When NVIDIA's free endpoint stays silent for 2 s, the offline planner answers instead. Run on 26 Dec.
 - **How it got here:** the first Nemotron run scored 18/40 (empty replies, rate limits, weak answers). Finishing failed turns with the offline planner took it to 33/40 and 14/20 at 7.1 s a turn. Moving clear requests into code, searching before the first model call and writing the bill in code gave 38/40 and 18/20. A hardcoded table of what every dish is like gave 40/40 and 20/20, but it only knew what I had typed in. Replacing it with skills and `ask_user` first dropped the score to 19/40 and 11/20, because the model asked about everything. Acting when the request already settles it, and explaining instead of swapping when a food isn't safe, gave the numbers above.
 - **Read 40/40 with care.** It is one run, and I fixed failures from earlier runs of both sets, so the held-out set is no longer unseen. New phrasing will still find gaps. Along the way the model once recommended a chicken roll to a vegetarian in a manual test; the evals never caught that, a check in code and a test now do.
 - The 40 dataset intents are only 10 distinct requests repeated across cities, and the offline planner was tuned on them, so 40/40 says little on its own. The held-out set was written afterwards. Its first run scored 16/20: two were my own wrong labels (8 × Dal Makhani is ₹1,587, not over ₹2,000; a refusal shouldn't need a cart for `diet_ok`), and two were a real bug (Hinglish previews didn't end on a question, so the user had nothing clear to answer). Those were fixed, then 20/20.
@@ -135,7 +135,7 @@ Honest notes:
 
 ## Tests
 
-`npm test` runs 73 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
+`npm test` runs 74 unit tests (Vitest, in-memory Postgres): diet and allergen rules, search never returning unsafe dishes, closed restaurants, injection stripping on all 8 injected restaurants, the full confirmation flow (missing, fake, other user, cart changed, expired, reused), the ₹2,000 and budget acks, ETA, the status simulator, yes/no and Hinglish parsing, Genie never ordering in the turn that shows the preview, and what happens when the model fails (rate limit, timeout, empty answer, no repeated cart change or cancellation), quick answers without the model, tapped dishes, invented prices, false order claims, unsafe suggestions from the model, skill files, the model's own follow-up questions, past orders, and cards that OpenUI parses back without errors.
 
 ## Deploy (free)
 
@@ -189,6 +189,7 @@ Without `DATABASE_URL` on Vercel, the app falls back to an in-memory database th
 - 25 Dec, Claude Code: tested the app as a customer in a browser, rebuilt the chat, orders and profile screens around that, added OpenUI cards, and moved clear requests from the model into code. Browser checks caught problems the evals missed: an invented price, a false "Order confirmed!", "biryani" matching a restaurant called Biryani Express, and "within 30 minutes" read as ₹30.
 - 25 Dec, Claude Code: taught Genie the kinds of food and past orders. Trying it on the real model showed that a dish list in the prompt made the model suggest food without searching, including a chicken roll to a vegetarian. The list now holds only safe dishes, and code checks every dish a reply names.
 - 26 Dec, Claude Code: replaced the food table with skill files and a follow-up question tool. A small model stretches (it offered a dosa as a sweet), so it now has to say whether each choice honestly fits, and code drops the ones that don't.
+- 26 Dec, Claude Code: timed the live site and found the model, not speech, was slow. Replies are now short streamed lines, a stuck model is replaced after 2 s, and clear requests skip it. Testing the deployed site after each change caught what the evals missed: a late "yes" ordering an old bill, a ₹295 bill for "under 250", and a heavy dish offered as light.
 
 ## Walkthrough answers
 

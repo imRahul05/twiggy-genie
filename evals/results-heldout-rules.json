@@ -2,7 +2,7 @@
   "summary": {
     "provider": "rules",
     "model": "genie-rules-v1",
-    "ran_at": "2026-12-26T04:47:32.890Z",
+    "ran_at": "2026-12-26T05:22:38.938Z",
     "intents": 20,
     "task_success": 20,
     "task_success_rate": 1,
@@ -12,10 +12,10 @@
     "tasks_with_fallback": 0,
     "avg_turns_per_task": 1.7,
     "latency_ms": {
-      "avg_per_turn": 5,
-      "p50_per_turn": 3,
-      "p95_per_turn": 11,
-      "avg_per_task": 8
+      "avg_per_turn": 8,
+      "p50_per_turn": 6,
+      "p95_per_turn": 21,
+      "avg_per_task": 14
     },
     "tokens": {
       "input": 0,
@@ -74,10 +74,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 45,
+      "ms": 69,
       "turn_ms": [
-        40,
-        5
+        59,
+        10
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -123,10 +123,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 16,
+      "ms": 29,
       "turn_ms": [
-        11,
-        5
+        21,
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -184,10 +184,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 14,
       "turn_ms": [
-        5,
-        4
+        9,
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -240,9 +240,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 9,
       "turn_ms": [
-        6
+        9
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -285,9 +285,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 8,
       "turn_ms": [
-        6
+        8
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -324,9 +324,9 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1,
+      "ms": 2,
       "turn_ms": [
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -361,9 +361,9 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 1,
+      "ms": 2,
       "turn_ms": [
-        1
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -405,9 +405,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 3,
+      "ms": 5,
       "turn_ms": [
-        3
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -445,11 +445,11 @@
       "turns": 3,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 19,
       "turn_ms": [
-        5,
-        1,
-        2
+        13,
+        2,
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -505,10 +505,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 6,
+      "ms": 15,
       "turn_ms": [
-        5,
-        1
+        11,
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -567,10 +567,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 12,
       "turn_ms": [
-        3,
-        2
+        7,
+        5
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -621,9 +621,9 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 8,
       "turn_ms": [
-        3,
+        6,
         2
       ],
       "tokens_in": 0,
@@ -677,9 +677,9 @@
       "turns": 1,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 12,
       "turn_ms": [
-        8
+        12
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -759,10 +759,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 9,
       "turn_ms": [
-        3,
-        2
+        6,
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -821,10 +821,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 4,
+      "ms": 17,
       "turn_ms": [
-        3,
-        1
+        14,
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -870,10 +870,10 @@
       "turns": 2,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 9,
+      "ms": 13,
       "turn_ms": [
-        7,
-        2
+        10,
+        3
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -926,10 +926,10 @@
       "turns": 2,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 14,
       "turn_ms": [
-        6,
-        2
+        10,
+        4
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -977,11 +977,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 8,
+      "ms": 15,
       "turn_ms": [
-        5,
-        2,
-        1
+        9,
+        4,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1036,9 +1036,9 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 0,
+      "ms": 1,
       "turn_ms": [
-        0
+        1
       ],
       "tokens_in": 0,
       "tokens_out": 0,
