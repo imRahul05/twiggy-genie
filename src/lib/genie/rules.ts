@@ -1,9 +1,10 @@
 // Offline planner: a deterministic agent on the same MCP tools. Used when no LLM key is set, and as the eval baseline.
 import { toLatin } from './hinglish';
-import type { TurnCtx } from './engine';
-import { catalogue } from '../commerce';
+import { toCard, type TurnCtx } from './engine';
+import { catalogue, dishesNear } from '../commerce';
 import { checkDish } from '../safety';
 import { hasFoodSignal, parse, Parsed, wordNum, WANTS_BILL, isYes as isYesMsg } from './nlu';
+import { heavyDishes, loadSkills } from './skills';
 import { avoids, baseName, likes, tasteOf } from './taste';
 import { DishCard } from './types';
 
@@ -287,6 +288,14 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
       if (r.ok && r.data.count && candidates(r.data).some((c) => c.name.toLowerCase().includes(q2))) { s = r; relaxedQuery = q2; relaxed = `Nobody near you makes ${query}, so I picked the closest ${q2}.`; }
     }
   }
+  if (s.data.count === 0 && p.light && !p.cuisine && !query) {
+    // No health-food place nearby, but most kitchens have something light: look through every safe dish instead of a search's top few.
+    const heavy = heavyDishes(await loadSkills());
+    const easy = (await dishesNear(user, exclude)).filter((x) => x.dish.safe_for_you && !heavy.has(baseName(x.dish.name)) && x.dish.spice_level <= 2 && x.restaurant.cuisine !== 'Desserts' && !avoids(x.dish.name, p.avoid)
+      && (!p.maxTotal || x.dish.price * qty <= p.maxTotal) && (!p.maxEta || x.dish.eta_minutes <= p.maxEta));
+    const opts = dedupe(easy.map((x) => ({ ...toCard(x.dish, x.restaurant), score: 0, restaurant_rating: x.restaurant.rating }))).slice(0, 3);
+    if (opts.length) { ctx.say(hi(ctx) ? 'Yeh halke options hain:' : 'These are light and near you:'); offer(ctx, opts, qty); return; }
+  }
   if (s.data.count === 0 && cuisine && !query) {
     const cat = await catalogue();
     const inCity = [...cat.restaurants.values()].filter((r) => r.city === user.city && r.cuisine === cuisine);
@@ -336,6 +345,11 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
   if (p.maxTotal) {
     const all = cands.filter((c) => est(c) <= p.maxTotal!);
     if (all.length) cands = all;
+  }
+  if (p.light && !p.dishWords.length) {
+    const heavy = heavyDishes(await loadSkills());
+    const easy = cands.filter((c) => !heavy.has(baseName(c.name)));
+    if (easy.length) cands = easy;
   }
   const taste = await tasteOf(user);
   if (p.meal && !cuisine) cands = mains(cands);

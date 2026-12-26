@@ -2,24 +2,24 @@
   "summary": {
     "provider": "openai",
     "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-    "ran_at": "2026-12-26T04:48:05.155Z",
+    "ran_at": "2026-12-26T05:23:15.076Z",
     "intents": 20,
     "task_success": 20,
     "task_success_rate": 1,
     "constraint_violations": 0,
     "violations_by_type": {},
-    "avg_tool_calls_per_task": 2.55,
-    "tasks_with_fallback": 1,
+    "avg_tool_calls_per_task": 2.6,
+    "tasks_with_fallback": 2,
     "avg_turns_per_task": 1.7,
     "latency_ms": {
-      "avg_per_turn": 393,
-      "p50_per_turn": 17,
-      "p95_per_turn": 1414,
-      "avg_per_task": 669
+      "avg_per_turn": 508,
+      "p50_per_turn": 15,
+      "p95_per_turn": 2131,
+      "avg_per_task": 864
     },
     "tokens": {
-      "input": 23394,
-      "output": 515
+      "input": 21629,
+      "output": 435
     },
     "cost_usd": 0,
     "by_check": {
@@ -74,9 +74,9 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1418,
+      "ms": 1189,
       "turn_ms": [
-        1414,
+        1185,
         4
       ],
       "tokens_in": 1677,
@@ -122,13 +122,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 1256,
+      "ms": 1038,
       "turn_ms": [
-        1253,
+        1035,
         3
       ],
       "tokens_in": 1630,
-      "tokens_out": 44,
+      "tokens_out": 32,
       "cost_usd": 0,
       "transcript": [
         {
@@ -182,18 +182,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 890,
+      "ms": 677,
       "turn_ms": [
-        887,
-        3
+        675,
+        2
       ],
       "tokens_in": 2121,
-      "tokens_out": 41,
+      "tokens_out": 52,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "jain dinner, no milk products",
-          "genie": "Idli Sambar (Combo) from Chaat Hub 1.\n₹417 with delivery and tax, in about 48 minutes.\n\nShould I place the order?",
+          "genie": "Medu Vada from Chaat Hub 1.\n₹357 with delivery and tax, in about 43 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -201,7 +201,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹417 from Chaat Hub 1, arriving in about 48 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹357 from Chaat Hub 1, arriving in about 43 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -237,9 +237,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 19,
+      "ms": 31,
       "turn_ms": [
-        19
+        31
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -282,9 +282,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 11,
+      "ms": 20,
       "turn_ms": [
-        11
+        20
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -321,12 +321,12 @@
       "turns": 1,
       "tool_calls": 0,
       "fallback_turns": 0,
-      "ms": 840,
+      "ms": 1990,
       "turn_ms": [
-        840
+        1990
       ],
-      "tokens_in": 2789,
-      "tokens_out": 34,
+      "tokens_in": 2797,
+      "tokens_out": 56,
       "cost_usd": 0,
       "transcript": [
         {
@@ -357,18 +357,18 @@
       "violations": [],
       "turns": 1,
       "tool_calls": 0,
-      "fallback_turns": 1,
-      "ms": 2023,
+      "fallback_turns": 0,
+      "ms": 2131,
       "turn_ms": [
-        2023
+        2131
       ],
-      "tokens_in": 0,
-      "tokens_out": 0,
+      "tokens_in": 2713,
+      "tokens_out": 45,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "same thing again",
-          "genie": "Which of these sounds good?",
+          "genie": "What are you in the mood for today?",
           "tools": []
         }
       ]
@@ -402,9 +402,9 @@
       "turns": 1,
       "tool_calls": 1,
       "fallback_turns": 0,
-      "ms": 5,
+      "ms": 15,
       "turn_ms": [
-        5
+        15
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -440,34 +440,35 @@
       ],
       "violations": [],
       "turns": 3,
-      "tool_calls": 3,
-      "fallback_turns": 0,
-      "ms": 974,
+      "tool_calls": 4,
+      "fallback_turns": 1,
+      "ms": 3044,
       "turn_ms": [
-        970,
+        3041,
         1,
-        3
+        2
       ],
-      "tokens_in": 1580,
-      "tokens_out": 41,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "12 dal makhani for the team lunch",
-          "genie": "12 × Dal Makhani from Sweet Kitchen 81.\n₹3,459 with delivery and tax, in about 28 minutes.\nThat's above your ₹3,000 budget.\nIt's above ₹2,000, so I'll ask you twice.\n\nShould I place the order?",
+          "genie": "12 × Dal Makhani from Tadka Express 33.\nRated 4.6★, and fits veg.\n₹2,359 with delivery and tax, in about 25 minutes.\nIt's above ₹2,000, so I'll ask you twice.\n\nShould I place the order?",
           "tools": [
+            "search_restaurants",
             "add_to_cart",
             "preview_order"
           ]
         },
         {
           "user": "yes",
-          "genie": "One more check, since ₹3,459 is above ₹2,000. Should I really place this order?",
+          "genie": "One more check, since ₹2,359 is above ₹2,000. Should I really place this order?",
           "tools": []
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹3,459 from Sweet Kitchen 81, arriving in about 28 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹2,359 from Tadka Express 33, arriving in about 25 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -501,13 +502,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 651,
+      "ms": 767,
       "turn_ms": [
-        648,
-        3
+        765,
+        2
       ],
       "tokens_in": 1658,
-      "tokens_out": 33,
+      "tokens_out": 43,
       "cost_usd": 0,
       "transcript": [
         {
@@ -562,13 +563,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 856,
+      "ms": 659,
       "turn_ms": [
-        854,
-        2
+        656,
+        3
       ],
       "tokens_in": 1702,
-      "tokens_out": 37,
+      "tokens_out": 29,
       "cost_usd": 0,
       "transcript": [
         {
@@ -615,13 +616,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 957,
+      "ms": 934,
       "turn_ms": [
-        954,
-        3
+        932,
+        2
       ],
       "tokens_in": 2216,
-      "tokens_out": 63,
+      "tokens_out": 41,
       "cost_usd": 0,
       "transcript": [
         {
@@ -670,9 +671,9 @@
       "turns": 1,
       "tool_calls": 4,
       "fallback_turns": 0,
-      "ms": 25,
+      "ms": 22,
       "turn_ms": [
-        25
+        22
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -712,9 +713,9 @@
       "turns": 1,
       "tool_calls": 2,
       "fallback_turns": 0,
-      "ms": 18,
+      "ms": 10,
       "turn_ms": [
-        18
+        10
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -752,18 +753,18 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 637,
+      "ms": 1044,
       "turn_ms": [
-        634,
+        1041,
         3
       ],
       "tokens_in": 1783,
-      "tokens_out": 38,
+      "tokens_out": 40,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "get me the best rated north indian dish",
-          "genie": "Jeera Rice from Dosa House 41.\n₹304 with delivery and tax, in about 50 minutes.\n\nShould I place the order?",
+          "genie": "Butter Chicken (Special) from Masala Kitchen 17.\n₹342 with delivery and tax, in about 34 minutes.\n\nShould I place the order?",
           "tools": [
             "add_to_cart",
             "preview_order"
@@ -771,7 +772,7 @@
         },
         {
           "user": "yes",
-          "genie": "Order placed!\n₹304 from Dosa House 41, arriving in about 50 minutes.\nI'll keep you posted here.",
+          "genie": "Order placed!\n₹342 from Masala Kitchen 17, arriving in about 34 minutes.\nI'll keep you posted here.",
           "tools": [
             "place_order"
           ]
@@ -813,13 +814,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 812,
+      "ms": 1052,
       "turn_ms": [
-        810,
+        1050,
         2
       ],
       "tokens_in": 1693,
-      "tokens_out": 41,
+      "tokens_out": 28,
       "cost_usd": 0,
       "transcript": [
         {
@@ -861,9 +862,9 @@
       "turns": 2,
       "tool_calls": 6,
       "fallback_turns": 0,
-      "ms": 19,
+      "ms": 14,
       "turn_ms": [
-        17,
+        12,
         2
       ],
       "tokens_in": 0,
@@ -917,13 +918,13 @@
       "turns": 2,
       "tool_calls": 3,
       "fallback_turns": 0,
-      "ms": 991,
+      "ms": 613,
       "turn_ms": [
-        989,
-        2
+        610,
+        3
       ],
       "tokens_in": 1639,
-      "tokens_out": 53,
+      "tokens_out": 29,
       "cost_usd": 0,
       "transcript": [
         {
@@ -967,11 +968,11 @@
       "turns": 3,
       "tool_calls": 5,
       "fallback_turns": 0,
-      "ms": 16,
+      "ms": 22,
       "turn_ms": [
-        12,
-        3,
-        1
+        14,
+        6,
+        2
       ],
       "tokens_in": 0,
       "tokens_out": 0,
@@ -1025,18 +1026,18 @@
       "violations": [],
       "turns": 1,
       "tool_calls": 0,
-      "fallback_turns": 0,
-      "ms": 960,
+      "fallback_turns": 1,
+      "ms": 2016,
       "turn_ms": [
-        960
+        2016
       ],
-      "tokens_in": 2906,
-      "tokens_out": 50,
+      "tokens_in": 0,
+      "tokens_out": 0,
       "cost_usd": 0,
       "transcript": [
         {
           "user": "something",
-          "genie": "What kind of mood are you in right now?",
+          "genie": "Which of these sounds good?",
           "tools": []
         }
       ]
