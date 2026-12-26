@@ -75,19 +75,26 @@ export async function showPreview(ctx: TurnCtx, why = '') {
   return true;
 }
 
+/** About what food at this price costs with delivery and tax. */
+export const wholeBill = (food: number, km: number) => Math.round(food * 1.05) + Math.min(60, 20 + Math.round(km * 4)) + 5;
+
 /** The bill in words. Always written here from the priced order, so the numbers can't be wrong. */
 export function sayBill(ctx: TurnCtx, p: any, why = '') {
   const hi = ctx.state.hinglish;
-  const items = p.items.map((i: any) => `${i.quantity} × ${i.name}`).join(', ');
+  const items = p.items.map((i: any) => (i.quantity > 1 || p.items.length > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', ');
+  // One fact a line: easy to scan, and easy to follow when read aloud. The screen leaves out the lines the bill card already shows (shownText in Genie.tsx).
   const lines = [
-    `${why ? why + ' ' : ''}${items} from ${p.restaurant.name}: ${fmtPrice(p.total)} with delivery and tax, in about ${p.eta_minutes} minutes.`,
+    `${items} from ${p.restaurant.name}.`,
+    ...(why ? [why] : []),
+    `${fmtPrice(p.total)} with delivery and tax, in about ${p.eta_minutes} minutes.`,
   ];
   const asked = ctx.parsed.maxTotal;
   if (asked && p.total > asked && p.subtotal <= asked) lines.push(`The food is under ${fmtPrice(asked)}; delivery and tax take it a little over.`);
   if (p.over_budget) lines.push(`That's above your ${fmtPrice(p.budget)} budget.`);
   if (p.needs_second_ok) lines.push(`It's above ${fmtPrice(2000)}, so I'll ask you twice.`);
+  lines.push(''); // the question stands apart
   lines.push(hi ? 'Haan bolein to place kar dunga. Order karoon?' : 'Should I place the order?');
-  ctx.say(lines.join(' '));
+  ctx.say(lines.join('\n'));
   const hot = p.items.some((i: any) => i.spice_level >= 2);
   ctx.options([hi ? 'Haan, order karo' : 'Yes, order it', hot ? 'Make it less spicy' : 'Something else', 'Something cheaper']);
 }
@@ -316,7 +323,7 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
     return;
   }
 
-  const est = (c: Cand) => Math.round(c.price * qty * 1.05) + Math.min(60, 20 + Math.round(((s.data.restaurants.find((r: any) => r.id === c.restaurant_id)?.distance_km) ?? 5) * 4)) + 5;
+  const est = (c: Cand) => wholeBill(c.price * qty, s.data.restaurants.find((r: any) => r.id === c.restaurant_id)?.distance_km ?? 5);
   let cands = candidates(s.data).filter((c) => !avoids(c.name, p.avoid)).filter((c) => !p.maxTotal || c.price * qty <= p.maxTotal);
   // A dish request should land on that dish, not just on a restaurant of that cuisine ("biryani" ≠ a kathi roll at a biryani place).
   const nameWords = (relaxedQuery ?? query).split(' ').filter(Boolean);
@@ -347,7 +354,7 @@ async function newRequest(ctx: TurnCtx, p: Parsed) {
   const distinct = cands.filter((c, i) => cands.findIndex((x) => baseName(x.name) === baseName(c.name)) === i);
   const settled = p.maxTotal || p.maxEta || (p.light && p.meal) || ((p.light || p.meal) && (p.jain || p.vegOnly || p.cuisine)) || p.allergens.length || qty > 1 || relaxed || /\b(best|top)\b/i.test(p.raw);
   if (distinct.length > 2 && !settled) { ctx.say(hi(ctx) ? 'Yeh alag-alag options hain:' : 'A few different ones that suit you:'); offer(ctx, distinct.slice(0, 3), qty); return; }
-  const why = (relaxed ? relaxed + ' ' : '') + `It's ${best.rating}★ and spice ${best.spice_level}/5${describeFilters(p, user) ? ', and fits' + describeFilters(p, user).slice(1) : ''}.`;
+  const why = (relaxed ? relaxed + ' ' : '') + `Rated ${best.rating}★${describeFilters(p, user) ? ', and fits' + describeFilters(p, user).slice(1) : ''}.`;
   await addAndPreview(ctx, best, qty, why);
   const others = [...new Set([...distinct, ...cands.filter((c) => c.restaurant_id !== best.restaurant_id)])].filter((c) => c.id !== best.id).slice(0, 2);
   if (others.length) ctx.dishes([best, ...others]);

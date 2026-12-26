@@ -26,10 +26,10 @@
 .new { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 40px; padding: 0 13px 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; font-size: 13.5px; font-weight: 500; }
 .new svg { width: 16px; height: 16px; }
 .msgs { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 16px 12px; }
-.msgs-in { max-width: 680px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.msgs-in { max-width: 680px; min-height: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 .me { align-self: flex-end; max-width: 82%; margin: 0; padding: 10px 15px; border-radius: 18px 18px 5px 18px; background: var(--ink); color: #fff; overflow-wrap: anywhere; }
-.genie { display: grid; gap: 12px; }
-.says { font-size: 16px; line-height: 1.5; max-width: 60ch; overflow-wrap: anywhere; }
+.genie { display: grid; gap: 14px; }
+.says { font-size: 16px; line-height: 1.55; max-width: 60ch; overflow-wrap: anywhere; }
 .says p, .says ul { margin: 0; }
 .says > * + * { margin-top: 8px; }
 .says ul { padding-left: 20px; }
@@ -62,16 +62,20 @@
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 .dishes h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .dishes ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-.dish { display: flex; align-items: center; gap: 12px; padding: 12px; }
+.dish { display: flex; align-items: center; gap: 14px; padding: 14px; }
+.dishes summary { width: fit-content; padding: 8px 0; font-size: 14px; font-weight: 500; color: #C9420F; cursor: pointer; }
+.dishes.more ul { margin-top: 4px; }
 .dish + .dish { border-top: 1px solid var(--line); }
 .art { flex: none; display: grid; place-items: center; border-radius: 14px; overflow: hidden; line-height: 1; }
 .art img { width: 100%; height: 100%; object-fit: cover; }
-.dish-t { flex: 1; display: grid; gap: 2px; }
+.dish-t { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .dish-n { font-weight: 600; line-height: 1.3; }
 .dish-n .vegm { margin-right: 6px; vertical-align: -2px; }
-.dish-w { font-size: 13.5px; line-height: 1.35; }
-.dish-r { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dish-m { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 13px; color: var(--muted); }
+.dish-w { font-size: 14px; line-height: 1.35; color: #544C47; }
+.dish-r { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dish-n small { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.dish-n .hot { color: #C9420F; font-weight: 500; }
+.dish-m { display: flex; gap: 8px; min-width: 0; white-space: nowrap; font-size: 13px; color: var(--muted); }
 .star { font-style: normal; color: #B96A06; }
 .hot { color: #C9420F; font-weight: 500; }
 .dish-b { flex: none; display: grid; justify-items: end; gap: 6px; font-variant-numeric: tabular-nums; }
@@ -209,7 +213,19 @@
 
 /* voice screen extras */
 .vlang { min-height: 40px; background: rgba(255, 255, 255, 0.08); color: #FAF8F5; border-color: rgba(255, 255, 255, 0.22); }
-.vo .art { border-radius: 50%; }
+.vi .art { border-radius: 50%; }
+.vtx .now { white-space: pre-line; line-height: 1.4; }
+.vtx { gap: 12px; }
+.vcards { width: min(520px, 92vw); margin-top: 18px; text-align: left; }
+.vcards h3, .vcards .safe, .vcards .dish-w { display: none; }
+.vcards .dishes ul { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.14); }
+.vcards .dish { padding: 10px 12px; }
+.vcards .dish + .dish { border-color: rgba(255, 255, 255, 0.1); }
+.vcards .dish .art { width: 44px !important; height: 44px !important; }
+.vcards .dish-m, .vcards .dish-n small { color: rgba(250, 248, 245, 0.72); }
+.vcards .dish-n .hot, .vcards .star { color: #FFA98A; }
+.vcards .dish-b { display: flex; align-items: center; gap: 12px; }
+.vcards .dish-b button { min-width: 60px; min-height: 44px; background: none; color: #FFB79E; }
 
 @media (hover: hover) {
   .ideas button:hover:not(:disabled) { border-color: var(--saffron); }
@@ -218,7 +234,7 @@
 }
 
 @media (max-width: 380px) {
-  .dish .art { width: 60px !important; height: 60px !important; }
+  .dish .art { width: 52px !important; height: 52px !important; }
   .ideas button { padding: 8px 10px; gap: 8px; font-size: 14px; }
 }
 

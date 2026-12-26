@@ -44,7 +44,7 @@ export function composeUi({ dishes, preview, order, hidden }: UiParts): string {
   const picks = order ? [] : (dishes ?? []).filter((d) => !inBill.has(d.id));
   if (picks.length) {
     root.push('picks');
-    lines.push(`picks = DishList(${JSON.stringify(preview ? 'Or try' : 'Picked for you')}, [${picks.map((_, i) => `dish${i + 1}`).join(', ')}])`);
+    lines.push(`picks = DishList(${JSON.stringify(preview ? 'Other options' : 'Picked for you')}, [${picks.map((_, i) => `dish${i + 1}`).join(', ')}])`);
     picks.forEach((d, i) => lines.push(`dish${i + 1} = ${call('Dish', dishSchema, { ...d, note: d.note ?? '' })}`));
   }
   if (hidden && root.length && !order) {

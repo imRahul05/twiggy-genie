@@ -2,8 +2,10 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { inr } from '@/lib/ui';
+import Cards from './Cards';
 import { Icon } from './icons';
 import { DishArt } from './library';
+import { LiveContext } from './live';
 
 const Orb = dynamic(() => import('../Orb'), { ssr: false });
 const GLOW: Record<number, [string, string]> = {
@@ -27,14 +29,17 @@ function Wave({ state, levelRef }: { state: number; levelRef: React.RefObject<nu
   return <div className="wave" aria-hidden="true">{wave.map((h, i) => <i key={i} style={{ height: h }} />)}</div>;
 }
 
+const LOOK = { latest: true, busy: false, pending: null, order: null };
+
 export interface VoiceProps {
   state: number; levelRef: React.RefObject<number | null>; hindi: boolean; heard: string; error: string;
   said: string; asked: string; working: string | null; cart: any; options: string[]; busy: boolean;
-  onLang: () => void; onMic: () => void; onClose: () => void; onSay: (t: string) => void;
+  onLang: () => void; onMic: () => void; onClose: () => void; onSay: (t: string) => void; ui: string; onDish: (t: string, dishId?: string) => void;
 }
 
 export default function Voice(p: VoiceProps) {
   const [glow, halo] = GLOW[p.state];
+  const cards = !p.busy && /DishList\("Picked/.test(p.ui); // then the cards are the choices, and chips would only repeat them
   const on = p.state === 1 || p.state === 3 ? ' on' : '';
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') p.onClose(); };
@@ -58,8 +63,10 @@ export default function Voice(p: VoiceProps) {
       <div className="vst" role="status"><i />{['Tap to talk', 'Listening', p.working ?? 'Thinking', 'Talking'][p.state]}</div>
       <div className="vtx">
         <div className="prev">{p.state === 1 ? p.said && `Genie: ${p.said.slice(0, 120)}` : p.asked && `You: ${p.asked}`}</div>
-        <div className="now">{p.state === 1 ? <><small>You</small>{p.heard || '…'}</> : <><small>Genie</small>{p.said.slice(0, 220) || 'What are you in the mood for?'}</>}</div>
+        <div className="now">{p.state === 1 ? <><small>You</small>{p.heard || '…'}</> : <><small>Genie</small>{p.said || 'What are you in the mood for?'}</>}</div>
       </div>
+      {/* The same cards as in the chat, so a spoken choice can also be seen and tapped. */}
+      {cards && <LiveContext.Provider value={LOOK}><div className="vcards"><Cards ui={p.ui} streaming={false} onSay={p.onDish} /></div></LiveContext.Provider>}
       {p.cart?.items?.length > 0 && (
         <div className="vitems">
           {p.cart.items.map((i: any) => (
@@ -71,7 +78,7 @@ export default function Voice(p: VoiceProps) {
           <div className="vi tot"><small>To pay</small><b>{inr(p.cart.total)}</b></div>
         </div>
       )}
-      {p.options.length > 0 && !p.busy && (
+      {p.options.length > 0 && !p.busy && !cards && (
         <div className="qr">{p.options.slice(0, 3).map((o, i) => <button type="button" key={o} className={i === 0 && /^(yes|haan)/i.test(o) ? 'y' : ''} onClick={() => p.onSay(o)}>{o}</button>)}</div>
       )}
       {p.error && <p className="vnote" role="alert">{p.error}</p>}
