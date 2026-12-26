@@ -84,9 +84,9 @@ Not done: OAuth for assistants, email verification for password sign-up, and exp
 ## Tests and evals
 
 ```bash
-npm test                                      # unit tests
-npm run eval -- --provider rules              # 40 sample intents, end to end
-npm run mcp:check -- http://localhost:3000    # a real MCP client places an order (start the app first)
+npm test                                     # unit tests
+npm run eval -- --provider rules             # 40 sample intents
+npm run mcp:check -- http://localhost:3000   # needs the app running
 ```
 
 | Engine | 40 sample intents | 20 extra intents | Rule violations | Cost |
@@ -115,11 +115,14 @@ I built this with AI coding assistants, and with Claude Code from 24 Dec on. The
 
 ## Where things are
 
-```
-src/lib/commerce.ts   search, cart, bill, orders        src/lib/mcp/     MCP tools
-src/lib/safety.ts     diet, allergies, injection        src/lib/genie/   Genie
-src/app/api/          MCP, REST, chat, login            skills/          what Genie knows about food
-tests/  evals/        checks                            docs/            pages behind /docs
-```
+| Folder | What is in it |
+| --- | --- |
+| `src/lib/commerce.ts` | Search, cart, bill, orders |
+| `src/lib/safety.ts` | Diet, allergies, prompt injection |
+| `src/lib/mcp/` | MCP tools |
+| `src/lib/genie/`, `skills/` | Genie, and what it knows about food |
+| `src/app/api/` | MCP, REST, chat and login endpoints |
+| `docs/` | The pages behind `/docs` |
+| `tests/`, `evals/` | Checks and their results |
 
 Dish and landing page photos: CC0, from the WordPress Photo Directory (Jesse Mwangi, shirishpoudel07, Bigul Malayi, Raju Alam, Shariful Islam).
