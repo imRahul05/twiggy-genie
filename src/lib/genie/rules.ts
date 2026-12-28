@@ -215,6 +215,14 @@ export async function rulesPlanner(ctx: TurnCtx) {
     return;
   }
 
+  if (p.aboutCancel && !p.track) {
+    const hi = ctx.state.hinglish;
+    if (p.aboutCancel === 'keep') ctx.say(hi ? 'Theek hai, maine kuch cancel nahi kiya.' : "Okay, I haven't cancelled anything.");
+    else ctx.say(hi ? 'Kitchen ke khana banana shuru karne tak order cancel ho sakta hai. Cancel karna ho to neeche tap karein.' : 'You can cancel until the kitchen starts preparing your food. If you want that, tap below.');
+    ctx.options(p.aboutCancel === 'keep' ? ['Track my order'] : ['Cancel my order', 'Track my order']);
+    return;
+  }
+
   const lessSpicyEdit = isLessSpicyEdit(msg, p);
   const isEdit = !!(p.makeIt || p.addMore || p.swapFrom || p.remove || p.cheaper || lessSpicyEdit);
   if (isEdit) { await editCart(ctx, p, lessSpicyEdit); return; }
