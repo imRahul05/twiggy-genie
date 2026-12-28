@@ -40,6 +40,9 @@ export function wordNum(w?: string): number | undefined {
   return NUMS[w];
 }
 
+const KEEP_ORDER = /\b(?:don[’']?t|do not|not|never|didn[’']?t|without)(?: \w+){0,2} cancel|\bcancel(?: \w+)? (?:mat|nahi|nahin|na|not)\b|\b(?:mat|nahi|nahin|na) cancel\b/;
+const CANCEL_QUESTION = /\b(?:can i|could i|may i|should i|how|what|when|why|if|did|possible|kaise|kya)\b.*\bcancel\b/;
+
 export interface Parsed {
   raw: string;
   dishWords: string[];
@@ -61,6 +64,8 @@ export interface Parsed {
   usual?: boolean;
   track?: boolean;
   cancelOrder?: boolean;
+  /** Talks about cancelling without asking for it: "don't cancel my order" or "can I cancel my order later?". */
+  aboutCancel?: 'keep' | 'question';
   greeting?: boolean;
   makeIt?: number;
   swapFrom?: string;
@@ -143,7 +148,12 @@ export function parse(msg: string, dishVocab: Set<string>): Parsed {
   // other intents
   if (/\b(usual|same as last time|same again|repeat (my )?(last )?order|phir se|dobara|wahi|my regular)\b/.test(s)) p.usual = true;
   if (/\b(where is|where's|track|status|kab aayega|kab ayega|kahan hai|how long|eta of my|is my order)\b/.test(s)) p.track = true;
-  if (/\bcancel\b.*\border\b|\border\b.*\bcancel\b|^cancel( it| that| this)?( please)?$/.test(s)) p.cancelOrder = true;
+  if (/\bcancel\b.*\border\b|\border\b.*\bcancel\b|^cancel( it| that| this)?( please)?$/.test(s)) {
+    // Cancelling can't be undone, so only a plain request does it.
+    if (KEEP_ORDER.test(s)) p.aboutCancel = 'keep';
+    else if (CANCEL_QUESTION.test(s)) p.aboutCancel = 'question';
+    else p.cancelOrder = true;
+  }
   if (/^(hi|hello|hey|hii+|namaste|good (morning|afternoon|evening))\b/.test(s) && s.length < 25) p.greeting = true;
   const mk = /\bmake (?:it|that|them|this)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|ek|do|teen|char|paanch)\b/.exec(s)
     ?? /\b(\d{1,2}|two|three|four|five|do|teen|char)\s+(?:of them|of those|kar do|karo)\b/.exec(s);

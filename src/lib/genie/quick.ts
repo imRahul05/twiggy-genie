@@ -34,7 +34,7 @@ export async function isQuick(ctx: TurnCtx, p: Parsed): Promise<boolean> {
   if (p.restaurant && !p.swapFrom && !p.remove) return true;
   if (onlyLimits(msg, p) && !(await viewCart(user)).items.length) return true;
   if (msg.length > 60 || isCompound(msg)) return false;
-  if (p.track || p.cancelOrder || p.greeting || p.usual) return true;
+  if (p.track || p.cancelOrder || p.aboutCancel || p.greeting || p.usual) return true;
   if (state.offered?.length) {
     const one = state.offered.length === 1;
     // "yes" to several dishes the model suggested could mean all of them, so the model reads that one.
